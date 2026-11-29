@@ -1046,10 +1046,10 @@
       flex-shrink: 0;
     }
 
-    /* 三合一抽屜分頁切換與出席狀態大按鈕 */
+    /* 四合一抽屜分頁切換與出席狀態大按鈕 */
     .seg-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 4px;
       padding: 4px;
       border-radius: 16px;
@@ -1061,10 +1061,23 @@
     .seg-tab-btn {
       min-height: 40px;
       border-radius: 12px;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--text-secondary);
       transition: all 0.16s ease;
+    }
+
+    .memo-textarea {
+      min-height: 210px;
+      line-height: 1.65;
+    }
+
+    .memo-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
     .seg-tab-btn.active {
@@ -2366,9 +2379,10 @@
       </div>
 
       <div class="seg-tabs" id="saSegTabs">
-        <button type="button" class="seg-tab-btn active" data-sa-tab="progress">登記進度</button>
-        <button type="button" class="seg-tab-btn" data-sa-tab="attendance">請假 / 改期</button>
-        <button type="button" class="seg-tab-btn" data-sa-tab="account">帳號密碼</button>
+        <button type="button" class="seg-tab-btn active" data-sa-tab="progress">進度</button>
+        <button type="button" class="seg-tab-btn" data-sa-tab="attendance">出缺</button>
+        <button type="button" class="seg-tab-btn" data-sa-tab="memo">備註</button>
+        <button type="button" class="seg-tab-btn" data-sa-tab="account">帳密</button>
       </div>
 
       <form id="studentActionForm">
@@ -2420,7 +2434,21 @@
           </div>
         </div>
 
-        <!-- 分頁 3：帳號密碼（預設唯讀速查，可解鎖紀錄／編輯） -->
+        <!-- 分頁 3：學生專屬備註頁面（長期筆記 / 學習狀況 / 家長聯絡 / 健康提醒） -->
+        <div class="seg-panel" id="saPanel-memo">
+          <div class="memo-toolbar">
+            <span style="font-size:12.5px;color:var(--text-secondary);">長期學習紀錄、家長聯絡與提醒</span>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="unlock-pill-btn" id="saInsertDateBtn">＋ 插入日期</button>
+              <button type="button" class="unlock-pill-btn" id="saCopyMemoBtn">複製</button>
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom:4px;">
+            <textarea id="saAccountInfo" class="form-textarea memo-textarea" placeholder="在這裡記錄學生的長期備註、學習強弱項、WPM、學費、家長聯絡方式或特殊注意事項..."></textarea>
+          </div>
+        </div>
+
+        <!-- 分頁 4：帳號密碼（預設唯讀速查，可解鎖紀錄／編輯） -->
         <div class="seg-panel" id="saPanel-account">
           <div class="acct-unlock-bar" style="padding-top:0;">
             <span id="saAcctModeHint">目前為唯讀速查，點項目右側複製</span>
@@ -2455,10 +2483,6 @@
             <div class="form-group">
               <label class="form-label" for="saAcctSnakify">snakify</label>
               <input type="text" id="saAcctSnakify" class="form-input" placeholder="帳號 / 密碼">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="saAccountInfo">其他補充（WPM / 聯絡資訊等）</label>
-              <textarea id="saAccountInfo" class="form-textarea" style="min-height:76px;"></textarea>
             </div>
           </div>
         </div>
@@ -2575,7 +2599,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.8.0';
+    const APP_VERSION = 'v1.9.0';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -3812,19 +3836,20 @@
 
     function renderSaAccountReadonly(stu) {
       const listEl = document.getElementById('saAccountReadonlyList');
-      listEl.innerHTML = ACCOUNT_FIELD_DEFS.map(f => {
-        const val = String(stu[f.key] || '').trim();
-        if (f.key === 'accountInfo' && !val) return '';
-        return `
-          <div class="readonly-list-row">
-            <div style="flex:1;min-width:0;">
-              <div class="readonly-list-label">${escapeHtml(f.label)}</div>
-              <div class="readonly-list-val ${val ? '' : 'muted'}">${escapeHtml(val || '尚未設定')}</div>
+      listEl.innerHTML = ACCOUNT_FIELD_DEFS
+        .filter(f => f.key !== 'accountInfo')
+        .map(f => {
+          const val = String(stu[f.key] || '').trim();
+          return `
+            <div class="readonly-list-row">
+              <div style="flex:1;min-width:0;">
+                <div class="readonly-list-label">${escapeHtml(f.label)}</div>
+                <div class="readonly-list-val ${val ? '' : 'muted'}">${escapeHtml(val || '尚未設定')}</div>
+              </div>
+              ${val ? `<button type="button" class="work-action-btn" data-sa-copy="${escapeHtml(f.key)}">複製</button>` : ''}
             </div>
-            ${val ? `<button type="button" class="work-action-btn" data-sa-copy="${escapeHtml(f.key)}">複製</button>` : ''}
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
 
       listEl.querySelectorAll('[data-sa-copy]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -4182,16 +4207,19 @@
                   ${s.studentId ? `<span class="all-stu-id">#${escapeHtml(s.studentId)}</span>` : ''}
                   ${attLbl ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLbl)}</span>` : ''}
                 </div>
-                <button type="button" class="mini-copy-tag" data-all-edit="${escapeHtml(s.id)}">編輯</button>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button type="button" class="mini-copy-tag" data-all-memo="${escapeHtml(s.id)}">備註頁</button>
+                  <button type="button" class="mini-copy-tag" data-all-edit="${escapeHtml(s.id)}">編輯</button>
+                </div>
               </div>
               <div class="all-stu-kv" style="border-top:none;">
                 <span class="all-stu-k">目前進度</span>
                 <span class="all-stu-v" style="font-weight:600;color:var(--accent);">${escapeHtml(s.progress || '尚未填寫')}</span>
               </div>
               ${s.prepProgress ? `<div class="all-stu-kv"><span class="all-stu-k">備課進度</span><span class="all-stu-v">${escapeHtml(s.prepProgress)}</span></div>` : ''}
-              ${s.note ? `<div class="all-stu-kv"><span class="all-stu-k">備註</span><span class="all-stu-v" style="color:var(--amber);font-weight:600;">${escapeHtml(s.note)}</span></div>` : ''}
+              ${s.note ? `<div class="all-stu-kv"><span class="all-stu-k">請假/改期</span><span class="all-stu-v" style="color:var(--amber);font-weight:600;">${escapeHtml(s.note)}</span></div>` : ''}
               ${acctRows}
-              ${s.accountInfo ? `<div class="all-stu-kv"><span class="all-stu-k">其他補充</span><span class="all-stu-v">${escapeHtml(s.accountInfo)}</span></div>` : ''}
+              ${s.accountInfo ? `<div class="all-stu-kv"><span class="all-stu-k">學生備註</span><span class="all-stu-v" style="white-space:pre-wrap;">${escapeHtml(s.accountInfo)}</span></div>` : ''}
             </div>
           `;
         }).join('');
@@ -4213,6 +4241,12 @@
           const stu = state.data.students.find(x => x.id === stuId);
           const def = ACCOUNT_FIELD_DEFS.find(f => f.key === key);
           if (stu && def) copyText(stu[key], `${stu.name} 的 ${def.label}`);
+        });
+      });
+      body.querySelectorAll('[data-all-memo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeModal('allStudentsModal');
+          openStudentActionModal(btn.dataset.allMemo, 'memo', false);
         });
       });
       body.querySelectorAll('[data-all-edit]').forEach(btn => {
@@ -4380,6 +4414,16 @@
       });
       document.getElementById('saAcctEditToggleBtn').addEventListener('click', () => {
         setSaAcctEditMode(!state.saAcctEditMode);
+      });
+      document.getElementById('saInsertDateBtn').addEventListener('click', () => {
+        const ta = document.getElementById('saAccountInfo');
+        const prefix = `[${formatMMDD(new Date())}] `;
+        const cur = ta.value.trim();
+        ta.value = cur ? `${cur}\n${prefix}` : prefix;
+        ta.focus();
+      });
+      document.getElementById('saCopyMemoBtn').addEventListener('click', () => {
+        copyText(document.getElementById('saAccountInfo').value.trim(), '學生備註');
       });
       document.getElementById('saCopyAllAcctBtn').addEventListener('click', () => {
         const id = document.getElementById('saStuId').value;
