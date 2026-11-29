@@ -276,7 +276,7 @@ function getAllData_() {
         acctSnakify: String(r[14] || ''),
         accountInfo: String(r[15] || ''),
         updatedAt: String(r[16] || ''),
-        updatedLabel: String(r[17] || ''),
+        updatedLabel: r[17] instanceof Date ? Utilities.formatDate(r[17], 'Asia/Taipei', 'MM/dd') : String(r[17] || ''),
         sortOrder: Number(r[18] || i + 1)
       });
     }

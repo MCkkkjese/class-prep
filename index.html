@@ -622,6 +622,7 @@
       padding: 4px 2px;
       text-align: left;
       cursor: pointer;
+      overflow: hidden;
     }
 
     .student-line1 {
@@ -629,6 +630,7 @@
       align-items: center;
       gap: 6px;
       min-width: 0;
+      overflow: hidden;
     }
 
     .student-name {
@@ -2303,7 +2305,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.5.1';
+    const APP_VERSION = 'v1.5.2';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -2774,6 +2776,15 @@
       return 'normal';
     }
 
+    function formatSafeDateLabel(val) {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      if (/^\d{1,2}\/\d{1,2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) return formatMMDD(d);
+      return s.slice(0, 8);
+    }
+
     function normalizeStudent(s) {
       const note = String((s && s.note) || '');
       return {
@@ -2794,7 +2805,7 @@
         acctSnakify: String((s && s.acctSnakify) || ''),
         accountInfo: String((s && s.accountInfo) || ''),
         updatedAt: String((s && s.updatedAt) || ''),
-        updatedLabel: String((s && s.updatedLabel) || ''),
+        updatedLabel: formatSafeDateLabel(s && s.updatedLabel),
         sortOrder: Number((s && s.sortOrder) || 0)
       };
     }
@@ -2922,7 +2933,8 @@
           ? `<div class="class-group-empty">${hasFilter ? '此時段無符合篩選條件的學生' : '尚無學生，點右上角「＋」新增'}</div>`
           : groupFiltered.map(s => {
               const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
-              const showLine2 = Boolean(attLabel || (s.note && s.note.trim()) || (s.prepProgress && s.prepProgress.trim()));
+              const showNote = Boolean(s.note && s.note.trim() && s.note.trim() !== attLabel);
+              const showLine2 = Boolean(attLabel || showNote || (s.prepProgress && s.prepProgress.trim()));
               return `
                 <div class="student-row ${s.isPrepped ? 'prepped' : ''}" data-stu-id="${escapeHtml(s.id)}">
                   <button class="prep-check-btn" data-toggle-prep="${escapeHtml(s.id)}" aria-label="${s.isPrepped ? '取消已備課' : '標記已備課'}">
@@ -2939,7 +2951,7 @@
                     ${showLine2 ? `
                       <div class="student-line2">
                         ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
-                        ${s.note ? `<span class="note-inline-tag">${escapeHtml(s.note)}</span>` : ''}
+                        ${showNote ? `<span class="note-inline-tag">${escapeHtml(s.note)}</span>` : ''}
                         ${s.prepProgress ? `<span class="prep-subtext">備：${escapeHtml(s.prepProgress)}</span>` : ''}
                       </div>
                     ` : ''}
