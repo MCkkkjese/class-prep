@@ -2,6 +2,9 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
+  <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -1940,7 +1943,7 @@
         </div>
         <div class="btn-row">
           <button class="btn btn-secondary" id="exportJsonBtn">匯出 JSON 備份</button>
-          <button class="btn btn-secondary" id="checkUpdateBtn">檢查最新版本</button>
+          <button class="btn btn-primary" id="checkUpdateBtn">強制更新至最新版</button>
         </div>
       </div>
     </section>
@@ -2329,7 +2332,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.5.5';
+    const APP_VERSION = 'v1.5.6';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -2368,26 +2371,38 @@
       return '';
     }
 
-    /* ==================== 無感自動清快取更新 ==================== */
+    /* ==================== 無感自動清快取更新 & 手動強制更新 ==================== */
+    function forceHardReload(tag = '') {
+      const url = new URL(window.location.href);
+      if (tag) url.searchParams.set('_v', tag);
+      url.searchParams.set('_t', String(Date.now()));
+      window.location.replace(url.toString());
+    }
+
     async function checkAppVersion(manual = false) {
       try {
         const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (manual) forceHardReload('force');
+          return;
+        }
         const json = await res.json();
         const latest = String(json.v || '').trim();
         if (latest && latest !== APP_VERSION) {
           const reloadKey = 'reloaded_ver_' + latest;
-          if (!sessionStorage.getItem(reloadKey)) {
+          if (manual || !sessionStorage.getItem(reloadKey)) {
             sessionStorage.setItem(reloadKey, '1');
-            const url = new URL(window.location.href);
-            url.searchParams.set('_v', latest);
-            window.location.replace(url.toString());
+            showToast(`偵測到新版 ${latest}，正在自動更新...`);
+            setTimeout(() => forceHardReload(latest), 350);
             return;
           }
         }
-        if (manual) showToast(`目前已是最新版本（${APP_VERSION}）`);
+        if (manual) {
+          showToast('正在強制重新載入最新網頁...');
+          setTimeout(() => forceHardReload(latest || APP_VERSION), 300);
+        }
       } catch (_) {
-        if (manual) showToast('無法連線檢查版本');
+        if (manual) forceHardReload('force');
       }
     }
 
@@ -3851,6 +3866,7 @@
           indicator.classList.add('loading');
           indicator.style.transform = 'translate(-50%, 16px)';
           ptrText.textContent = '正在同步...';
+          checkAppVersion(false);
           await fetchRemoteData(false);
         }
         indicator.classList.remove('visible', 'loading');
@@ -4044,10 +4060,18 @@
       // 重置勾選 & 手動同步
       document.getElementById('resetClassPrepBtn').addEventListener('click', () => handleResetClassPrep(null));
       document.getElementById('manualSyncBtn').addEventListener('click', () => {
+        checkAppVersion(false);
         if (!state.apiUrl) {
           showToast('目前為本機模式，請至設定填入 API 網址');
         } else {
           fetchRemoteData(false);
+        }
+      });
+
+      // 從背景切回 PWA 時自動檢查是否有新版
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          checkAppVersion(false);
         }
       });
 
