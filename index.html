@@ -681,6 +681,80 @@
       transform: scale(0.95);
     }
 
+    .row-quick-btn.att-mode {
+      color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    /* 課前備課頂部極簡摘要條 */
+    .compact-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .compact-summary-metrics {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .compact-metric {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      color: var(--text-secondary);
+    }
+
+    .compact-metric strong {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .compact-metric.alert strong {
+      color: var(--danger);
+    }
+
+    /* 課後進度列樣式 */
+    .student-row.is-absent {
+      opacity: 0.62;
+    }
+
+    .progress-focus-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 10px;
+      border-radius: 9px;
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .progress-focus-badge.empty {
+      color: var(--text-muted);
+      background: var(--card-subtle);
+      font-weight: 400;
+    }
+
+    .progress-row-left {
+      width: 10px;
+      flex-shrink: 0;
+    }
+
     /* 三合一抽屜分頁切換與出席狀態大按鈕 */
     .seg-tabs {
       display: grid;
@@ -1618,7 +1692,7 @@
     <!-- 頂部標頭 -->
     <header class="top-header">
       <div class="header-title-wrap">
-        <h1 class="page-title" id="headerTitle">上班備課</h1>
+        <h1 class="page-title" id="headerTitle">課前備課</h1>
         <div class="sync-status" id="syncStatus">
           <span class="status-dot local" id="statusDot"></span>
           <span id="statusText">本機模式</span>
@@ -1651,8 +1725,16 @@
       <button id="goApiSetupBtn">前往設定</button>
     </div>
 
-    <!-- 分頁 1：備課 -->
+    <!-- 分頁 1：課前備課（請假 / 改期 / 備課勾選） -->
     <section class="tab-panel active" id="tab-prep">
+      <div class="compact-summary-bar" id="prepSummaryBar">
+        <div class="compact-summary-metrics">
+          <span class="compact-metric">已備課 <strong id="sumPrepDone">0/0</strong></span>
+          <span class="compact-metric alert">請假·改期 <strong id="sumPrepAlert">0</strong></span>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted);" id="sumPrepPct">0%</span>
+      </div>
+
       <div class="class-pills-scroll" id="classPills"></div>
 
       <div class="filter-row">
@@ -1671,51 +1753,32 @@
       <div id="studentList"></div>
     </section>
 
-    <!-- 分頁 2：總覽 -->
-    <section class="tab-panel" id="tab-overview">
-      <div class="hero-stat-card">
-        <div class="hero-stat-top">
-          <div>
-            <div class="hero-stat-label">本週整體備課完成度</div>
-            <div class="hero-stat-num" id="overviewPercent">0<span>%</span></div>
-          </div>
-          <div style="text-align:right;font-size:13px;color:var(--text-secondary);" id="overviewRatio">0 / 0 位學生</div>
+    <!-- 分頁 2：課後進度（上課後登記學生進度與基準對照） -->
+    <section class="tab-panel" id="tab-progress">
+      <div class="class-pills-scroll" id="progressClassPills"></div>
+
+      <div class="filter-row">
+        <div class="filter-chips" id="progressFilterChips">
+          <button class="filter-chip active" data-pfilter="attending">今日有來</button>
+          <button class="filter-chip" data-pfilter="all">全部學生</button>
+          <button class="filter-chip" data-pfilter="absent">請假·停課</button>
         </div>
-        <div class="progress-bar-track">
-          <div class="progress-bar-fill" id="overviewBar" style="width:0%"></div>
-        </div>
-        <div class="mini-stats-grid">
-          <div class="mini-stat">
-            <div class="mini-stat-val" id="statDone">0</div>
-            <div class="mini-stat-lbl">已備課</div>
-          </div>
-          <div class="mini-stat">
-            <div class="mini-stat-val" id="statTodo">0</div>
-            <div class="mini-stat-lbl">待備課</div>
-          </div>
-          <div class="mini-stat">
-            <div class="mini-stat-val" id="statNotes">0</div>
-            <div class="mini-stat-lbl">備註提醒</div>
-          </div>
-        </div>
+        <button class="reset-prep-btn" id="editBenchmarksBtn" title="查看與編輯各平台一堂課進度基準">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          基準
+        </button>
       </div>
 
-      <div class="section-heading">
-        <h2>各時段進度</h2>
-      </div>
-      <div class="card" id="classSummaryCard"></div>
+      <div id="progressStudentList"></div>
 
-      <div class="section-heading">
-        <h2>請假 / 調課 / 備註彙整</h2>
-      </div>
-      <div class="card" id="notesSummaryCard"></div>
-
-      <div class="section-heading">
-        <h2>各平台進度基準</h2>
-        <button class="text-btn" id="editBenchmarksBtn">編輯基準</button>
-      </div>
-      <div class="card">
-        <div class="benchmark-grid" id="benchmarkGrid"></div>
+      <div class="card" style="margin-top:14px;">
+        <button class="accordion-header" id="bmToggleBtn" aria-expanded="false">
+          <span>各平台一堂課進度基準</span>
+          <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-body" id="bmAccordionBody">
+          <div class="benchmark-grid" id="benchmarkGrid"></div>
+        </div>
       </div>
     </section>
 
@@ -1795,13 +1858,13 @@
   <!-- 底部懸浮 Liquid Glass 膠囊導覽列 -->
   <nav class="bottom-nav-wrap" aria-label="主導覽列">
     <div class="liquid-nav">
-      <button class="nav-item active" data-tab="prep" aria-label="備課">
+      <button class="nav-item active" data-tab="prep" aria-label="課前備課">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span>備課</span>
       </button>
-      <button class="nav-item" data-tab="overview" aria-label="總覽">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
-        <span>總覽</span>
+      <button class="nav-item" data-tab="progress" aria-label="課後進度">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>進度</span>
       </button>
       <div class="nav-fab-slot">
         <button class="nav-fab" id="openQuickLogBtn" aria-label="快速登記進度與請假" title="快速登記進度、備課與請假">
@@ -2152,7 +2215,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.3.0';
+    const APP_VERSION = 'v1.4.0';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
 
@@ -2401,6 +2464,7 @@
       activeTab: 'prep',
       selectedClass: 'ALL',
       statusFilter: 'all',
+      progressFilter: 'attending',
       searchQuery: '',
       collapsedGroups: new Set(['代課']),
       acctEditUnlocked: false,
@@ -2614,12 +2678,25 @@
 
     /* ==================== 畫面渲染 ==================== */
     function renderAll() {
+      renderPrepSummary();
       renderClassPills();
       renderStudentList();
-      renderOverview();
+      renderProgressPage();
       renderWorkSections();
       renderClassManageList();
       document.getElementById('demoBanner').style.display = state.apiUrl ? 'none' : 'flex';
+    }
+
+    function renderPrepSummary() {
+      const students = state.data.students;
+      const total = students.length;
+      const done = students.filter(s => s.isPrepped).length;
+      const alertCount = students.filter(s => s.attendance === 'leave' || s.attendance === 'reschedule').length;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+
+      document.getElementById('sumPrepDone').textContent = `${done}/${total}`;
+      document.getElementById('sumPrepAlert').textContent = String(alertCount);
+      document.getElementById('sumPrepPct').textContent = `${pct}%`;
     }
 
     function renderClassPills() {
@@ -2652,6 +2729,7 @@
           state.selectedClass = btn.dataset.class;
           renderClassPills();
           renderStudentList();
+          renderProgressPage();
         });
       });
     }
@@ -2728,9 +2806,9 @@
                       </div>
                     ` : ''}
                   </button>
-                  <button type="button" class="row-quick-btn" data-open-action="${escapeHtml(s.id)}" aria-label="快速登記進度、請假與帳密">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                    <span>登記</span>
+                  <button type="button" class="row-quick-btn att-mode" data-open-action="${escapeHtml(s.id)}" aria-label="登記本週請假、改期或備課">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    <span>出缺</span>
                   </button>
                 </div>
               `;
@@ -2790,83 +2868,147 @@
         btn.addEventListener('click', () => handleTogglePrep(btn.dataset.togglePrep));
       });
       container.querySelectorAll('[data-open-action]').forEach(btn => {
-        btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openAction, 'progress'));
+        btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openAction, 'attendance'));
       });
     }
 
-    function renderOverview() {
+    function renderProgressPage() {
+      // 1. 時段膠囊（顯示今日有來人數）
+      const pillsEl = document.getElementById('progressClassPills');
       const students = state.data.students;
-      const total = students.length;
-      const done = students.filter(s => s.isPrepped).length;
-      const todo = total - done;
-      const withNote = students.filter(s => s.attendance !== 'normal' || (s.note && s.note.trim()));
-      const pct = total ? Math.round((done / total) * 100) : 0;
+      const isAttending = (s) => s.attendance !== 'leave' && s.attendance !== 'pause';
+      const totalAttending = students.filter(isAttending).length;
 
-      document.getElementById('overviewPercent').innerHTML = `${pct}<span>%</span>`;
-      document.getElementById('overviewRatio').textContent = `${done} / ${total} 位學生`;
-      document.getElementById('overviewBar').style.width = `${pct}%`;
-      document.getElementById('statDone').textContent = done;
-      document.getElementById('statTodo').textContent = todo;
-      document.getElementById('statNotes').textContent = withNote.length;
-
-      // 各時段進度
-      const classSummaryCard = document.getElementById('classSummaryCard');
-      classSummaryCard.innerHTML = state.data.classes.map(cls => {
+      let pillsHtml = `
+        <button class="class-pill ${state.selectedClass === 'ALL' ? 'active' : ''}" data-pclass="ALL">
+          <span>全部</span>
+          <span class="pill-badge">${totalAttending}人</span>
+        </button>
+      `;
+      state.data.classes.forEach(cls => {
         const list = students.filter(s => s.classGroup === cls.name);
-        const cDone = list.filter(s => s.isPrepped).length;
-        const cPct = list.length ? Math.round((cDone / list.length) * 100) : 0;
-        return `
-          <button class="class-summary-row" data-jump-class="${escapeHtml(cls.name)}">
-            <div>
-              <div class="class-summary-name">${escapeHtml(cls.name)}</div>
-              <div class="class-summary-bar"><div class="class-summary-fill" style="width:${cPct}%"></div></div>
-            </div>
-            <div class="class-summary-count">
-              <span>${cDone} / ${list.length}</span>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-            </div>
+        const attCount = list.filter(isAttending).length;
+        const active = state.selectedClass === cls.name ? 'active' : '';
+        pillsHtml += `
+          <button class="class-pill ${active}" data-pclass="${escapeHtml(cls.name)}">
+            <span>${escapeHtml(cls.name)}</span>
+            <span class="pill-badge">${attCount}人</span>
           </button>
         `;
-      }).join('');
-
-      classSummaryCard.querySelectorAll('[data-jump-class]').forEach(btn => {
+      });
+      pillsEl.innerHTML = pillsHtml;
+      pillsEl.querySelectorAll('.class-pill').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.selectedClass = btn.dataset.jumpClass;
-          switchTab('prep');
+          state.selectedClass = btn.dataset.pclass;
           renderClassPills();
           renderStudentList();
+          renderProgressPage();
         });
       });
 
-      // 備註彙整
-      const notesCard = document.getElementById('notesSummaryCard');
-      if (withNote.length === 0) {
-        notesCard.innerHTML = `<div style="text-align:center;padding:12px 0;color:var(--text-muted);font-size:14px;">目前沒有請假、調課或其他特別備註</div>`;
-      } else {
-        notesCard.innerHTML = withNote.map(s => {
-          const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
-          return `
-            <button class="class-summary-row" data-open-stu="${escapeHtml(s.id)}">
-              <div style="min-width:0;flex:1;">
-                <div class="class-summary-name">
-                  ${escapeHtml(s.name)}
-                  <span style="font-size:12px;font-weight:500;color:var(--text-muted);">${escapeHtml(s.classGroup)}</span>
-                </div>
-                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;">
-                  ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
-                  ${s.note ? `<span style="font-size:13px;color:var(--amber);word-break:break-word;">${escapeHtml(s.note)}</span>` : ''}
-                </div>
-              </div>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);flex-shrink:0;"><path d="m9 18 6-6-6-6"/></svg>
-            </button>
-          `;
-        }).join('');
-        notesCard.querySelectorAll('[data-open-stu]').forEach(btn => {
-          btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openStu, 'attendance'));
-        });
-      }
+      // 2. 課後進度分時段學生列表
+      const container = document.getElementById('progressStudentList');
+      const q = state.searchQuery.trim().toLowerCase();
+      const hasSearch = Boolean(q);
 
-      // 各平台進度基準
+      const matchProgress = (s) => {
+        const absent = s.attendance === 'leave' || s.attendance === 'pause';
+        if (state.progressFilter === 'attending' && absent) return false;
+        if (state.progressFilter === 'absent' && !absent) return false;
+        if (q) {
+          const hay = [
+            s.name, s.classGroup, s.studentId, s.progress, s.prepProgress, s.note,
+            ATTENDANCE_LABELS[s.attendance] || ''
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      };
+
+      const knownNames = state.data.classes.map(c => c.name);
+      const extraGroups = [];
+      students.forEach(s => {
+        if (s.classGroup && !knownNames.includes(s.classGroup) && !extraGroups.includes(s.classGroup)) {
+          extraGroups.push(s.classGroup);
+        }
+      });
+      const allGroups = [...knownNames, ...extraGroups];
+      const targetGroups = state.selectedClass === 'ALL' ? allGroups : [state.selectedClass];
+
+      let renderedCount = 0;
+      const html = targetGroups.map(groupName => {
+        const groupAll = students.filter(s => s.classGroup === groupName);
+        const groupFiltered = groupAll.filter(matchProgress);
+
+        if ((hasSearch || state.progressFilter === 'absent') && state.selectedClass === 'ALL' && groupFiltered.length === 0) {
+          return '';
+        }
+        renderedCount++;
+
+        const isCollapsed = state.collapsedGroups.has(groupName) && !hasSearch;
+        const rowsHtml = groupFiltered.length === 0
+          ? `<div class="class-group-empty">${state.progressFilter === 'attending' ? '此時段目前無上課學生' : '尚無符合條件的學生'}</div>`
+          : groupFiltered.map(s => {
+              const absent = s.attendance === 'leave' || s.attendance === 'pause';
+              const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
+              return `
+                <div class="student-row ${absent ? 'is-absent' : ''}" data-pstu-id="${escapeHtml(s.id)}">
+                  <div class="progress-row-left"></div>
+                  <button type="button" class="student-row-main" data-open-progress="${escapeHtml(s.id)}">
+                    <div class="student-line1">
+                      <span class="student-name">${escapeHtml(s.name || '未命名')}</span>
+                      ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
+                      ${s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : ''}
+                    </div>
+                    <div>
+                      <span class="progress-focus-badge ${s.progress ? '' : 'empty'}">${escapeHtml(s.progress || '尚未登記進度')}</span>
+                    </div>
+                    ${s.note && s.attendance === 'reschedule' ? `
+                      <div class="student-line2">
+                        <span class="note-inline-tag">${escapeHtml(s.note)}</span>
+                      </div>
+                    ` : ''}
+                  </button>
+                  <button type="button" class="row-quick-btn" data-open-progress="${escapeHtml(s.id)}" aria-label="登記學生課後進度">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <span>登進度</span>
+                  </button>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <section class="class-group-card ${isCollapsed ? 'collapsed' : ''}">
+            <div class="class-group-header">
+              <button type="button" class="class-group-toggle" data-ptoggle-group="${escapeHtml(groupName)}">
+                <svg class="class-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                <span class="class-group-title">${escapeHtml(groupName)}</span>
+                <span class="class-group-count">${groupFiltered.length}位</span>
+              </button>
+            </div>
+            <div class="class-group-body">${rowsHtml}</div>
+          </section>
+        `;
+      }).join('');
+
+      container.innerHTML = renderedCount === 0
+        ? `<div class="card empty-state"><div style="font-weight:600;color:var(--text);">沒有符合條件的學生</div><p>可切換上方「全部學生」檢視所有名單</p></div>`
+        : html;
+
+      container.querySelectorAll('[data-ptoggle-group]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const g = btn.dataset.ptoggleGroup;
+          if (state.collapsedGroups.has(g)) state.collapsedGroups.delete(g);
+          else state.collapsedGroups.add(g);
+          renderStudentList();
+          renderProgressPage();
+        });
+      });
+      container.querySelectorAll('[data-open-progress]').forEach(btn => {
+        btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openProgress, 'progress'));
+      });
+
+      // 3. 各平台進度基準卡片
       const bmGrid = document.getElementById('benchmarkGrid');
       bmGrid.innerHTML = state.data.benchmarks.map(b => `
         <div class="benchmark-item">
@@ -2973,10 +3115,11 @@
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      const titles = { prep: '上班備課', overview: '備課總覽', work: '工作工具箱', settings: '系統設定' };
+      const titles = { prep: '課前備課', progress: '課後進度', work: '工作工具箱', settings: '系統設定' };
       document.getElementById('headerTitle').textContent = titles[tabName] || '上班備課';
-      document.getElementById('toggleSearchBtn').style.display = tabName === 'prep' ? 'inline-flex' : 'none';
-      if (tabName !== 'prep') {
+      const allowSearch = tabName === 'prep' || tabName === 'progress';
+      document.getElementById('toggleSearchBtn').style.display = allowSearch ? 'inline-flex' : 'none';
+      if (!allowSearch) {
         document.getElementById('searchBarWrap').classList.remove('open');
         document.getElementById('toggleSearchBtn').classList.remove('active');
       }
@@ -3062,6 +3205,9 @@
       }
       const clsSel = document.getElementById('qlClass');
       clsSel.innerHTML = `<option value="ALL">全部時段</option>` + state.data.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+
+      const isProgressTab = state.activeTab === 'progress';
+      document.getElementById('quickLogTitle').textContent = isProgressTab ? '課後快速登記進度' : '課前快速登記';
 
       // 預設帶入目前瀏覽的時段；若該時段沒學生則切回全部
       let initClass = state.selectedClass;
@@ -3631,15 +3777,17 @@
         state.searchQuery = searchInput.value;
         clearSearchBtn.style.display = state.searchQuery ? 'inline-flex' : 'none';
         renderStudentList();
+        renderProgressPage();
       });
       clearSearchBtn.addEventListener('click', () => {
         searchInput.value = '';
         state.searchQuery = '';
         clearSearchBtn.style.display = 'none';
         renderStudentList();
+        renderProgressPage();
       });
 
-      // 狀態快篩
+      // 狀態快篩（課前備課）
       document.querySelectorAll('#statusFilterChips .filter-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           state.statusFilter = btn.dataset.filter;
@@ -3647,6 +3795,25 @@
           btn.classList.add('active');
           renderStudentList();
         });
+      });
+
+      // 狀態快篩（課後進度）
+      document.querySelectorAll('#progressFilterChips .filter-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.progressFilter = btn.dataset.pfilter;
+          document.querySelectorAll('#progressFilterChips .filter-chip').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderProgressPage();
+        });
+      });
+
+      // 課後進度頁「各平台進度基準」摺疊
+      document.getElementById('bmToggleBtn').addEventListener('click', () => {
+        const btn = document.getElementById('bmToggleBtn');
+        const body = document.getElementById('bmAccordionBody');
+        const open = btn.classList.toggle('open');
+        body.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', String(open));
       });
 
       // 重置勾選 & 手動同步
