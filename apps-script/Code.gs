@@ -23,10 +23,17 @@ const STUDENT_HEADERS = [
   'id',
   'classGroup',
   'name',
+  'studentId',
   'progress',
   'prepProgress',
   'isPrepped',
   'note',
+  'acctTyping',
+  'acctNitro',
+  'acctCodeOrg',
+  'acctScratch',
+  'acctCodeMonkey',
+  'acctSnakify',
   'accountInfo',
   'updatedAt',
   'updatedLabel',
@@ -256,14 +263,21 @@ function getAllData_() {
         id: String(r[0] || ''),
         classGroup: String(r[1] || ''),
         name: String(r[2] || ''),
-        progress: String(r[3] || ''),
-        prepProgress: String(r[4] || ''),
-        isPrepped: r[5] === true || String(r[5]).toUpperCase() === 'TRUE',
-        note: String(r[6] || ''),
-        accountInfo: String(r[7] || ''),
-        updatedAt: String(r[8] || ''),
-        updatedLabel: String(r[9] || ''),
-        sortOrder: Number(r[10] || i + 1)
+        studentId: String(r[3] || ''),
+        progress: String(r[4] || ''),
+        prepProgress: String(r[5] || ''),
+        isPrepped: r[6] === true || String(r[6]).toUpperCase() === 'TRUE',
+        note: String(r[7] || ''),
+        acctTyping: String(r[8] || ''),
+        acctNitro: String(r[9] || ''),
+        acctCodeOrg: String(r[10] || ''),
+        acctScratch: String(r[11] || ''),
+        acctCodeMonkey: String(r[12] || ''),
+        acctSnakify: String(r[13] || ''),
+        accountInfo: String(r[14] || ''),
+        updatedAt: String(r[15] || ''),
+        updatedLabel: String(r[16] || ''),
+        sortOrder: Number(r[17] || i + 1)
       });
     }
   }
@@ -329,10 +343,17 @@ function upsertStudent_(payload) {
     id,
     String(payload.classGroup || ''),
     String(payload.name || '').trim(),
+    String(payload.studentId || '').trim(),
     String(payload.progress || ''),
     String(payload.prepProgress || ''),
     Boolean(payload.isPrepped),
     String(payload.note || ''),
+    String(payload.acctTyping || '').trim(),
+    String(payload.acctNitro || '').trim(),
+    String(payload.acctCodeOrg || '').trim(),
+    String(payload.acctScratch || '').trim(),
+    String(payload.acctCodeMonkey || '').trim(),
+    String(payload.acctSnakify || '').trim(),
     String(payload.accountInfo || ''),
     updatedAt,
     updatedLabel,
@@ -344,14 +365,14 @@ function upsertStudent_(payload) {
     const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
     for (let i = 0; i < ids.length; i++) {
       if (String(ids[i][0]) === id) {
-        if (!rowData[10]) rowData[10] = i + 1;
+        if (!rowData[17]) rowData[17] = i + 1;
         sheet.getRange(i + 2, 1, 1, STUDENT_HEADERS.length).setValues([rowData]);
         return;
       }
     }
   }
 
-  if (!rowData[10]) rowData[10] = lastRow;
+  if (!rowData[17]) rowData[17] = lastRow;
   sheet.appendRow(rowData);
 }
 
@@ -372,8 +393,8 @@ function togglePrep_(payload) {
   for (let i = 0; i < ids.length; i++) {
     if (String(ids[i][0]) === id) {
       const rowNum = i + 2;
-      sheet.getRange(rowNum, 6).setValue(Boolean(payload.isPrepped));
-      sheet.getRange(rowNum, 9, 1, 2).setValues([[updatedAt, updatedLabel]]);
+      sheet.getRange(rowNum, 7).setValue(Boolean(payload.isPrepped));
+      sheet.getRange(rowNum, 16, 1, 2).setValues([[updatedAt, updatedLabel]]);
       return;
     }
   }
@@ -410,8 +431,8 @@ function resetClassPrep_(payload) {
 
   for (let i = 0; i < values.length; i++) {
     if (classGroup === 'ALL' || String(values[i][1]) === classGroup) {
-      if (values[i][5] !== false) {
-        values[i][5] = false;
+      if (values[i][6] !== false) {
+        values[i][6] = false;
         changed = true;
       }
     }
@@ -504,10 +525,17 @@ function batchImport_(payload) {
     String(item.id || ('stu_' + now.getTime() + '_' + idx)),
     String(item.classGroup || ''),
     String(item.name || '').trim(),
+    String(item.studentId || '').trim(),
     String(item.progress || ''),
     String(item.prepProgress || ''),
     Boolean(item.isPrepped),
     String(item.note || ''),
+    String(item.acctTyping || '').trim(),
+    String(item.acctNitro || '').trim(),
+    String(item.acctCodeOrg || '').trim(),
+    String(item.acctScratch || '').trim(),
+    String(item.acctCodeMonkey || '').trim(),
+    String(item.acctSnakify || '').trim(),
     String(item.accountInfo || ''),
     updatedAt,
     updatedLabel,

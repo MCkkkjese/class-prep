@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：上班備課（Class Prep PWA）
-- **目前版本**：`v1.0.0`（`2026-11-29`）
+- **目前版本**：`v1.1.0`（`2026-11-29`）
 - **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
 
 ---
@@ -32,4 +32,5 @@
 ---
 
 ## 版本紀錄
+- **v1.1.0**（2026-11-29）：主頁改版為 Notion 風格「分時段緊湊群組列表」（支援收合時段、時段內快速新增與重置、單列高密度顯示）；新增結構化 `studentId` 與六大平台帳號欄位（`typing.com`、`nitro type`、`code.org`、`scratch`、`codemonkey`、`snakify`），並改為獨立唯讀速查抽屜與編輯頁預設隱藏唯讀鎖定。
 - **v1.0.0**（2026-11-29）：初版完成。建立 `apps-script/Code.gs`（`Students` / `Classes` / `Config` 三表）、單頁奶茶色／深焙深色 PWA `index.html`、Liquid Glass 膠囊導覽列、班級與備課管理、工作工具箱、iOS 圖示與自動清快取機制。

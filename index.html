@@ -402,31 +402,136 @@
       margin-bottom: 14px;
     }
 
-    /* 學生卡片 */
-    .student-card {
+    /* 分時段群組卡片（Notion 緊湊列表風格） */
+    .class-group-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius-card);
-      padding: 16px;
+      border-radius: 22px;
       box-shadow: var(--shadow);
       margin-bottom: 12px;
-      transition: border-color 0.2s ease, opacity 0.2s ease;
+      overflow: hidden;
     }
 
-    .student-card.prepped {
-      border-color: rgba(79, 122, 87, 0.35);
-    }
-
-    .student-top {
+    .class-group-header {
       display: flex;
-      align-items: flex-start;
-      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px 6px 12px;
+      background: var(--card-subtle);
+      border-bottom: 1px solid var(--border);
+      min-height: 48px;
+    }
+
+    .class-group-card.collapsed .class-group-header {
+      border-bottom: none;
+    }
+
+    .class-group-toggle {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .class-group-chevron {
+      color: var(--text-muted);
+      transition: transform 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .class-group-card.collapsed .class-group-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .class-group-title {
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .class-group-count {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .class-group-count.all-done {
+      background: var(--green-soft);
+      border-color: rgba(79, 122, 87, 0.28);
+      color: var(--green);
+    }
+
+    .class-group-tools {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .group-tool-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+    }
+
+    .group-tool-btn:active {
+      background: var(--card);
+    }
+
+    .class-group-body {
+      display: block;
+    }
+
+    .class-group-card.collapsed .class-group-body {
+      display: none;
+    }
+
+    .class-group-empty {
+      padding: 13px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* 緊湊學生列 */
+    .student-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 6px 6px 4px;
+      border-bottom: 1px solid var(--border);
+      min-height: 54px;
+      transition: background-color 0.15s ease;
+    }
+
+    .student-row:last-child {
+      border-bottom: none;
+    }
+
+    .student-row.prepped {
+      background: rgba(79, 122, 87, 0.04);
     }
 
     .prep-check-btn {
       width: 44px;
       height: 44px;
-      margin: -4px 0 -4px -4px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -434,8 +539,8 @@
     }
 
     .prep-circle {
-      width: 28px;
-      height: 28px;
+      width: 23px;
+      height: 23px;
       border-radius: 50%;
       border: 2px solid var(--border);
       background: var(--bg);
@@ -446,181 +551,184 @@
       transition: all 0.18s ease;
     }
 
-    .student-card.prepped .prep-circle {
+    .student-row.prepped .prep-circle {
       background: var(--green);
       border-color: var(--green);
       color: #FFFDF9;
     }
 
-    .student-main {
+    .student-row-main {
       flex: 1;
+      min-width: 0;
+      padding: 4px 2px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .student-line1 {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       min-width: 0;
     }
 
-    .student-name-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
     .student-name {
-      margin: 0;
       font-family: var(--font-serif);
-      font-size: 19px;
+      font-size: 15.5px;
       font-weight: 700;
       color: var(--text);
-      word-break: break-word;
-    }
-
-    .student-meta {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      white-space: nowrap;
       flex-shrink: 0;
     }
 
-    .date-tag {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .class-subtag {
-      display: inline-block;
-      margin-top: 2px;
-      font-size: 12px;
+    .student-progress-pill {
+      font-size: 12.5px;
+      font-weight: 500;
       color: var(--accent);
       background: var(--accent-soft);
-      padding: 2px 8px;
+      padding: 1px 8px;
       border-radius: 8px;
-      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      max-width: 150px;
     }
 
-    .progress-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 6px;
-      margin-top: 10px;
-    }
-
-    .progress-row {
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      font-size: 14px;
-    }
-
-    .field-label {
-      flex-shrink: 0;
-      font-size: 12px;
-      font-weight: 600;
+    .student-progress-pill.empty {
       color: var(--text-muted);
-      min-width: 52px;
-    }
-
-    .field-val {
-      color: var(--text);
-      font-weight: 500;
-      word-break: break-word;
-    }
-
-    .field-val.empty {
-      color: var(--text-muted);
+      background: transparent;
+      padding: 0;
       font-weight: 400;
     }
 
-    .note-banner {
-      margin-top: 10px;
-      padding: 9px 12px;
-      border-radius: 13px;
-      background: var(--amber-soft);
-      color: var(--amber);
-      font-size: 13px;
-      font-weight: 500;
+    .date-tag {
+      margin-left: auto;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .student-line2 {
       display: flex;
-      align-items: flex-start;
-      gap: 7px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .prep-subtext {
+      color: var(--text-secondary);
       word-break: break-word;
     }
 
-    .note-banner svg {
-      flex-shrink: 0;
-      margin-top: 2px;
+    .note-inline-tag {
+      color: var(--amber);
+      background: var(--amber-soft);
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-weight: 600;
+      word-break: break-word;
     }
 
-    .student-actions {
+    .acct-key-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .acct-key-btn.empty {
+      color: var(--text-muted);
+      opacity: 0.45;
+    }
+
+    .acct-key-btn:active {
+      background: var(--card-subtle);
+    }
+
+    /* 唯讀帳密速查列與摺疊唯讀區 */
+    .readonly-list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .readonly-list-row:last-child {
+      border-bottom: none;
+    }
+
+    .readonly-list-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .readonly-list-val {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--text);
+      margin-top: 2px;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    .readonly-list-val.muted {
+      color: var(--text-muted);
+      font-weight: 400;
+      font-size: 13.5px;
+    }
+
+    .acct-edit-box {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card-subtle);
+      padding: 4px 12px;
+      margin-bottom: 14px;
+    }
+
+    .acct-unlock-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
-
-    .card-action-btn {
-      min-height: 44px;
-      padding: 0 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 500;
+      padding: 8px 0 12px;
+      font-size: 12.5px;
       color: var(--text-secondary);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: background-color 0.15s ease;
     }
 
-    .card-action-btn:active {
-      background: var(--card-subtle);
-    }
-
-    .card-action-btn.primary {
-      color: var(--accent);
-    }
-
-    .account-drawer {
-      display: none;
-      margin-top: 10px;
-      padding: 12px;
-      border-radius: 16px;
-      background: var(--card-subtle);
+    .unlock-pill-btn {
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
       border: 1px solid var(--border);
-    }
-
-    .account-drawer.open {
-      display: block;
-    }
-
-    .account-text {
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: var(--text);
-      font-family: var(--font-sans);
-    }
-
-    .account-drawer-footer {
-      display: flex;
-      justify-content: flex-end;
-      margin-top: 8px;
-    }
-
-    .copy-pill-btn {
-      min-height: 44px;
-      padding: 0 14px;
-      border-radius: 12px;
       background: var(--card);
-      border: 1px solid var(--border);
       color: var(--accent);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
+    }
+
+    .unlock-pill-btn.unlocked {
+      background: var(--amber-soft);
+      border-color: rgba(176, 123, 50, 0.35);
+      color: var(--amber);
+    }
+
+    .form-input[readonly], .form-textarea[readonly] {
+      background: var(--card-subtle);
+      color: var(--text-secondary);
+      border-style: dashed;
+      cursor: default;
     }
 
     /* 總覽統計 */
@@ -1609,15 +1717,79 @@
           <label class="form-label" for="stuNote">備註（請假 / 調課 / 停課）</label>
           <input type="text" id="stuNote" class="form-input" placeholder="例：11/29請假、改到下午兩點、暫時停課">
         </div>
-        <div class="form-group">
-          <label class="form-label" for="stuAccount">帳號密碼與學員資訊</label>
-          <textarea id="stuAccount" class="form-textarea" placeholder="可貼上學員編號、WPM、聯絡方式與各平台帳密..."></textarea>
+
+        <!-- 隱藏且預設唯讀的學員編號與平台帳號區塊 -->
+        <div class="acct-edit-box">
+          <button type="button" class="accordion-header" id="stuAcctToggleBtn" aria-expanded="false">
+            <span style="font-size:14px;">學員編號與平台帳號（唯讀）</span>
+            <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="accordion-body" id="stuAcctBody">
+            <div class="acct-unlock-bar">
+              <span id="stuAcctLockHint">目前為唯讀保護，避免誤改帳密</span>
+              <button type="button" class="unlock-pill-btn" id="stuAcctUnlockBtn">解鎖編輯</button>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stuStudentId">學員編號</label>
+              <input type="text" id="stuStudentId" class="form-input" placeholder="例：48729" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stuAcctTyping">typing.com</label>
+              <input type="text" id="stuAcctTyping" class="form-input" placeholder="帳號 / 密碼" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stuAcctNitro">nitro type</label>
+              <input type="text" id="stuAcctNitro" class="form-input" placeholder="帳號 / 密碼" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stuAcctCodeOrg">code.org</label>
+              <input type="text" id="stuAcctCodeOrg" class="form-input" placeholder="帳號 / 密碼 / 小組代碼" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stuAcctScratch">scratch</label>
+              <input type="text" id="stuAcctScratch" class="form-input" placeholder="帳號 / 密碼" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stuAcctCodeMonkey">codemonkey</label>
+              <input type="text" id="stuAcctCodeMonkey" class="form-input" placeholder="帳號 / 密碼" readonly>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="stuAcctSnakify">snakify</label>
+              <input type="text" id="stuAcctSnakify" class="form-input" placeholder="帳號 / 密碼" readonly>
+            </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label" for="stuAccount">其他補充（WPM / 聯絡資訊等）</label>
+              <textarea id="stuAccount" class="form-textarea" style="min-height:80px;" placeholder="可記錄打字速度、年級或其他備忘..." readonly></textarea>
+            </div>
+          </div>
         </div>
+
         <div class="btn-row">
           <button type="button" class="btn btn-danger" id="deleteStudentBtn" style="display:none;">刪除</button>
           <button type="submit" class="btn btn-primary" id="saveStudentBtn">儲存資料</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal 1B：唯讀帳密速查抽屜 -->
+  <div class="modal-backdrop" id="accountViewModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="accountViewTitle">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="accountViewTitle">學員帳號資料</h3>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;" id="accountViewSub">唯讀速查 · 點擊右側可一鍵複製</div>
+        </div>
+        <button class="small-icon-btn" data-close-modal="accountViewModal" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div id="accountViewList"></div>
+      <div class="btn-row" style="margin-top:16px;">
+        <button type="button" class="btn btn-secondary" id="copyAllAccountViewBtn">複製全部</button>
+        <button type="button" class="btn btn-primary" data-close-modal="accountViewModal">關閉</button>
+      </div>
     </div>
   </div>
 
@@ -1682,9 +1854,20 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.0.0';
+    const APP_VERSION = 'v1.1.0';
     const APP_UPDATED = '2026-11-29';
-    const CACHE_KEY = 'class_prep_cache_v1';
+    const CACHE_KEY = 'class_prep_cache_v2';
+
+    const ACCOUNT_FIELD_DEFS = [
+      { key: 'studentId', inputId: 'stuStudentId', label: '學員編號' },
+      { key: 'acctTyping', inputId: 'stuAcctTyping', label: 'typing.com' },
+      { key: 'acctNitro', inputId: 'stuAcctNitro', label: 'nitro type' },
+      { key: 'acctCodeOrg', inputId: 'stuAcctCodeOrg', label: 'code.org' },
+      { key: 'acctScratch', inputId: 'stuAcctScratch', label: 'scratch' },
+      { key: 'acctCodeMonkey', inputId: 'stuAcctCodeMonkey', label: 'codemonkey' },
+      { key: 'acctSnakify', inputId: 'stuAcctSnakify', label: 'snakify' },
+      { key: 'accountInfo', inputId: 'stuAccount', label: '其他補充' }
+    ];
 
     /* ==================== Cookie 工具（365 天） ==================== */
     function setCookie(name, value, days = 365) {
@@ -1742,40 +1925,101 @@
             id: 'demo_1',
             classGroup: '週六 10:30-11:50',
             name: '王小明（範例）',
+            studentId: '48001',
             progress: '特技13-9',
-            prepProgress: '預計完成第 14 關並複習迴圈',
+            prepProgress: '複習迴圈第 14 關',
             isPrepped: true,
             note: '',
-            accountInfo: '學員編號：48001（範例）\n打字速度：18 WPM\nCode.org 小組：QFMGNR\n帳號：demo_student',
+            acctTyping: 'demo_ming / pass123',
+            acctNitro: 'demo_ming',
+            acctCodeOrg: 'QFMGNR / demo_ming',
+            acctScratch: 'ming_scratch',
+            acctCodeMonkey: 'ming_cm',
+            acctSnakify: '',
+            accountInfo: '18 WPM · 小三',
             updatedAt: '',
             updatedLabel: today,
             sortOrder: 1
           },
           {
             id: 'demo_2',
-            classGroup: '週日 10:30-11:50',
-            name: '陳小華（範例）',
-            progress: 'codemonkey 14-4',
+            classGroup: '週六 10:30-11:50',
+            name: '張小宇（範例）',
+            studentId: '48004',
+            progress: '讀到3-9頁',
             prepProgress: '',
             isPrepped: false,
-            note: '本週改到下午兩點',
-            accountInfo: '學員編號：48002（範例）\n打字速度：24 WPM\n平台：CodeMonkey',
+            note: '',
+            acctTyping: 'demo_yu / pass123',
+            acctNitro: '',
+            acctCodeOrg: 'QFMGNR',
+            acctScratch: 'yu_scratch',
+            acctCodeMonkey: '',
+            acctSnakify: '',
+            accountInfo: '22 WPM',
             updatedAt: '',
             updatedLabel: today,
             sortOrder: 2
           },
           {
             id: 'demo_3',
-            classGroup: '14:00-15:20',
-            name: '林小美（範例）',
-            progress: 'TQC Py-7-5',
-            prepProgress: '複習串列與字典題型',
-            isPrepped: true,
-            note: '11/29 請假',
-            accountInfo: '學員編號：48003（範例）\n打字速度：50 WPM\n平台：Snakify / Python',
+            classGroup: '週日 10:30-11:50',
+            name: '陳小華（範例）',
+            studentId: '48002',
+            progress: 'codemonkey 14-4',
+            prepProgress: '',
+            isPrepped: false,
+            note: '本週改到下午兩點',
+            acctTyping: 'demo_hua / pass123',
+            acctNitro: 'hua_nitro',
+            acctCodeOrg: '',
+            acctScratch: '',
+            acctCodeMonkey: 'hua_cm / 1234',
+            acctSnakify: '',
+            accountInfo: '24 WPM',
             updatedAt: '',
             updatedLabel: today,
             sortOrder: 3
+          },
+          {
+            id: 'demo_4',
+            classGroup: '14:00-15:20',
+            name: '林小美（範例）',
+            studentId: '48003',
+            progress: 'TQC Py-7-5',
+            prepProgress: '串列與字典練習',
+            isPrepped: true,
+            note: '11/29 請假',
+            acctTyping: '',
+            acctNitro: 'mei_nitro',
+            acctCodeOrg: '',
+            acctScratch: '',
+            acctCodeMonkey: '',
+            acctSnakify: 'mei@example.com',
+            accountInfo: '50 WPM',
+            updatedAt: '',
+            updatedLabel: today,
+            sortOrder: 4
+          },
+          {
+            id: 'demo_5',
+            classGroup: '14:00-15:20',
+            name: '黃小傑（範例）',
+            studentId: '48005',
+            progress: 'snakify 10-5',
+            prepProgress: '',
+            isPrepped: true,
+            note: '暫時停課',
+            acctTyping: '',
+            acctNitro: '',
+            acctCodeOrg: '',
+            acctScratch: '',
+            acctCodeMonkey: '',
+            acctSnakify: 'jie@example.com',
+            accountInfo: '',
+            updatedAt: '',
+            updatedLabel: today,
+            sortOrder: 5
           }
         ],
         benchmarks: [
@@ -1850,7 +2094,9 @@
       selectedClass: 'ALL',
       statusFilter: 'all',
       searchQuery: '',
-      expandedAccounts: new Set(),
+      collapsedGroups: new Set(),
+      acctEditUnlocked: false,
+      viewingAccountStuId: null,
       apiUrl: getCookie('prep_api_url') || '',
       apiToken: getCookie('prep_api_token') || '',
       theme: getCookie('prep_theme') || 'light',
@@ -2006,15 +2252,42 @@
       }
     }
 
+    function normalizeStudent(s) {
+      return {
+        id: String((s && s.id) || ''),
+        classGroup: String((s && s.classGroup) || ''),
+        name: String((s && s.name) || ''),
+        studentId: String((s && s.studentId) || ''),
+        progress: String((s && s.progress) || ''),
+        prepProgress: String((s && s.prepProgress) || ''),
+        isPrepped: Boolean(s && s.isPrepped),
+        note: String((s && s.note) || ''),
+        acctTyping: String((s && s.acctTyping) || ''),
+        acctNitro: String((s && s.acctNitro) || ''),
+        acctCodeOrg: String((s && s.acctCodeOrg) || ''),
+        acctScratch: String((s && s.acctScratch) || ''),
+        acctCodeMonkey: String((s && s.acctCodeMonkey) || ''),
+        acctSnakify: String((s && s.acctSnakify) || ''),
+        accountInfo: String((s && s.accountInfo) || ''),
+        updatedAt: String((s && s.updatedAt) || ''),
+        updatedLabel: String((s && s.updatedLabel) || ''),
+        sortOrder: Number((s && s.sortOrder) || 0)
+      };
+    }
+
     function normalizeData(raw) {
       const def = getDefaultDemoData();
       return {
         classes: Array.isArray(raw && raw.classes) && raw.classes.length ? raw.classes : def.classes,
-        students: Array.isArray(raw && raw.students) ? raw.students : [],
+        students: Array.isArray(raw && raw.students) ? raw.students.map(normalizeStudent) : [],
         benchmarks: Array.isArray(raw && raw.benchmarks) && raw.benchmarks.length ? raw.benchmarks : def.benchmarks,
         workSections: Array.isArray(raw && raw.workSections) && raw.workSections.length ? raw.workSections : def.workSections,
         syncedAt: (raw && raw.syncedAt) || ''
       };
+    }
+
+    function hasAnyAccountData(stu) {
+      return ACCOUNT_FIELD_DEFS.some(f => Boolean(stu[f.key] && String(stu[f.key]).trim()));
     }
 
     /* ==================== 畫面渲染 ==================== */
@@ -2064,122 +2337,138 @@
     function renderStudentList() {
       const container = document.getElementById('studentList');
       const q = state.searchQuery.trim().toLowerCase();
+      const hasFilter = Boolean(q || state.statusFilter !== 'all');
 
-      const filtered = state.data.students.filter(s => {
-        if (state.selectedClass !== 'ALL' && s.classGroup !== state.selectedClass) return false;
+      const matchStudent = (s) => {
         if (state.statusFilter === 'todo' && s.isPrepped) return false;
         if (state.statusFilter === 'done' && !s.isPrepped) return false;
         if (state.statusFilter === 'note' && !s.note.trim()) return false;
         if (q) {
-          const hay = `${s.name} ${s.classGroup} ${s.progress} ${s.prepProgress} ${s.note} ${s.accountInfo}`.toLowerCase();
+          const hay = [
+            s.name, s.classGroup, s.studentId, s.progress, s.prepProgress, s.note,
+            s.acctTyping, s.acctNitro, s.acctCodeOrg, s.acctScratch, s.acctCodeMonkey, s.acctSnakify, s.accountInfo
+          ].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
-      });
+      };
 
-      if (filtered.length === 0) {
+      // 決定要呈現的時段群組清單
+      const knownNames = state.data.classes.map(c => c.name);
+      const extraGroups = [];
+      state.data.students.forEach(s => {
+        if (s.classGroup && !knownNames.includes(s.classGroup) && !extraGroups.includes(s.classGroup)) {
+          extraGroups.push(s.classGroup);
+        }
+      });
+      const allGroups = [...knownNames, ...extraGroups];
+      const targetGroups = state.selectedClass === 'ALL' ? allGroups : [state.selectedClass];
+
+      let renderedGroupsCount = 0;
+      const html = targetGroups.map(groupName => {
+        const groupAll = state.data.students.filter(s => s.classGroup === groupName);
+        const groupFiltered = groupAll.filter(matchStudent);
+
+        // 若有搜尋或狀態篩選，且該時段無符合學生，在「全部」檢視下隱藏空時段
+        if (hasFilter && state.selectedClass === 'ALL' && groupFiltered.length === 0) {
+          return '';
+        }
+        renderedGroupsCount++;
+
+        const doneCount = groupAll.filter(s => s.isPrepped).length;
+        const allDone = groupAll.length > 0 && doneCount === groupAll.length;
+        const isCollapsed = state.collapsedGroups.has(groupName) && !hasFilter;
+
+        const rowsHtml = groupFiltered.length === 0
+          ? `<div class="class-group-empty">${hasFilter ? '此時段無符合篩選條件的學生' : '尚無學生，點右上角「＋」新增'}</div>`
+          : groupFiltered.map(s => {
+              const hasAcct = hasAnyAccountData(s);
+              const showLine2 = Boolean((s.prepProgress && s.prepProgress.trim()) || (s.note && s.note.trim()));
+              return `
+                <div class="student-row ${s.isPrepped ? 'prepped' : ''}" data-stu-id="${escapeHtml(s.id)}">
+                  <button class="prep-check-btn" data-toggle-prep="${escapeHtml(s.id)}" aria-label="${s.isPrepped ? '取消已備課' : '標記已備課'}">
+                    <span class="prep-circle">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                  </button>
+                  <button type="button" class="student-row-main" data-edit-student="${escapeHtml(s.id)}">
+                    <div class="student-line1">
+                      <span class="student-name">${escapeHtml(s.name || '未命名')}</span>
+                      <span class="student-progress-pill ${s.progress ? '' : 'empty'}">${escapeHtml(s.progress || '未填進度')}</span>
+                      ${s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : ''}
+                    </div>
+                    ${showLine2 ? `
+                      <div class="student-line2">
+                        ${s.prepProgress ? `<span class="prep-subtext">備：${escapeHtml(s.prepProgress)}</span>` : ''}
+                        ${s.note ? `<span class="note-inline-tag">${escapeHtml(s.note)}</span>` : ''}
+                      </div>
+                    ` : ''}
+                  </button>
+                  <button type="button" class="acct-key-btn ${hasAcct ? '' : 'empty'}" data-view-account="${escapeHtml(s.id)}" aria-label="檢視唯讀帳號資料" title="學員編號與平台帳號（唯讀）">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                  </button>
+                </div>
+              `;
+            }).join('');
+
+        return `
+          <section class="class-group-card ${isCollapsed ? 'collapsed' : ''}" data-group-name="${escapeHtml(groupName)}">
+            <div class="class-group-header">
+              <button type="button" class="class-group-toggle" data-toggle-group="${escapeHtml(groupName)}">
+                <svg class="class-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                <span class="class-group-title">${escapeHtml(groupName)}</span>
+                <span class="class-group-count ${allDone ? 'all-done' : ''}">${doneCount}/${groupAll.length}</span>
+              </button>
+              <div class="class-group-tools">
+                <button type="button" class="group-tool-btn" data-add-in-group="${escapeHtml(groupName)}" aria-label="在此時段新增學生" title="在此時段新增學生">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                </button>
+                <button type="button" class="group-tool-btn" data-reset-group="${escapeHtml(groupName)}" aria-label="重置本時段已備課勾選" title="重置本時段勾選">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="class-group-body">${rowsHtml}</div>
+          </section>
+        `;
+      }).join('');
+
+      if (renderedGroupsCount === 0) {
         container.innerHTML = `
           <div class="card empty-state">
             <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-            <div style="font-weight:600;color:var(--text);">目前沒有符合條件的學生</div>
-            <p>點擊下方中央「＋」按鈕即可新增學生紀錄</p>
+            <div style="font-weight:600;color:var(--text);">沒有符合條件的學生</div>
+            <p>請清除搜尋或篩選條件，或點擊下方「＋」新增學生</p>
           </div>
         `;
         return;
       }
 
-      container.innerHTML = filtered.map(s => {
-        const isExpanded = state.expandedAccounts.has(s.id);
-        const hasAccount = Boolean(s.accountInfo && s.accountInfo.trim());
-        const showClassTag = state.selectedClass === 'ALL' && s.classGroup;
-        return `
-          <article class="student-card ${s.isPrepped ? 'prepped' : ''}" data-stu-id="${escapeHtml(s.id)}">
-            <div class="student-top">
-              <button class="prep-check-btn" data-toggle-prep="${escapeHtml(s.id)}" aria-label="${s.isPrepped ? '取消已備課' : '標記已備課'}">
-                <span class="prep-circle">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                </span>
-              </button>
-              <div class="student-main">
-                <div class="student-name-row">
-                  <h3 class="student-name">${escapeHtml(s.name || '未命名學生')}</h3>
-                  <div class="student-meta">
-                    ${s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : ''}
-                  </div>
-                </div>
-                ${showClassTag ? `<span class="class-subtag">${escapeHtml(s.classGroup)}</span>` : ''}
-                <div class="progress-grid">
-                  <div class="progress-row">
-                    <span class="field-label">目前進度</span>
-                    <span class="field-val ${s.progress ? '' : 'empty'}">${escapeHtml(s.progress || '尚未填寫')}</span>
-                  </div>
-                  ${s.prepProgress ? `
-                    <div class="progress-row">
-                      <span class="field-label">備課進度</span>
-                      <span class="field-val">${escapeHtml(s.prepProgress)}</span>
-                    </div>
-                  ` : ''}
-                </div>
-                ${s.note ? `
-                  <div class="note-banner">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                    <span>${escapeHtml(s.note)}</span>
-                  </div>
-                ` : ''}
-              </div>
-            </div>
+      container.innerHTML = html;
 
-            <div class="student-actions">
-              <button class="card-action-btn" data-toggle-account="${escapeHtml(s.id)}" ${hasAccount ? '' : 'style="opacity:0.5;"'}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>${hasAccount ? (isExpanded ? '收合帳密' : '帳號密碼') : '無帳密資料'}</span>
-              </button>
-              <button class="card-action-btn primary" data-edit-student="${escapeHtml(s.id)}">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                <span>編輯</span>
-              </button>
-            </div>
-
-            ${hasAccount ? `
-              <div class="account-drawer ${isExpanded ? 'open' : ''}">
-                <pre class="account-text">${escapeHtml(s.accountInfo)}</pre>
-                <div class="account-drawer-footer">
-                  <button class="copy-pill-btn" data-copy-account="${escapeHtml(s.id)}">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    複製全部帳密
-                  </button>
-                </div>
-              </div>
-            ` : ''}
-          </article>
-        `;
-      }).join('');
-
-      // 綁定卡片事件
-      container.querySelectorAll('[data-toggle-prep]').forEach(btn => {
-        btn.addEventListener('click', () => handleTogglePrep(btn.dataset.togglePrep));
-      });
-      container.querySelectorAll('[data-toggle-account]').forEach(btn => {
+      // 綁定群組與學生列事件
+      container.querySelectorAll('[data-toggle-group]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const id = btn.dataset.toggleAccount;
-          const stu = state.data.students.find(x => x.id === id);
-          if (!stu || !stu.accountInfo || !stu.accountInfo.trim()) {
-            openStudentModal(id);
-            return;
-          }
-          if (state.expandedAccounts.has(id)) state.expandedAccounts.delete(id);
-          else state.expandedAccounts.add(id);
+          const g = btn.dataset.toggleGroup;
+          if (state.collapsedGroups.has(g)) state.collapsedGroups.delete(g);
+          else state.collapsedGroups.add(g);
           renderStudentList();
         });
       });
-      container.querySelectorAll('[data-copy-account]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const stu = state.data.students.find(x => x.id === btn.dataset.copyAccount);
-          if (stu) copyText(stu.accountInfo, `${stu.name} 的帳密資料`);
-        });
+      container.querySelectorAll('[data-add-in-group]').forEach(btn => {
+        btn.addEventListener('click', () => openStudentModal(null, btn.dataset.addInGroup));
+      });
+      container.querySelectorAll('[data-reset-group]').forEach(btn => {
+        btn.addEventListener('click', () => handleResetClassPrep(btn.dataset.resetGroup));
+      });
+      container.querySelectorAll('[data-toggle-prep]').forEach(btn => {
+        btn.addEventListener('click', () => handleTogglePrep(btn.dataset.togglePrep));
       });
       container.querySelectorAll('[data-edit-student]').forEach(btn => {
         btn.addEventListener('click', () => openStudentModal(btn.dataset.editStudent));
+      });
+      container.querySelectorAll('[data-view-account]').forEach(btn => {
+        btn.addEventListener('click', () => openAccountViewModal(btn.dataset.viewAccount));
       });
     }
 
@@ -2372,27 +2661,79 @@
       await postRemoteAction('togglePrep', { id: stu.id, isPrepped: stu.isPrepped });
     }
 
-    async function handleResetClassPrep() {
-      const targetName = state.selectedClass === 'ALL' ? '全部班級' : state.selectedClass;
+    async function handleResetClassPrep(targetGroup = null) {
+      const group = targetGroup || state.selectedClass;
+      const targetName = group === 'ALL' ? '全部班級' : group;
       if (!confirm(`確定要清除「${targetName}」所有學生的已備課勾選嗎？`)) return;
       state.data.students.forEach(s => {
-        if (state.selectedClass === 'ALL' || s.classGroup === state.selectedClass) {
+        if (group === 'ALL' || s.classGroup === group) {
           s.isPrepped = false;
         }
       });
       renderAll();
-      await postRemoteAction('resetClassPrep', { classGroup: state.selectedClass });
+      await postRemoteAction('resetClassPrep', { classGroup: group });
       showToast(`已重置「${targetName}」備課勾選`);
     }
 
+    /* ==================== 唯讀帳密速查 Modal ==================== */
+    function openAccountViewModal(stuId) {
+      const stu = state.data.students.find(s => s.id === stuId);
+      if (!stu) return;
+      state.viewingAccountStuId = stuId;
+
+      document.getElementById('accountViewTitle').textContent = `${stu.name || '未命名'} · 帳號資料`;
+      document.getElementById('accountViewSub').textContent = `${stu.classGroup || '未分班'} · 唯讀速查`;
+
+      const listEl = document.getElementById('accountViewList');
+      listEl.innerHTML = ACCOUNT_FIELD_DEFS.map(f => {
+        const val = String(stu[f.key] || '').trim();
+        if (f.key === 'accountInfo' && !val) return '';
+        return `
+          <div class="readonly-list-row">
+            <div style="flex:1;min-width:0;">
+              <div class="readonly-list-label">${escapeHtml(f.label)}</div>
+              <div class="readonly-list-val ${val ? '' : 'muted'}">${escapeHtml(val || '尚未設定')}</div>
+            </div>
+            ${val ? `<button type="button" class="work-action-btn" data-copy-field="${escapeHtml(f.key)}">複製</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-copy-field]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const def = ACCOUNT_FIELD_DEFS.find(f => f.key === btn.dataset.copyField);
+          if (def) copyText(stu[def.key], def.label);
+        });
+      });
+
+      openModal('accountViewModal');
+    }
+
     /* ==================== 學生 Modal ==================== */
-    function openStudentModal(editId = null) {
-      const modal = document.getElementById('studentModal');
+    function setAccountFieldsLocked(locked) {
+      state.acctEditUnlocked = !locked;
+      ACCOUNT_FIELD_DEFS.forEach(f => {
+        const el = document.getElementById(f.inputId);
+        if (el) el.readOnly = locked;
+      });
+      const btn = document.getElementById('stuAcctUnlockBtn');
+      const hint = document.getElementById('stuAcctLockHint');
+      btn.textContent = locked ? '解鎖編輯' : '鎖定唯讀';
+      btn.classList.toggle('unlocked', !locked);
+      hint.textContent = locked ? '目前為唯讀保護，避免誤改帳密' : '已解鎖，可修改編號與各平台帳號';
+    }
+
+    function openStudentModal(editId = null, presetClass = null) {
       const select = document.getElementById('stuClass');
       select.innerHTML = state.data.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
 
       const delBtn = document.getElementById('deleteStudentBtn');
       const preppedSwitch = document.getElementById('stuPreppedSwitch');
+
+      // 每次開啟都先將帳密摺疊區收起來並恢復唯讀鎖定
+      document.getElementById('stuAcctToggleBtn').classList.remove('open');
+      document.getElementById('stuAcctBody').classList.remove('open');
+      document.getElementById('stuAcctToggleBtn').setAttribute('aria-expanded', 'false');
 
       if (editId) {
         const stu = state.data.students.find(s => s.id === editId);
@@ -2407,22 +2748,30 @@
         document.getElementById('stuProgress').value = stu.progress || '';
         document.getElementById('stuPrepProgress').value = stu.prepProgress || '';
         document.getElementById('stuNote').value = stu.note || '';
-        document.getElementById('stuAccount').value = stu.accountInfo || '';
+        ACCOUNT_FIELD_DEFS.forEach(f => {
+          const el = document.getElementById(f.inputId);
+          if (el) el.value = stu[f.key] || '';
+        });
         preppedSwitch.classList.toggle('on', Boolean(stu.isPrepped));
         preppedSwitch.setAttribute('aria-checked', String(Boolean(stu.isPrepped)));
         delBtn.style.display = 'inline-flex';
+        setAccountFieldsLocked(true);
       } else {
         document.getElementById('studentModalTitle').textContent = '新增學生';
         document.getElementById('stuId').value = '';
-        select.value = state.selectedClass !== 'ALL' ? state.selectedClass : (state.data.classes[0] ? state.data.classes[0].name : '');
+        select.value = presetClass || (state.selectedClass !== 'ALL' ? state.selectedClass : (state.data.classes[0] ? state.data.classes[0].name : ''));
         document.getElementById('stuName').value = '';
         document.getElementById('stuProgress').value = '';
         document.getElementById('stuPrepProgress').value = '';
         document.getElementById('stuNote').value = '';
-        document.getElementById('stuAccount').value = '';
+        ACCOUNT_FIELD_DEFS.forEach(f => {
+          const el = document.getElementById(f.inputId);
+          if (el) el.value = '';
+        });
         preppedSwitch.classList.remove('on');
         preppedSwitch.setAttribute('aria-checked', 'false');
         delBtn.style.display = 'none';
+        setAccountFieldsLocked(false);
       }
 
       openModal('studentModal');
@@ -2436,10 +2785,17 @@
         id: id,
         classGroup: document.getElementById('stuClass').value,
         name: document.getElementById('stuName').value.trim(),
+        studentId: document.getElementById('stuStudentId').value.trim(),
         progress: document.getElementById('stuProgress').value.trim(),
         prepProgress: document.getElementById('stuPrepProgress').value.trim(),
         isPrepped: document.getElementById('stuPreppedSwitch').classList.contains('on'),
         note: document.getElementById('stuNote').value.trim(),
+        acctTyping: document.getElementById('stuAcctTyping').value.trim(),
+        acctNitro: document.getElementById('stuAcctNitro').value.trim(),
+        acctCodeOrg: document.getElementById('stuAcctCodeOrg').value.trim(),
+        acctScratch: document.getElementById('stuAcctScratch').value.trim(),
+        acctCodeMonkey: document.getElementById('stuAcctCodeMonkey').value.trim(),
+        acctSnakify: document.getElementById('stuAcctSnakify').value.trim(),
         accountInfo: document.getElementById('stuAccount').value.trim(),
         updatedLabel: formatMMDD(new Date())
       };
@@ -2658,13 +3014,35 @@
       });
 
       // 重置勾選 & 手動同步
-      document.getElementById('resetClassPrepBtn').addEventListener('click', handleResetClassPrep);
+      document.getElementById('resetClassPrepBtn').addEventListener('click', () => handleResetClassPrep(null));
       document.getElementById('manualSyncBtn').addEventListener('click', () => {
         if (!state.apiUrl) {
           showToast('目前為本機模式，請至設定填入 API 網址');
         } else {
           fetchRemoteData(false);
         }
+      });
+
+      // 編輯頁帳密摺疊與唯讀解鎖
+      document.getElementById('stuAcctToggleBtn').addEventListener('click', () => {
+        const btn = document.getElementById('stuAcctToggleBtn');
+        const body = document.getElementById('stuAcctBody');
+        const open = btn.classList.toggle('open');
+        body.classList.toggle('open', open);
+        btn.setAttribute('aria-expanded', String(open));
+      });
+      document.getElementById('stuAcctUnlockBtn').addEventListener('click', () => {
+        setAccountFieldsLocked(state.acctEditUnlocked);
+      });
+
+      // 唯讀帳密速查「複製全部」
+      document.getElementById('copyAllAccountViewBtn').addEventListener('click', () => {
+        const stu = state.data.students.find(s => s.id === state.viewingAccountStuId);
+        if (!stu) return;
+        const lines = ACCOUNT_FIELD_DEFS
+          .map(f => stu[f.key] && String(stu[f.key]).trim() ? `${f.label}：${stu[f.key]}` : '')
+          .filter(Boolean);
+        copyText(lines.join('\n'), `${stu.name} 的全部帳號資料`);
       });
 
       // 本機提示前往設定
