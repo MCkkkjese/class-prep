@@ -27,6 +27,7 @@ const STUDENT_HEADERS = [
   'progress',
   'prepProgress',
   'isPrepped',
+  'attendance',
   'note',
   'acctTyping',
   'acctNitro',
@@ -44,15 +45,13 @@ const CLASS_HEADERS = ['id', 'name', 'sortOrder'];
 const CONFIG_HEADERS = ['key', 'value'];
 
 /**
- * 預設班級時段（對應原本 Notion 的分組）
+ * 預設班級時段（聚焦週日上課時段，其餘歸入代課）
  */
 const DEFAULT_CLASSES = [
-  { id: 'cls_sat_1030', name: '週六 10:30-11:50', sortOrder: 1 },
-  { id: 'cls_sun_1030', name: '週日 10:30-11:50', sortOrder: 2 },
-  { id: 'cls_1400', name: '14:00-15:20', sortOrder: 3 },
-  { id: 'cls_1530', name: '15:30-16:50', sortOrder: 4 },
-  { id: 'cls_sub', name: '代課', sortOrder: 5 },
-  { id: 'cls_camp', name: '營隊第九梯', sortOrder: 6 }
+  { id: 'cls_sun_1030', name: '週日 10:30-11:50', sortOrder: 1 },
+  { id: 'cls_sun_1400', name: '週日 14:00-15:20', sortOrder: 2 },
+  { id: 'cls_sun_1530', name: '週日 15:30-16:50', sortOrder: 3 },
+  { id: 'cls_sub', name: '代課', sortOrder: 4 }
 ];
 
 /**
@@ -267,17 +266,18 @@ function getAllData_() {
         progress: String(r[4] || ''),
         prepProgress: String(r[5] || ''),
         isPrepped: r[6] === true || String(r[6]).toUpperCase() === 'TRUE',
-        note: String(r[7] || ''),
-        acctTyping: String(r[8] || ''),
-        acctNitro: String(r[9] || ''),
-        acctCodeOrg: String(r[10] || ''),
-        acctScratch: String(r[11] || ''),
-        acctCodeMonkey: String(r[12] || ''),
-        acctSnakify: String(r[13] || ''),
-        accountInfo: String(r[14] || ''),
-        updatedAt: String(r[15] || ''),
-        updatedLabel: String(r[16] || ''),
-        sortOrder: Number(r[17] || i + 1)
+        attendance: String(r[7] || 'normal'),
+        note: String(r[8] || ''),
+        acctTyping: String(r[9] || ''),
+        acctNitro: String(r[10] || ''),
+        acctCodeOrg: String(r[11] || ''),
+        acctScratch: String(r[12] || ''),
+        acctCodeMonkey: String(r[13] || ''),
+        acctSnakify: String(r[14] || ''),
+        accountInfo: String(r[15] || ''),
+        updatedAt: String(r[16] || ''),
+        updatedLabel: String(r[17] || ''),
+        sortOrder: Number(r[18] || i + 1)
       });
     }
   }
@@ -347,6 +347,7 @@ function upsertStudent_(payload) {
     String(payload.progress || ''),
     String(payload.prepProgress || ''),
     Boolean(payload.isPrepped),
+    String(payload.attendance || 'normal'),
     String(payload.note || ''),
     String(payload.acctTyping || '').trim(),
     String(payload.acctNitro || '').trim(),
@@ -365,14 +366,14 @@ function upsertStudent_(payload) {
     const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
     for (let i = 0; i < ids.length; i++) {
       if (String(ids[i][0]) === id) {
-        if (!rowData[17]) rowData[17] = i + 1;
+        if (!rowData[18]) rowData[18] = i + 1;
         sheet.getRange(i + 2, 1, 1, STUDENT_HEADERS.length).setValues([rowData]);
         return;
       }
     }
   }
 
-  if (!rowData[17]) rowData[17] = lastRow;
+  if (!rowData[18]) rowData[18] = lastRow;
   sheet.appendRow(rowData);
 }
 
@@ -394,7 +395,7 @@ function togglePrep_(payload) {
     if (String(ids[i][0]) === id) {
       const rowNum = i + 2;
       sheet.getRange(rowNum, 7).setValue(Boolean(payload.isPrepped));
-      sheet.getRange(rowNum, 16, 1, 2).setValues([[updatedAt, updatedLabel]]);
+      sheet.getRange(rowNum, 17, 1, 2).setValues([[updatedAt, updatedLabel]]);
       return;
     }
   }
@@ -529,6 +530,7 @@ function batchImport_(payload) {
     String(item.progress || ''),
     String(item.prepProgress || ''),
     Boolean(item.isPrepped),
+    String(item.attendance || 'normal'),
     String(item.note || ''),
     String(item.acctTyping || '').trim(),
     String(item.acctNitro || '').trim(),

@@ -634,24 +634,129 @@
       word-break: break-word;
     }
 
-    .acct-key-btn {
-      width: 44px;
-      height: 44px;
+    .att-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .att-badge.leave {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .att-badge.reschedule {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .att-badge.pause {
+      background: var(--card-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .row-quick-btn {
+      min-width: 54px;
+      min-height: 44px;
+      padding: 0 11px;
       border-radius: 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 4px;
+      font-size: 13px;
+      font-weight: 600;
       color: var(--accent);
+      background: var(--accent-soft);
       flex-shrink: 0;
+      transition: transform 0.14s ease, background-color 0.15s ease;
     }
 
-    .acct-key-btn.empty {
-      color: var(--text-muted);
-      opacity: 0.45;
+    .row-quick-btn:active {
+      transform: scale(0.95);
     }
 
-    .acct-key-btn:active {
+    /* 三合一抽屜分頁切換與出席狀態大按鈕 */
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 16px;
       background: var(--card-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .seg-tab-btn {
+      min-height: 40px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      transition: all 0.16s ease;
+    }
+
+    .seg-tab-btn.active {
+      background: var(--card);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .seg-panel {
+      display: none;
+    }
+
+    .seg-panel.active {
+      display: block;
+    }
+
+    .att-choice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .att-choice-btn {
+      min-height: 48px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      transition: all 0.16s ease;
+    }
+
+    .att-choice-btn.active[data-att="normal"] {
+      background: var(--green-soft);
+      border-color: var(--green);
+      color: var(--green);
+    }
+
+    .att-choice-btn.active[data-att="leave"] {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .att-choice-btn.active[data-att="reschedule"] {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .att-choice-btn.active[data-att="pause"] {
+      background: var(--card-subtle);
+      border-color: var(--text-secondary);
+      color: var(--text);
     }
 
     /* 唯讀帳密速查列與摺疊唯讀區 */
@@ -1554,8 +1659,8 @@
         <div class="filter-chips" id="statusFilterChips">
           <button class="filter-chip active" data-filter="all">全部</button>
           <button class="filter-chip" data-filter="todo">待備課</button>
+          <button class="filter-chip" data-filter="note">請假·改期</button>
           <button class="filter-chip" data-filter="done">已備課</button>
-          <button class="filter-chip" data-filter="note">有備註</button>
         </div>
         <button class="reset-prep-btn" id="resetClassPrepBtn" title="將目前班級的已備課勾選全部清除">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
@@ -1747,13 +1852,18 @@
           <input type="text" id="qlPrepProgress" class="form-input" placeholder="例：下次預計帶迴圈與條件判斷">
         </div>
         <div class="form-group">
-          <label class="form-label" for="qlNote">請假 / 調課 / 備註</label>
+          <label class="form-label" for="qlNote">本週出席狀態與備註</label>
+          <div class="att-choice-grid" id="qlAttGrid" style="margin-bottom:10px;">
+            <button type="button" class="att-choice-btn active" data-att="normal">正常上課</button>
+            <button type="button" class="att-choice-btn" data-att="leave">本週請假</button>
+            <button type="button" class="att-choice-btn" data-att="reschedule">本週改期</button>
+            <button type="button" class="att-choice-btn" data-att="pause">暫時停課</button>
+          </div>
           <input type="text" id="qlNote" class="form-input" placeholder="例：11/29 請假、改到下午兩點">
           <div class="quick-tags-row" id="quickNoteTags">
             <button type="button" class="quick-tag-btn" data-qnote="today_leave">今日請假</button>
             <button type="button" class="quick-tag-btn" data-qnote="next_leave">下週請假</button>
-            <button type="button" class="quick-tag-btn" data-qnote="reschedule">調課</button>
-            <button type="button" class="quick-tag-btn" data-qnote="pause">暫時停課</button>
+            <button type="button" class="quick-tag-btn" data-qnote="reschedule">改到下午兩點</button>
             <button type="button" class="quick-tag-btn" data-qnote="clear">清除備註</button>
           </div>
         </div>
@@ -1860,24 +1970,124 @@
     </div>
   </div>
 
-  <!-- Modal 1B：唯讀帳密速查抽屜 -->
-  <div class="modal-backdrop" id="accountViewModal" aria-hidden="true">
-    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="accountViewTitle">
+  <!-- Modal 1B：學生專屬三合一快捷抽屜（登記進度 / 請假改期 / 帳號密碼） -->
+  <div class="modal-backdrop" id="studentActionModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="saModalTitle">
       <div class="modal-handle"></div>
       <div class="modal-header">
         <div>
-          <h3 class="modal-title" id="accountViewTitle">學員帳號資料</h3>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;" id="accountViewSub">唯讀速查 · 點擊右側可一鍵複製</div>
+          <h3 class="modal-title" id="saModalTitle">學生快速操作</h3>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;" id="saModalSub"></div>
         </div>
-        <button class="small-icon-btn" data-close-modal="accountViewModal" aria-label="關閉">
+        <button class="small-icon-btn" data-close-modal="studentActionModal" aria-label="關閉">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div id="accountViewList"></div>
-      <div class="btn-row" style="margin-top:16px;">
-        <button type="button" class="btn btn-secondary" id="copyAllAccountViewBtn">複製全部</button>
-        <button type="button" class="btn btn-primary" data-close-modal="accountViewModal">關閉</button>
+
+      <div class="seg-tabs" id="saSegTabs">
+        <button type="button" class="seg-tab-btn active" data-sa-tab="progress">登記進度</button>
+        <button type="button" class="seg-tab-btn" data-sa-tab="attendance">請假 / 改期</button>
+        <button type="button" class="seg-tab-btn" data-sa-tab="account">帳號密碼</button>
       </div>
+
+      <form id="studentActionForm">
+        <input type="hidden" id="saStuId">
+
+        <!-- 分頁 1：登記進度 -->
+        <div class="seg-panel active" id="saPanel-progress">
+          <div class="form-group">
+            <label class="form-label" for="saProgress">目前進度</label>
+            <input type="text" id="saProgress" class="form-input" placeholder="例：特技14-2、codemonkey 15-1">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="saPrepProgress">備課進度</label>
+            <input type="text" id="saPrepProgress" class="form-input" placeholder="例：下次預計帶迴圈與條件判斷">
+          </div>
+          <div class="check-toggle-row">
+            <span style="font-weight:600;font-size:15px;">已備課完成</span>
+            <button type="button" class="switch-btn" id="saPreppedSwitch" role="switch" aria-checked="false"></button>
+          </div>
+        </div>
+
+        <!-- 分頁 2：本週請假 / 改期 / 時段 -->
+        <div class="seg-panel" id="saPanel-attendance">
+          <label class="form-label">本週出席狀態</label>
+          <div class="att-choice-grid" id="saAttGrid">
+            <button type="button" class="att-choice-btn active" data-att="normal">正常上課</button>
+            <button type="button" class="att-choice-btn" data-att="leave">本週請假</button>
+            <button type="button" class="att-choice-btn" data-att="reschedule">本週改期</button>
+            <button type="button" class="att-choice-btn" data-att="pause">暫時停課</button>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="saNote">改期時間 / 請假備註</label>
+            <input type="text" id="saNote" class="form-input" placeholder="例：11/29請假、改到下午兩點">
+            <div class="quick-tags-row" id="saNoteTags">
+              <button type="button" class="quick-tag-btn" data-sanote="today_leave">今日請假</button>
+              <button type="button" class="quick-tag-btn" data-sanote="next_leave">下週請假</button>
+              <button type="button" class="quick-tag-btn" data-sanote="reschedule_1400">改到 14:00</button>
+              <button type="button" class="quick-tag-btn" data-sanote="reschedule_1530">改到 15:30</button>
+              <button type="button" class="quick-tag-btn" data-sanote="clear">清除</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="saClass">所屬時段 / 班級</label>
+            <select id="saClass" class="form-select"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="saName">學生姓名</label>
+            <input type="text" id="saName" class="form-input" required>
+          </div>
+        </div>
+
+        <!-- 分頁 3：帳號密碼（預設唯讀速查，可解鎖紀錄／編輯） -->
+        <div class="seg-panel" id="saPanel-account">
+          <div class="acct-unlock-bar" style="padding-top:0;">
+            <span id="saAcctModeHint">目前為唯讀速查，點項目右側複製</span>
+            <button type="button" class="unlock-pill-btn" id="saAcctEditToggleBtn">編輯帳密</button>
+          </div>
+          <div id="saAccountReadonlyList"></div>
+          <div id="saAccountEditFields" style="display:none;">
+            <div class="form-group">
+              <label class="form-label" for="saStudentId">學員編號</label>
+              <input type="text" id="saStudentId" class="form-input" placeholder="例：48729">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="saAcctTyping">typing.com</label>
+              <input type="text" id="saAcctTyping" class="form-input" placeholder="帳號 / 密碼">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="saAcctNitro">nitro type</label>
+              <input type="text" id="saAcctNitro" class="form-input" placeholder="帳號 / 密碼">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="saAcctCodeOrg">code.org</label>
+              <input type="text" id="saAcctCodeOrg" class="form-input" placeholder="帳號 / 密碼 / 小組代碼">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="saAcctScratch">scratch</label>
+              <input type="text" id="saAcctScratch" class="form-input" placeholder="帳號 / 密碼">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="saAcctCodeMonkey">codemonkey</label>
+              <input type="text" id="saAcctCodeMonkey" class="form-input" placeholder="帳號 / 密碼">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="saAcctSnakify">snakify</label>
+              <input type="text" id="saAcctSnakify" class="form-input" placeholder="帳號 / 密碼">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="saAccountInfo">其他補充（WPM / 聯絡資訊等）</label>
+              <textarea id="saAccountInfo" class="form-textarea" style="min-height:76px;"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" class="btn btn-danger" id="saDeleteBtn" style="flex:0 0 auto;display:none;">刪除</button>
+          <button type="button" class="btn btn-secondary" id="saCopyAllAcctBtn" style="display:none;">複製全部</button>
+          <button type="submit" class="btn btn-primary" id="saSaveBtn">儲存變更</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1942,20 +2152,27 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.2.0';
+    const APP_VERSION = 'v1.3.0';
     const APP_UPDATED = '2026-11-29';
-    const CACHE_KEY = 'class_prep_cache_v2';
+    const CACHE_KEY = 'class_prep_cache_v3';
 
     const ACCOUNT_FIELD_DEFS = [
-      { key: 'studentId', inputId: 'stuStudentId', label: '學員編號' },
-      { key: 'acctTyping', inputId: 'stuAcctTyping', label: 'typing.com' },
-      { key: 'acctNitro', inputId: 'stuAcctNitro', label: 'nitro type' },
-      { key: 'acctCodeOrg', inputId: 'stuAcctCodeOrg', label: 'code.org' },
-      { key: 'acctScratch', inputId: 'stuAcctScratch', label: 'scratch' },
-      { key: 'acctCodeMonkey', inputId: 'stuAcctCodeMonkey', label: 'codemonkey' },
-      { key: 'acctSnakify', inputId: 'stuAcctSnakify', label: 'snakify' },
-      { key: 'accountInfo', inputId: 'stuAccount', label: '其他補充' }
+      { key: 'studentId', inputId: 'stuStudentId', saInputId: 'saStudentId', label: '學員編號' },
+      { key: 'acctTyping', inputId: 'stuAcctTyping', saInputId: 'saAcctTyping', label: 'typing.com' },
+      { key: 'acctNitro', inputId: 'stuAcctNitro', saInputId: 'saAcctNitro', label: 'nitro type' },
+      { key: 'acctCodeOrg', inputId: 'stuAcctCodeOrg', saInputId: 'saAcctCodeOrg', label: 'code.org' },
+      { key: 'acctScratch', inputId: 'stuAcctScratch', saInputId: 'saAcctScratch', label: 'scratch' },
+      { key: 'acctCodeMonkey', inputId: 'stuAcctCodeMonkey', saInputId: 'saAcctCodeMonkey', label: 'codemonkey' },
+      { key: 'acctSnakify', inputId: 'stuAcctSnakify', saInputId: 'saAcctSnakify', label: 'snakify' },
+      { key: 'accountInfo', inputId: 'stuAccount', saInputId: 'saAccountInfo', label: '其他補充' }
     ];
+
+    const ATTENDANCE_LABELS = {
+      normal: '',
+      leave: '本週請假',
+      reschedule: '本週改期',
+      pause: '暫時停課'
+    };
 
     /* ==================== Cookie 工具（365 天） ==================== */
     function setCookie(name, value, days = 365) {
@@ -2001,22 +2218,21 @@
       const today = formatMMDD(new Date());
       return {
         classes: [
-          { id: 'cls_sat_1030', name: '週六 10:30-11:50', sortOrder: 1 },
-          { id: 'cls_sun_1030', name: '週日 10:30-11:50', sortOrder: 2 },
-          { id: 'cls_1400', name: '14:00-15:20', sortOrder: 3 },
-          { id: 'cls_1530', name: '15:30-16:50', sortOrder: 4 },
-          { id: 'cls_sub', name: '代課', sortOrder: 5 },
-          { id: 'cls_camp', name: '營隊第九梯', sortOrder: 6 }
+          { id: 'cls_sun_1030', name: '週日 10:30-11:50', sortOrder: 1 },
+          { id: 'cls_sun_1400', name: '週日 14:00-15:20', sortOrder: 2 },
+          { id: 'cls_sun_1530', name: '週日 15:30-16:50', sortOrder: 3 },
+          { id: 'cls_sub', name: '代課', sortOrder: 4 }
         ],
         students: [
           {
             id: 'demo_1',
-            classGroup: '週六 10:30-11:50',
+            classGroup: '週日 10:30-11:50',
             name: '王小明（範例）',
             studentId: '48001',
             progress: '特技13-9',
             prepProgress: '複習迴圈第 14 關',
             isPrepped: true,
+            attendance: 'normal',
             note: '',
             acctTyping: 'demo_ming / pass123',
             acctNitro: 'demo_ming',
@@ -2031,33 +2247,14 @@
           },
           {
             id: 'demo_2',
-            classGroup: '週六 10:30-11:50',
-            name: '張小宇（範例）',
-            studentId: '48004',
-            progress: '讀到3-9頁',
-            prepProgress: '',
-            isPrepped: false,
-            note: '',
-            acctTyping: 'demo_yu / pass123',
-            acctNitro: '',
-            acctCodeOrg: 'QFMGNR',
-            acctScratch: 'yu_scratch',
-            acctCodeMonkey: '',
-            acctSnakify: '',
-            accountInfo: '22 WPM',
-            updatedAt: '',
-            updatedLabel: today,
-            sortOrder: 2
-          },
-          {
-            id: 'demo_3',
             classGroup: '週日 10:30-11:50',
             name: '陳小華（範例）',
             studentId: '48002',
             progress: 'codemonkey 14-4',
             prepProgress: '',
             isPrepped: false,
-            note: '本週改到下午兩點',
+            attendance: 'reschedule',
+            note: '11/29 改到下午兩點',
             acctTyping: 'demo_hua / pass123',
             acctNitro: 'hua_nitro',
             acctCodeOrg: '',
@@ -2067,16 +2264,17 @@
             accountInfo: '24 WPM',
             updatedAt: '',
             updatedLabel: today,
-            sortOrder: 3
+            sortOrder: 2
           },
           {
-            id: 'demo_4',
-            classGroup: '14:00-15:20',
+            id: 'demo_3',
+            classGroup: '週日 14:00-15:20',
             name: '林小美（範例）',
             studentId: '48003',
             progress: 'TQC Py-7-5',
             prepProgress: '串列與字典練習',
             isPrepped: true,
+            attendance: 'leave',
             note: '11/29 請假',
             acctTyping: '',
             acctNitro: 'mei_nitro',
@@ -2087,17 +2285,18 @@
             accountInfo: '50 WPM',
             updatedAt: '',
             updatedLabel: today,
-            sortOrder: 4
+            sortOrder: 3
           },
           {
-            id: 'demo_5',
-            classGroup: '14:00-15:20',
+            id: 'demo_4',
+            classGroup: '週日 14:00-15:20',
             name: '黃小傑（範例）',
             studentId: '48005',
             progress: 'snakify 10-5',
             prepProgress: '',
-            isPrepped: true,
-            note: '暫時停課',
+            isPrepped: false,
+            attendance: 'normal',
+            note: '',
             acctTyping: '',
             acctNitro: '',
             acctCodeOrg: '',
@@ -2105,6 +2304,27 @@
             acctCodeMonkey: '',
             acctSnakify: 'jie@example.com',
             accountInfo: '',
+            updatedAt: '',
+            updatedLabel: today,
+            sortOrder: 4
+          },
+          {
+            id: 'demo_5',
+            classGroup: '代課',
+            name: '張小宇（代課範例）',
+            studentId: '48004',
+            progress: '讀到3-9頁',
+            prepProgress: '',
+            isPrepped: false,
+            attendance: 'normal',
+            note: '週六代課學生',
+            acctTyping: 'demo_yu / pass123',
+            acctNitro: '',
+            acctCodeOrg: 'QFMGNR',
+            acctScratch: 'yu_scratch',
+            acctCodeMonkey: '',
+            acctSnakify: '',
+            accountInfo: '22 WPM',
             updatedAt: '',
             updatedLabel: today,
             sortOrder: 5
@@ -2182,9 +2402,12 @@
       selectedClass: 'ALL',
       statusFilter: 'all',
       searchQuery: '',
-      collapsedGroups: new Set(),
+      collapsedGroups: new Set(['代課']),
       acctEditUnlocked: false,
-      viewingAccountStuId: null,
+      saActiveTab: 'progress',
+      saAcctEditMode: false,
+      saAttendance: 'normal',
+      qlAttendance: 'normal',
       apiUrl: getCookie('prep_api_url') || '',
       apiToken: getCookie('prep_api_token') || '',
       theme: getCookie('prep_theme') || 'light',
@@ -2340,7 +2563,17 @@
       }
     }
 
+    function inferAttendance(att, note) {
+      if (att && ATTENDANCE_LABELS[att] !== undefined) return att;
+      const n = String(note || '');
+      if (n.includes('請假')) return 'leave';
+      if (n.includes('改') || n.includes('調')) return 'reschedule';
+      if (n.includes('停課')) return 'pause';
+      return 'normal';
+    }
+
     function normalizeStudent(s) {
+      const note = String((s && s.note) || '');
       return {
         id: String((s && s.id) || ''),
         classGroup: String((s && s.classGroup) || ''),
@@ -2349,7 +2582,8 @@
         progress: String((s && s.progress) || ''),
         prepProgress: String((s && s.prepProgress) || ''),
         isPrepped: Boolean(s && s.isPrepped),
-        note: String((s && s.note) || ''),
+        attendance: inferAttendance(s && s.attendance, note),
+        note: note,
         acctTyping: String((s && s.acctTyping) || ''),
         acctNitro: String((s && s.acctNitro) || ''),
         acctCodeOrg: String((s && s.acctCodeOrg) || ''),
@@ -2430,10 +2664,11 @@
       const matchStudent = (s) => {
         if (state.statusFilter === 'todo' && s.isPrepped) return false;
         if (state.statusFilter === 'done' && !s.isPrepped) return false;
-        if (state.statusFilter === 'note' && !s.note.trim()) return false;
+        if (state.statusFilter === 'note' && s.attendance === 'normal' && !s.note.trim()) return false;
         if (q) {
           const hay = [
             s.name, s.classGroup, s.studentId, s.progress, s.prepProgress, s.note,
+            ATTENDANCE_LABELS[s.attendance] || '',
             s.acctTyping, s.acctNitro, s.acctCodeOrg, s.acctScratch, s.acctCodeMonkey, s.acctSnakify, s.accountInfo
           ].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
@@ -2470,8 +2705,8 @@
         const rowsHtml = groupFiltered.length === 0
           ? `<div class="class-group-empty">${hasFilter ? '此時段無符合篩選條件的學生' : '尚無學生，點右上角「＋」新增'}</div>`
           : groupFiltered.map(s => {
-              const hasAcct = hasAnyAccountData(s);
-              const showLine2 = Boolean((s.prepProgress && s.prepProgress.trim()) || (s.note && s.note.trim()));
+              const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
+              const showLine2 = Boolean(attLabel || (s.note && s.note.trim()) || (s.prepProgress && s.prepProgress.trim()));
               return `
                 <div class="student-row ${s.isPrepped ? 'prepped' : ''}" data-stu-id="${escapeHtml(s.id)}">
                   <button class="prep-check-btn" data-toggle-prep="${escapeHtml(s.id)}" aria-label="${s.isPrepped ? '取消已備課' : '標記已備課'}">
@@ -2479,7 +2714,7 @@
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                     </span>
                   </button>
-                  <button type="button" class="student-row-main" data-edit-student="${escapeHtml(s.id)}">
+                  <button type="button" class="student-row-main" data-open-action="${escapeHtml(s.id)}">
                     <div class="student-line1">
                       <span class="student-name">${escapeHtml(s.name || '未命名')}</span>
                       <span class="student-progress-pill ${s.progress ? '' : 'empty'}">${escapeHtml(s.progress || '未填進度')}</span>
@@ -2487,13 +2722,15 @@
                     </div>
                     ${showLine2 ? `
                       <div class="student-line2">
-                        ${s.prepProgress ? `<span class="prep-subtext">備：${escapeHtml(s.prepProgress)}</span>` : ''}
+                        ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
                         ${s.note ? `<span class="note-inline-tag">${escapeHtml(s.note)}</span>` : ''}
+                        ${s.prepProgress ? `<span class="prep-subtext">備：${escapeHtml(s.prepProgress)}</span>` : ''}
                       </div>
                     ` : ''}
                   </button>
-                  <button type="button" class="acct-key-btn ${hasAcct ? '' : 'empty'}" data-view-account="${escapeHtml(s.id)}" aria-label="檢視唯讀帳號資料" title="學員編號與平台帳號（唯讀）">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                  <button type="button" class="row-quick-btn" data-open-action="${escapeHtml(s.id)}" aria-label="快速登記進度、請假與帳密">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                    <span>登記</span>
                   </button>
                 </div>
               `;
@@ -2552,11 +2789,8 @@
       container.querySelectorAll('[data-toggle-prep]').forEach(btn => {
         btn.addEventListener('click', () => handleTogglePrep(btn.dataset.togglePrep));
       });
-      container.querySelectorAll('[data-edit-student]').forEach(btn => {
-        btn.addEventListener('click', () => openStudentModal(btn.dataset.editStudent));
-      });
-      container.querySelectorAll('[data-view-account]').forEach(btn => {
-        btn.addEventListener('click', () => openAccountViewModal(btn.dataset.viewAccount));
+      container.querySelectorAll('[data-open-action]').forEach(btn => {
+        btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openAction, 'progress'));
       });
     }
 
@@ -2565,7 +2799,7 @@
       const total = students.length;
       const done = students.filter(s => s.isPrepped).length;
       const todo = total - done;
-      const withNote = students.filter(s => s.note && s.note.trim());
+      const withNote = students.filter(s => s.attendance !== 'normal' || (s.note && s.note.trim()));
       const pct = total ? Math.round((done / total) * 100) : 0;
 
       document.getElementById('overviewPercent').innerHTML = `${pct}<span>%</span>`;
@@ -2609,17 +2843,26 @@
       if (withNote.length === 0) {
         notesCard.innerHTML = `<div style="text-align:center;padding:12px 0;color:var(--text-muted);font-size:14px;">目前沒有請假、調課或其他特別備註</div>`;
       } else {
-        notesCard.innerHTML = withNote.map(s => `
-          <button class="class-summary-row" data-open-stu="${escapeHtml(s.id)}">
-            <div style="min-width:0;flex:1;">
-              <div class="class-summary-name">${escapeHtml(s.name)} <span style="font-size:12px;font-weight:500;color:var(--text-muted);">${escapeHtml(s.classGroup)}</span></div>
-              <div style="font-size:13.5px;color:var(--amber);margin-top:2px;word-break:break-word;">${escapeHtml(s.note)}</div>
-            </div>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);flex-shrink:0;"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
-        `).join('');
+        notesCard.innerHTML = withNote.map(s => {
+          const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
+          return `
+            <button class="class-summary-row" data-open-stu="${escapeHtml(s.id)}">
+              <div style="min-width:0;flex:1;">
+                <div class="class-summary-name">
+                  ${escapeHtml(s.name)}
+                  <span style="font-size:12px;font-weight:500;color:var(--text-muted);">${escapeHtml(s.classGroup)}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;">
+                  ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
+                  ${s.note ? `<span style="font-size:13px;color:var(--amber);word-break:break-word;">${escapeHtml(s.note)}</span>` : ''}
+                </div>
+              </div>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);flex-shrink:0;"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          `;
+        }).join('');
         notesCard.querySelectorAll('[data-open-stu]').forEach(btn => {
-          btn.addEventListener('click', () => openStudentModal(btn.dataset.openStu));
+          btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openStu, 'attendance'));
         });
       }
 
@@ -2792,6 +3035,13 @@
       loadQuickLogStudentFields(targetId);
     }
 
+    function setQlAttendance(att) {
+      state.qlAttendance = att || 'normal';
+      document.querySelectorAll('#qlAttGrid [data-att]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.att === state.qlAttendance);
+      });
+    }
+
     function loadQuickLogStudentFields(stuId) {
       const stu = state.data.students.find(s => s.id === stuId);
       const sw = document.getElementById('qlPreppedSwitch');
@@ -2799,6 +3049,7 @@
       document.getElementById('qlProgress').value = stu.progress || '';
       document.getElementById('qlPrepProgress').value = stu.prepProgress || '';
       document.getElementById('qlNote').value = stu.note || '';
+      setQlAttendance(stu.attendance || 'normal');
       sw.classList.toggle('on', Boolean(stu.isPrepped));
       sw.setAttribute('aria-checked', String(Boolean(stu.isPrepped)));
     }
@@ -2831,6 +3082,7 @@
         ...stu,
         progress: document.getElementById('qlProgress').value.trim(),
         prepProgress: document.getElementById('qlPrepProgress').value.trim(),
+        attendance: state.qlAttendance,
         note: document.getElementById('qlNote').value.trim(),
         isPrepped: document.getElementById('qlPreppedSwitch').classList.contains('on'),
         updatedLabel: formatMMDD(new Date())
@@ -2856,16 +3108,40 @@
       closeModal('quickLogModal');
     }
 
-    /* ==================== 唯讀帳密速查 Modal ==================== */
-    function openAccountViewModal(stuId) {
-      const stu = state.data.students.find(s => s.id === stuId);
-      if (!stu) return;
-      state.viewingAccountStuId = stuId;
+    /* ==================== 學生專屬三合一快捷抽屜 ==================== */
+    function switchSaTab(tab) {
+      state.saActiveTab = tab;
+      document.querySelectorAll('#saSegTabs [data-sa-tab]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.saTab === tab);
+      });
+      document.querySelectorAll('#studentActionModal .seg-panel').forEach(p => {
+        p.classList.toggle('active', p.id === 'saPanel-' + tab);
+      });
+      document.getElementById('saDeleteBtn').style.display = tab === 'attendance' ? 'inline-flex' : 'none';
+      document.getElementById('saCopyAllAcctBtn').style.display = (tab === 'account' && !state.saAcctEditMode) ? 'inline-flex' : 'none';
+    }
 
-      document.getElementById('accountViewTitle').textContent = `${stu.name || '未命名'} · 帳號資料`;
-      document.getElementById('accountViewSub').textContent = `${stu.classGroup || '未分班'} · 唯讀速查`;
+    function setSaAttendance(att) {
+      state.saAttendance = att || 'normal';
+      document.querySelectorAll('#saAttGrid [data-att]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.att === state.saAttendance);
+      });
+    }
 
-      const listEl = document.getElementById('accountViewList');
+    function setSaAcctEditMode(editing) {
+      state.saAcctEditMode = Boolean(editing);
+      document.getElementById('saAccountReadonlyList').style.display = editing ? 'none' : 'block';
+      document.getElementById('saAccountEditFields').style.display = editing ? 'block' : 'none';
+      const btn = document.getElementById('saAcctEditToggleBtn');
+      const hint = document.getElementById('saAcctModeHint');
+      btn.textContent = editing ? '返回唯讀' : '編輯帳密';
+      btn.classList.toggle('unlocked', editing);
+      hint.textContent = editing ? '修改完成後請按下方「儲存變更」' : '目前為唯讀速查，點項目右側複製';
+      document.getElementById('saCopyAllAcctBtn').style.display = (state.saActiveTab === 'account' && !editing) ? 'inline-flex' : 'none';
+    }
+
+    function renderSaAccountReadonly(stu) {
+      const listEl = document.getElementById('saAccountReadonlyList');
       listEl.innerHTML = ACCOUNT_FIELD_DEFS.map(f => {
         const val = String(stu[f.key] || '').trim();
         if (f.key === 'accountInfo' && !val) return '';
@@ -2875,19 +3151,89 @@
               <div class="readonly-list-label">${escapeHtml(f.label)}</div>
               <div class="readonly-list-val ${val ? '' : 'muted'}">${escapeHtml(val || '尚未設定')}</div>
             </div>
-            ${val ? `<button type="button" class="work-action-btn" data-copy-field="${escapeHtml(f.key)}">複製</button>` : ''}
+            ${val ? `<button type="button" class="work-action-btn" data-sa-copy="${escapeHtml(f.key)}">複製</button>` : ''}
           </div>
         `;
       }).join('');
 
-      listEl.querySelectorAll('[data-copy-field]').forEach(btn => {
+      listEl.querySelectorAll('[data-sa-copy]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const def = ACCOUNT_FIELD_DEFS.find(f => f.key === btn.dataset.copyField);
+          const def = ACCOUNT_FIELD_DEFS.find(f => f.key === btn.dataset.saCopy);
           if (def) copyText(stu[def.key], def.label);
         });
       });
+    }
 
-      openModal('accountViewModal');
+    function openStudentActionModal(stuId, defaultTab = 'progress') {
+      const stu = state.data.students.find(s => s.id === stuId);
+      if (!stu) return;
+
+      document.getElementById('saStuId').value = stu.id;
+      document.getElementById('saModalTitle').textContent = stu.name || '未命名學生';
+      document.getElementById('saModalSub').textContent = `${stu.classGroup || '未分班'}${stu.studentId ? ' · 編號 ' + stu.studentId : ''}`;
+
+      // 分頁 1：進度
+      document.getElementById('saProgress').value = stu.progress || '';
+      document.getElementById('saPrepProgress').value = stu.prepProgress || '';
+      const sw = document.getElementById('saPreppedSwitch');
+      sw.classList.toggle('on', Boolean(stu.isPrepped));
+      sw.setAttribute('aria-checked', String(Boolean(stu.isPrepped)));
+
+      // 分頁 2：請假 / 改期 / 時段
+      setSaAttendance(stu.attendance || 'normal');
+      document.getElementById('saNote').value = stu.note || '';
+      const clsSel = document.getElementById('saClass');
+      clsSel.innerHTML = state.data.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
+      if (!state.data.classes.some(c => c.name === stu.classGroup) && stu.classGroup) {
+        clsSel.innerHTML += `<option value="${escapeHtml(stu.classGroup)}">${escapeHtml(stu.classGroup)}</option>`;
+      }
+      clsSel.value = stu.classGroup || (state.data.classes[0] ? state.data.classes[0].name : '');
+      document.getElementById('saName').value = stu.name || '';
+
+      // 分頁 3：帳號密碼（預設唯讀）
+      ACCOUNT_FIELD_DEFS.forEach(f => {
+        const el = document.getElementById(f.saInputId);
+        if (el) el.value = stu[f.key] || '';
+      });
+      renderSaAccountReadonly(stu);
+      setSaAcctEditMode(false);
+      switchSaTab(defaultTab);
+      openModal('studentActionModal');
+    }
+
+    async function handleSaveStudentAction(e) {
+      e.preventDefault();
+      const id = document.getElementById('saStuId').value;
+      const stu = state.data.students.find(s => s.id === id);
+      if (!stu) return;
+
+      const updated = {
+        ...stu,
+        classGroup: document.getElementById('saClass').value,
+        name: document.getElementById('saName').value.trim() || stu.name,
+        progress: document.getElementById('saProgress').value.trim(),
+        prepProgress: document.getElementById('saPrepProgress').value.trim(),
+        isPrepped: document.getElementById('saPreppedSwitch').classList.contains('on'),
+        attendance: state.saAttendance,
+        note: document.getElementById('saNote').value.trim(),
+        studentId: document.getElementById('saStudentId').value.trim(),
+        acctTyping: document.getElementById('saAcctTyping').value.trim(),
+        acctNitro: document.getElementById('saAcctNitro').value.trim(),
+        acctCodeOrg: document.getElementById('saAcctCodeOrg').value.trim(),
+        acctScratch: document.getElementById('saAcctScratch').value.trim(),
+        acctCodeMonkey: document.getElementById('saAcctCodeMonkey').value.trim(),
+        acctSnakify: document.getElementById('saAcctSnakify').value.trim(),
+        accountInfo: document.getElementById('saAccountInfo').value.trim(),
+        updatedLabel: formatMMDD(new Date())
+      };
+
+      const idx = state.data.students.findIndex(s => s.id === id);
+      if (idx !== -1) state.data.students[idx] = updated;
+
+      closeModal('studentActionModal');
+      renderAll();
+      await postRemoteAction('upsertStudent', updated);
+      showToast(`已更新「${updated.name}」的資料`);
     }
 
     /* ==================== 學生 Modal ==================== */
@@ -3176,6 +3522,9 @@
         qlSwitch.classList.toggle('on', next);
         qlSwitch.setAttribute('aria-checked', String(next));
       });
+      document.querySelectorAll('#qlAttGrid [data-att]').forEach(btn => {
+        btn.addEventListener('click', () => setQlAttendance(btn.dataset.att));
+      });
       document.querySelectorAll('#quickNoteTags [data-qnote]').forEach(btn => {
         btn.addEventListener('click', () => {
           const input = document.getElementById('qlNote');
@@ -3183,15 +3532,19 @@
           const now = new Date();
           const todayStr = formatMMDD(now);
           const nextWeekStr = formatMMDD(new Date(now.getTime() + 7 * 864e5));
-          const appendNote = (text) => {
-            const cur = input.value.trim();
-            input.value = cur ? `${cur}、${text}` : text;
-          };
-          if (mode === 'today_leave') appendNote(`${todayStr} 請假`);
-          else if (mode === 'next_leave') appendNote(`${nextWeekStr} 請假`);
-          else if (mode === 'reschedule') appendNote(`${todayStr} 調課`);
-          else if (mode === 'pause') input.value = '暫時停課';
-          else if (mode === 'clear') input.value = '';
+          if (mode === 'today_leave') {
+            setQlAttendance('leave');
+            input.value = `${todayStr} 請假`;
+          } else if (mode === 'next_leave') {
+            setQlAttendance('leave');
+            input.value = `${nextWeekStr} 請假`;
+          } else if (mode === 'reschedule') {
+            setQlAttendance('reschedule');
+            input.value = `${todayStr} 改到下午兩點`;
+          } else if (mode === 'clear') {
+            setQlAttendance('normal');
+            input.value = '';
+          }
           input.focus();
         });
       });
@@ -3200,6 +3553,70 @@
         saveQuickLog(false);
       });
       document.getElementById('qlSaveNextBtn').addEventListener('click', () => saveQuickLog(true));
+
+      // 學生專屬三合一抽屜事件
+      document.querySelectorAll('#saSegTabs [data-sa-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchSaTab(btn.dataset.saTab));
+      });
+      const saSwitch = document.getElementById('saPreppedSwitch');
+      saSwitch.addEventListener('click', () => {
+        const next = !saSwitch.classList.contains('on');
+        saSwitch.classList.toggle('on', next);
+        saSwitch.setAttribute('aria-checked', String(next));
+      });
+      document.querySelectorAll('#saAttGrid [data-att]').forEach(btn => {
+        btn.addEventListener('click', () => setSaAttendance(btn.dataset.att));
+      });
+      document.querySelectorAll('#saNoteTags [data-sanote]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById('saNote');
+          const mode = btn.dataset.sanote;
+          const now = new Date();
+          const todayStr = formatMMDD(now);
+          const nextWeekStr = formatMMDD(new Date(now.getTime() + 7 * 864e5));
+          if (mode === 'today_leave') {
+            setSaAttendance('leave');
+            input.value = `${todayStr} 請假`;
+          } else if (mode === 'next_leave') {
+            setSaAttendance('leave');
+            input.value = `${nextWeekStr} 請假`;
+          } else if (mode === 'reschedule_1400') {
+            setSaAttendance('reschedule');
+            input.value = `${todayStr} 改到 14:00`;
+          } else if (mode === 'reschedule_1530') {
+            setSaAttendance('reschedule');
+            input.value = `${todayStr} 改到 15:30`;
+          } else if (mode === 'clear') {
+            setSaAttendance('normal');
+            input.value = '';
+          }
+          input.focus();
+        });
+      });
+      document.getElementById('saAcctEditToggleBtn').addEventListener('click', () => {
+        setSaAcctEditMode(!state.saAcctEditMode);
+      });
+      document.getElementById('saCopyAllAcctBtn').addEventListener('click', () => {
+        const id = document.getElementById('saStuId').value;
+        const stu = state.data.students.find(s => s.id === id);
+        if (!stu) return;
+        const lines = ACCOUNT_FIELD_DEFS
+          .map(f => stu[f.key] && String(stu[f.key]).trim() ? `${f.label}：${stu[f.key]}` : '')
+          .filter(Boolean);
+        copyText(lines.join('\n'), `${stu.name} 的全部帳號資料`);
+      });
+      document.getElementById('saDeleteBtn').addEventListener('click', async () => {
+        const id = document.getElementById('saStuId').value;
+        const stu = state.data.students.find(s => s.id === id);
+        if (!stu) return;
+        if (!confirm(`確定要刪除「${stu.name}」的資料嗎？`)) return;
+        state.data.students = state.data.students.filter(s => s.id !== id);
+        closeModal('studentActionModal');
+        renderAll();
+        await postRemoteAction('deleteStudent', { id });
+        showToast('已刪除學生資料');
+      });
+      document.getElementById('studentActionForm').addEventListener('submit', handleSaveStudentAction);
 
       // 搜尋列切換
       const searchWrap = document.getElementById('searchBarWrap');
@@ -3252,16 +3669,6 @@
       });
       document.getElementById('stuAcctUnlockBtn').addEventListener('click', () => {
         setAccountFieldsLocked(state.acctEditUnlocked);
-      });
-
-      // 唯讀帳密速查「複製全部」
-      document.getElementById('copyAllAccountViewBtn').addEventListener('click', () => {
-        const stu = state.data.students.find(s => s.id === state.viewingAccountStuId);
-        if (!stu) return;
-        const lines = ACCOUNT_FIELD_DEFS
-          .map(f => stu[f.key] && String(stu[f.key]).trim() ? `${f.label}：${stu[f.key]}` : '')
-          .filter(Boolean);
-        copyText(lines.join('\n'), `${stu.name} 的全部帳號資料`);
       });
 
       // 本機提示前往設定
