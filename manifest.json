@@ -1,0 +1,18 @@
+{
+  "name": "上班備課",
+  "short_name": "上班備課",
+  "description": "程式教學備課、班級進度、帳密速查與工作資源管理",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2EDE6",
+  "theme_color": "#F2EDE6",
+  "icons": [
+    {
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

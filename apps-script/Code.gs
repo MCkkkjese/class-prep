@@ -1,0 +1,551 @@
+/**
+ * 上班備課 — Google Apps Script 獨立型後端 API (Standalone)
+ *
+ * 使用方式：
+ * 1. 建立一份新的 Google 試算表，複製網址列中的試算表 ID（/d/ 與 /edit 之間那段字串）。
+ * 2. 開啟 https://script.google.com 建立新專案，將本檔案完整貼上。
+ * 3. 填入下方的 SPREADSHEET_ID（以及強烈建議設定 API_TOKEN 保護學生聯絡與帳密資料）。
+ * 4. 在上方函式下拉選單選擇 `setupSpreadsheet` 並執行一次，自動建立工作表與表頭。
+ * 5. 點選「部署」→「新增部署作業」→ 類型選「網頁應用程式」：
+ *    - 執行身分：我 (Me)
+ *    - 誰可以存取：所有人 (Anyone)
+ * 6. 複製部署後的 `/exec` 網址，貼到網頁「設定 → 進階設定」即可使用。
+ */
+
+const SPREADSHEET_ID = '在這裡貼上你的_GOOGLE_SHEET_ID';
+const API_TOKEN = ''; // 建議設定一組自訂密碼（例如 'prep2026'），留空則不檢查 Token
+
+const SHEET_STUDENTS = 'Students';
+const SHEET_CLASSES = 'Classes';
+const SHEET_CONFIG = 'Config';
+
+const STUDENT_HEADERS = [
+  'id',
+  'classGroup',
+  'name',
+  'progress',
+  'prepProgress',
+  'isPrepped',
+  'note',
+  'accountInfo',
+  'updatedAt',
+  'updatedLabel',
+  'sortOrder'
+];
+
+const CLASS_HEADERS = ['id', 'name', 'sortOrder'];
+const CONFIG_HEADERS = ['key', 'value'];
+
+/**
+ * 預設班級時段（對應原本 Notion 的分組）
+ */
+const DEFAULT_CLASSES = [
+  { id: 'cls_sat_1030', name: '週六 10:30-11:50', sortOrder: 1 },
+  { id: 'cls_sun_1030', name: '週日 10:30-11:50', sortOrder: 2 },
+  { id: 'cls_1400', name: '14:00-15:20', sortOrder: 3 },
+  { id: 'cls_1530', name: '15:30-16:50', sortOrder: 4 },
+  { id: 'cls_sub', name: '代課', sortOrder: 5 },
+  { id: 'cls_camp', name: '營隊第九梯', sortOrder: 6 }
+];
+
+/**
+ * 預設各平台進度基準
+ */
+const DEFAULT_BENCHMARKS = [
+  { id: 'bm_codeorg', name: 'Code.org', value: '25' },
+  { id: 'bm_scratch', name: 'Scratch', value: '1' },
+  { id: 'bm_cm_ca', name: 'Codemonkey CA', value: '25' },
+  { id: 'bm_cm_bt', name: 'Codemonkey BT', value: '15' },
+  { id: 'bm_snakify', name: 'Snakify', value: '10' }
+];
+
+/**
+ * 預設工作工具箱資料（不含敏感學生個資）
+ */
+const DEFAULT_WORK_SECTIONS = [
+  {
+    id: 'work_meeting',
+    category: '上課會議',
+    title: 'Google Meet、Zoom 與提醒文字',
+    items: [
+      { label: 'Zoom 會議 ID', value: '560 312 3794', type: 'copy' },
+      { label: 'Zoom 密碼', value: '987699', type: 'copy' },
+      { label: 'Google Meet 連結', value: '', type: 'link' },
+      { label: '上課提醒通知文字', value: '各位家長與同學好，等等準備上課囉！請提前開啟電腦與鏡頭。', type: 'copy' }
+    ]
+  },
+  {
+    id: 'work_codes',
+    category: '帳號代碼',
+    title: '模擬考機與平台代碼',
+    items: [
+      { label: '模擬考機帳號', value: 'User1 / User', type: 'copy' },
+      { label: '模擬考機密碼', value: 'Student101', type: 'copy' },
+      { label: '號碼規則', value: '登記上課 3 開頭｜模擬考機 18 開頭', type: 'text' },
+      { label: 'Code.org 小組代碼', value: 'QFMGNR', type: 'copy' },
+      { label: 'Snakify 其他題目帳號', value: 'fonapple@gmail.com', type: 'copy' }
+    ]
+  },
+  {
+    id: 'work_schedule',
+    category: '上課時段',
+    title: '石牌教室固定時段',
+    items: [
+      { label: '星期五', value: '17:30–19:00', type: 'text' },
+      { label: '星期六 / 星期日', value: '09:00–10:20｜10:30–11:50｜14:00–15:20｜15:30–16:50', type: 'text' }
+    ]
+  },
+  {
+    id: 'work_scratch',
+    category: 'Scratch 流程',
+    title: '課程作品順序',
+    items: [
+      {
+        label: '常態班順序',
+        value: '電流急急棒 → 加速迷宮 → 貓抓老鼠 → 螃蟹快跑 → 最強防守 → 閃避大師 → StarWars → Flappy',
+        type: 'text'
+      },
+      { label: '營隊額外作品', value: '拉霸機', type: 'text' }
+    ]
+  },
+  {
+    id: 'work_forms',
+    category: '表單資料',
+    title: '常用表單與交接連結',
+    items: [
+      { label: '帳號申請表單', value: '', type: 'link' },
+      { label: '帳號申請回覆表', value: '', type: 'link' },
+      { label: '上課人數意願表', value: '', type: 'link' },
+      { label: '模擬考成績登記表單', value: '', type: 'link' },
+      { label: '交接表', value: '', type: 'link' }
+    ]
+  }
+];
+
+/**
+ * 首次初始化試算表：建立 Students、Classes、Config 工作表與預設資料
+ */
+function setupSpreadsheet() {
+  const ss = getSpreadsheet_();
+
+  const studentSheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  studentSheet.setFrozenRows(1);
+
+  const classSheet = ensureSheet_(ss, SHEET_CLASSES, CLASS_HEADERS);
+  classSheet.setFrozenRows(1);
+  if (classSheet.getLastRow() <= 1) {
+    const classRows = DEFAULT_CLASSES.map(c => [c.id, c.name, c.sortOrder]);
+    classSheet.getRange(2, 1, classRows.length, CLASS_HEADERS.length).setValues(classRows);
+  }
+
+  const configSheet = ensureSheet_(ss, SHEET_CONFIG, CONFIG_HEADERS);
+  configSheet.setFrozenRows(1);
+  if (configSheet.getLastRow() <= 1) {
+    configSheet.getRange(2, 1, 2, 2).setValues([
+      ['benchmarks', JSON.stringify(DEFAULT_BENCHMARKS)],
+      ['workSections', JSON.stringify(DEFAULT_WORK_SECTIONS)]
+    ]);
+  }
+
+  SpreadsheetApp.flush();
+  Logger.log('上班備課試算表初始化完成！');
+}
+
+/**
+ * HTTP GET 入口
+ * 查詢範例：GET <exec_url>?api=1&token=xxx
+ */
+function doGet(e) {
+  try {
+    const params = (e && e.parameter) || {};
+    if (params.api !== '1') {
+      return jsonResponse_({
+        ok: true,
+        message: '上班備課 API 運作正常，請帶上 ?api=1 存取資料。'
+      });
+    }
+
+    if (!verifyToken_(params.token)) {
+      return jsonResponse_({ ok: false, error: 'Token 驗證失敗，請確認設定中的密碼是否正確。' });
+    }
+
+    return jsonResponse_({
+      ok: true,
+      data: getAllData_()
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: String(err && err.message ? err.message : err) });
+  }
+}
+
+/**
+ * HTTP POST 入口（前端以 text/plain 送出 JSON 字串，避免 CORS preflight）
+ */
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const body = JSON.parse(raw);
+    const action = body.action || '';
+    const token = body.token || '';
+    const payload = body.payload || {};
+
+    if (!verifyToken_(token)) {
+      return jsonResponse_({ ok: false, error: 'Token 驗證失敗，請確認設定中的密碼是否正確。' });
+    }
+
+    lock.waitLock(15000);
+
+    switch (action) {
+      case 'upsertStudent':
+        upsertStudent_(payload);
+        break;
+      case 'togglePrep':
+        togglePrep_(payload);
+        break;
+      case 'deleteStudent':
+        deleteStudent_(payload);
+        break;
+      case 'resetClassPrep':
+        resetClassPrep_(payload);
+        break;
+      case 'saveClasses':
+        saveClasses_(payload);
+        break;
+      case 'saveConfig':
+        saveConfig_(payload);
+        break;
+      case 'batchImport':
+        batchImport_(payload);
+        break;
+      default:
+        return jsonResponse_({ ok: false, error: '未知的操作類型：' + action });
+    }
+
+    SpreadsheetApp.flush();
+    return jsonResponse_({
+      ok: true,
+      data: getAllData_()
+    });
+  } catch (err) {
+    return jsonResponse_({ ok: false, error: String(err && err.message ? err.message : err) });
+  } finally {
+    try {
+      lock.releaseLock();
+    } catch (_) {}
+  }
+}
+
+/* ==================== 資料讀取 ==================== */
+
+function getAllData_() {
+  const ss = getSpreadsheet_();
+  const studentSheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  const classSheet = ensureSheet_(ss, SHEET_CLASSES, CLASS_HEADERS);
+  const configSheet = ensureSheet_(ss, SHEET_CONFIG, CONFIG_HEADERS);
+
+  // 讀取學生
+  const students = [];
+  const sLastRow = studentSheet.getLastRow();
+  if (sLastRow > 1) {
+    const rows = studentSheet.getRange(2, 1, sLastRow - 1, STUDENT_HEADERS.length).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r[0] && !r[2]) continue;
+      students.push({
+        id: String(r[0] || ''),
+        classGroup: String(r[1] || ''),
+        name: String(r[2] || ''),
+        progress: String(r[3] || ''),
+        prepProgress: String(r[4] || ''),
+        isPrepped: r[5] === true || String(r[5]).toUpperCase() === 'TRUE',
+        note: String(r[6] || ''),
+        accountInfo: String(r[7] || ''),
+        updatedAt: String(r[8] || ''),
+        updatedLabel: String(r[9] || ''),
+        sortOrder: Number(r[10] || i + 1)
+      });
+    }
+  }
+
+  // 讀取班級時段
+  let classes = [];
+  const cLastRow = classSheet.getLastRow();
+  if (cLastRow > 1) {
+    const rows = classSheet.getRange(2, 1, cLastRow - 1, CLASS_HEADERS.length).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r[0] && !r[1]) continue;
+      classes.push({
+        id: String(r[0] || ('cls_' + (i + 1))),
+        name: String(r[1] || ''),
+        sortOrder: Number(r[2] || i + 1)
+      });
+    }
+  }
+  if (classes.length === 0) {
+    classes = DEFAULT_CLASSES;
+  } else {
+    classes.sort((a, b) => a.sortOrder - b.sortOrder);
+  }
+
+  // 讀取 Config
+  let benchmarks = DEFAULT_BENCHMARKS;
+  let workSections = DEFAULT_WORK_SECTIONS;
+  const cfgLastRow = configSheet.getLastRow();
+  if (cfgLastRow > 1) {
+    const rows = configSheet.getRange(2, 1, cfgLastRow - 1, 2).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const key = String(rows[i][0] || '');
+      const val = String(rows[i][1] || '');
+      if (!val) continue;
+      try {
+        if (key === 'benchmarks') benchmarks = JSON.parse(val);
+        if (key === 'workSections') workSections = JSON.parse(val);
+      } catch (_) {}
+    }
+  }
+
+  return {
+    students: students,
+    classes: classes,
+    benchmarks: benchmarks,
+    workSections: workSections,
+    syncedAt: new Date().toISOString()
+  };
+}
+
+/* ==================== 資料寫入 ==================== */
+
+function upsertStudent_(payload) {
+  const ss = getSpreadsheet_();
+  const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  const now = new Date();
+  const updatedAt = Utilities.formatDate(now, 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+  const updatedLabel = Utilities.formatDate(now, 'Asia/Taipei', 'MM/dd');
+
+  const id = payload.id ? String(payload.id) : ('stu_' + now.getTime() + '_' + Math.floor(Math.random() * 1000));
+  const rowData = [
+    id,
+    String(payload.classGroup || ''),
+    String(payload.name || '').trim(),
+    String(payload.progress || ''),
+    String(payload.prepProgress || ''),
+    Boolean(payload.isPrepped),
+    String(payload.note || ''),
+    String(payload.accountInfo || ''),
+    updatedAt,
+    updatedLabel,
+    Number(payload.sortOrder || 0)
+  ];
+
+  const lastRow = sheet.getLastRow();
+  if (lastRow > 1) {
+    const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === id) {
+        if (!rowData[10]) rowData[10] = i + 1;
+        sheet.getRange(i + 2, 1, 1, STUDENT_HEADERS.length).setValues([rowData]);
+        return;
+      }
+    }
+  }
+
+  if (!rowData[10]) rowData[10] = lastRow;
+  sheet.appendRow(rowData);
+}
+
+function togglePrep_(payload) {
+  const id = String(payload.id || '');
+  if (!id) throw new Error('缺少學生 id');
+
+  const ss = getSpreadsheet_();
+  const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return;
+
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  const now = new Date();
+  const updatedAt = Utilities.formatDate(now, 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+  const updatedLabel = Utilities.formatDate(now, 'Asia/Taipei', 'MM/dd');
+
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === id) {
+      const rowNum = i + 2;
+      sheet.getRange(rowNum, 6).setValue(Boolean(payload.isPrepped));
+      sheet.getRange(rowNum, 9, 1, 2).setValues([[updatedAt, updatedLabel]]);
+      return;
+    }
+  }
+}
+
+function deleteStudent_(payload) {
+  const id = String(payload.id || '');
+  if (!id) throw new Error('缺少學生 id');
+
+  const ss = getSpreadsheet_();
+  const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return;
+
+  const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (let i = ids.length - 1; i >= 0; i--) {
+    if (String(ids[i][0]) === id) {
+      sheet.deleteRow(i + 2);
+      return;
+    }
+  }
+}
+
+function resetClassPrep_(payload) {
+  const classGroup = String(payload.classGroup || 'ALL');
+  const ss = getSpreadsheet_();
+  const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return;
+
+  const range = sheet.getRange(2, 1, lastRow - 1, STUDENT_HEADERS.length);
+  const values = range.getValues();
+  let changed = false;
+
+  for (let i = 0; i < values.length; i++) {
+    if (classGroup === 'ALL' || String(values[i][1]) === classGroup) {
+      if (values[i][5] !== false) {
+        values[i][5] = false;
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    range.setValues(values);
+  }
+}
+
+function saveClasses_(payload) {
+  const list = Array.isArray(payload.classes) ? payload.classes : [];
+  const renameMap = payload.renameMap || {};
+  const ss = getSpreadsheet_();
+  const classSheet = ensureSheet_(ss, SHEET_CLASSES, CLASS_HEADERS);
+
+  if (classSheet.getLastRow() > 1) {
+    classSheet.getRange(2, 1, classSheet.getLastRow() - 1, CLASS_HEADERS.length).clearContent();
+  }
+  if (list.length > 0) {
+    const rows = list.map((c, idx) => [
+      String(c.id || ('cls_' + Date.now() + '_' + idx)),
+      String(c.name || '').trim(),
+      idx + 1
+    ]);
+    classSheet.getRange(2, 1, rows.length, CLASS_HEADERS.length).setValues(rows);
+  }
+
+  // 若有班級更名，同步更新學生所屬班級名稱
+  const oldNames = Object.keys(renameMap);
+  if (oldNames.length > 0) {
+    const studentSheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+    const sLastRow = studentSheet.getLastRow();
+    if (sLastRow > 1) {
+      const range = studentSheet.getRange(2, 2, sLastRow - 1, 1);
+      const vals = range.getValues();
+      let changed = false;
+      for (let i = 0; i < vals.length; i++) {
+        const cur = String(vals[i][0] || '');
+        if (renameMap[cur]) {
+          vals[i][0] = renameMap[cur];
+          changed = true;
+        }
+      }
+      if (changed) range.setValues(vals);
+    }
+  }
+}
+
+function saveConfig_(payload) {
+  const ss = getSpreadsheet_();
+  const sheet = ensureSheet_(ss, SHEET_CONFIG, CONFIG_HEADERS);
+  const lastRow = sheet.getLastRow();
+  const map = {};
+
+  if (lastRow > 1) {
+    const rows = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i][0]) map[String(rows[i][0])] = String(rows[i][1] || '');
+    }
+  }
+
+  if (payload.benchmarks !== undefined) {
+    map['benchmarks'] = JSON.stringify(payload.benchmarks);
+  }
+  if (payload.workSections !== undefined) {
+    map['workSections'] = JSON.stringify(payload.workSections);
+  }
+
+  const out = Object.keys(map).map(k => [k, map[k]]);
+  if (lastRow > 1) {
+    sheet.getRange(2, 1, lastRow - 1, 2).clearContent();
+  }
+  if (out.length > 0) {
+    sheet.getRange(2, 1, out.length, 2).setValues(out);
+  }
+}
+
+function batchImport_(payload) {
+  const items = Array.isArray(payload.students) ? payload.students : [];
+  if (items.length === 0) return;
+
+  const ss = getSpreadsheet_();
+  const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  const now = new Date();
+  const updatedAt = Utilities.formatDate(now, 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+  const updatedLabel = Utilities.formatDate(now, 'Asia/Taipei', 'MM/dd');
+  const baseOrder = sheet.getLastRow();
+
+  const rows = items.map((item, idx) => [
+    String(item.id || ('stu_' + now.getTime() + '_' + idx)),
+    String(item.classGroup || ''),
+    String(item.name || '').trim(),
+    String(item.progress || ''),
+    String(item.prepProgress || ''),
+    Boolean(item.isPrepped),
+    String(item.note || ''),
+    String(item.accountInfo || ''),
+    updatedAt,
+    updatedLabel,
+    baseOrder + idx
+  ]);
+
+  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, STUDENT_HEADERS.length).setValues(rows);
+}
+
+/* ==================== 工具函式 ==================== */
+
+function getSpreadsheet_() {
+  if (!SPREADSHEET_ID || SPREADSHEET_ID.indexOf('在這裡貼上') !== -1) {
+    throw new Error('請先在 Code.gs 頂部設定正確的 SPREADSHEET_ID');
+  }
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
+function ensureSheet_(ss, name, headers) {
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+  } else if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function verifyToken_(token) {
+  if (!API_TOKEN) return true;
+  return String(token || '') === String(API_TOKEN);
+}
+
+function jsonResponse_(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}

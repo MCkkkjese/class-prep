@@ -1,0 +1,35 @@
+# CLAUDE.md — 上班備課專案維護規範
+
+## 專案概述
+- **專案名稱**：上班備課（Class Prep PWA）
+- **目前版本**：`v1.0.0`（`2026-11-29`）
+- **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
+
+---
+
+## 核心技術規範（每次修改務必遵守）
+
+1. **Apps Script API 通訊規範**
+   - `doGet(e)`：透過 `?api=1&token=...` 回傳 JSON。
+   - `doPost(e)`：前端一律使用 `Content-Type: text/plain;charset=utf-8` 避開 CORS preflight `OPTIONS`。
+   - 所有寫入操作必須使用 `LockService.getScriptLock()` + `SpreadsheetApp.flush()`，完成後直接回傳最新完整資料讓前端重繪。
+   - **安全原則**：公開倉庫的 `index.html` 絕不可寫死真實學生姓名、電話或帳密；所有真實資料僅存於使用者的私人 Google Sheets。
+
+2. **前端體驗與 iOS Safari PWA 規範**
+   - 資料快取於 `localStorage`（鍵值 `class_prep_cache_v1`），開啟秒顯示、背景同步。
+   - 主題（`prep_theme`）、API 網址（`prep_api_url`）、Token（`prep_api_token`）儲存於 Cookie（365 天）。
+   - 鎖定縮放：`user-scalable=no`、`touch-action: manipulation`、`-webkit-text-size-adjust: 100%`、攔截 `gesturestart`、表單欄位字體 `>= 16px`。
+   - iPhone `390px` 優先，禁止水平溢出（`overflow-x: hidden`），所有可點擊元件 `>= 44×44px`，底部預留 `>= 120px` padding 避開 Liquid Glass 導覽列。
+   - 圖示一律使用線條 SVG，不用 emoji 作為功能按鈕。
+
+3. **無感版本更新與同步規則**
+   - 每次修改程式碼並準備 push 時，必須同步更新以下 4 處：
+     1. `version.json` 中的 `"v"`
+     2. `index.html` 中的 `APP_VERSION` 與 `APP_UPDATED`
+     3. `README.md` 的目前版本號與更新日期
+     4. `CLAUDE.md` 的版本紀錄
+
+---
+
+## 版本紀錄
+- **v1.0.0**（2026-11-29）：初版完成。建立 `apps-script/Code.gs`（`Students` / `Classes` / `Config` 三表）、單頁奶茶色／深焙深色 PWA `index.html`、Liquid Glass 膠囊導覽列、班級與備課管理、工作工具箱、iOS 圖示與自動清快取機制。
