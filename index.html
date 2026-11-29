@@ -237,6 +237,126 @@
       -webkit-user-select: all;
     }
 
+    /* 美化版上課名單卡片 */
+    .export-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--accent);
+      color: #FFFFFF;
+      margin-bottom: 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    [data-theme="dark"] .export-summary-bar {
+      color: #111111;
+    }
+
+    .export-group-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+    }
+
+    .export-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .export-group-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .export-group-cnt {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .export-group-cnt.zero {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .export-name-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .export-name-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 11px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .export-name-chip .chip-sub {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    /* 課後進度極簡 1 行未登記提醒條 */
+    .missing-log-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      line-height: 1.4;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(180, 83, 9, 0.18);
+    }
+
+    .missing-log-bar.all-done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(21, 128, 61, 0.18);
+    }
+
+    .missing-log-text {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .date-tag.logged-today {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .date-tag.unlogged-today {
+      color: var(--amber);
+      font-weight: 700;
+    }
+
     /* 全體學生完整資訊卡片 */
     .all-stu-card {
       background: var(--bg);
@@ -1955,14 +2075,17 @@
       <div class="filter-row">
         <div class="filter-chips" id="progressFilterChips">
           <button class="filter-chip active" data-pfilter="attending">今日有來</button>
-          <button class="filter-chip" data-pfilter="all">全部學生</button>
-          <button class="filter-chip" data-pfilter="absent">請假·停課</button>
+          <button class="filter-chip" data-pfilter="unlogged">今日未登</button>
+          <button class="filter-chip" data-pfilter="all">全部</button>
+          <button class="filter-chip" data-pfilter="absent">請假</button>
         </div>
         <button class="reset-prep-btn" id="editBenchmarksBtn" title="查看與編輯各平台一堂課進度基準">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           基準
         </button>
       </div>
+
+      <div id="missingLogBar" class="missing-log-bar" style="display:none;"></div>
 
       <div id="progressStudentList"></div>
 
@@ -2421,10 +2544,10 @@
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <pre class="export-preview-box" id="exportPreviewText"></pre>
+      <div id="exportVisualContent"></div>
       <div class="btn-row" style="margin-top:14px;">
         <button type="button" class="btn btn-secondary" data-close-modal="exportListModal">關閉</button>
-        <button type="button" class="btn btn-primary" id="copyExportListBtn">一鍵複製名單</button>
+        <button type="button" class="btn btn-primary" id="copyExportListBtn">一鍵複製純文字</button>
       </div>
     </div>
   </div>
@@ -2452,7 +2575,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.7.4';
+    const APP_VERSION = 'v1.8.0';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -2783,6 +2906,45 @@
       lines.push('');
       lines.push(`總計：${totalCount}人`);
       return lines.join('\n');
+    }
+
+    function renderAttendanceExportVisual() {
+      const sunLabel = getSundayLabel();
+      const students = state.data.students;
+      const isAttending = (s) => s.attendance !== 'leave' && s.attendance !== 'pause';
+      let totalCount = 0;
+
+      const groupsHtml = state.data.classes.map(cls => {
+        const list = students.filter(s => s.classGroup === cls.name && isAttending(s));
+        if (cls.name === '代課' && list.length === 0) return '';
+        totalCount += list.length;
+
+        const chipsHtml = list.length === 0
+          ? `<span style="font-size:13px;color:var(--text-muted);">此時段無上課學生</span>`
+          : list.map(s => {
+              const sub = (s.attendance === 'reschedule' && s.note && s.note.trim())
+                ? `<span class="chip-sub">${escapeHtml(s.note.trim())}</span>` : '';
+              return `<span class="export-name-chip">${escapeHtml(s.name)}${sub}</span>`;
+            }).join('');
+
+        return `
+          <div class="export-group-box">
+            <div class="export-group-head">
+              <span class="export-group-name">${escapeHtml(cls.name)}</span>
+              <span class="export-group-cnt ${list.length === 0 ? 'zero' : ''}">${list.length} 人</span>
+            </div>
+            <div class="export-name-chips">${chipsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('exportVisualContent').innerHTML = `
+        <div class="export-summary-bar">
+          <span>${escapeHtml(sunLabel)} 上課名單</span>
+          <span>共 ${totalCount} 人</span>
+        </div>
+        ${groupsHtml}
+      `;
     }
 
     function escapeHtml(str) {
@@ -3236,7 +3398,25 @@
         });
       }
 
-      // 2. 課後進度分時段學生列表
+      // 2. 今日未登記進度極簡 1 行提醒（僅計算沒請假、沒停課的出席學生）
+      const todayStr = formatMMDD(new Date());
+      const attendingAll = students.filter(isAttending);
+      const unloggedToday = attendingAll.filter(s => s.updatedLabel !== todayStr);
+      const missingBar = document.getElementById('missingLogBar');
+      if (attendingAll.length === 0) {
+        missingBar.style.display = 'none';
+      } else if (unloggedToday.length === 0) {
+        missingBar.style.display = 'flex';
+        missingBar.className = 'missing-log-bar all-done';
+        missingBar.innerHTML = `<span class="missing-log-text">✓ 今日出席 ${attendingAll.length} 位學生進度已全部登記完成</span>`;
+      } else {
+        missingBar.style.display = 'flex';
+        missingBar.className = 'missing-log-bar';
+        const namesStr = unloggedToday.map(s => s.name).join('、');
+        missingBar.innerHTML = `<span class="missing-log-text">今日未登 ${unloggedToday.length} 人：${escapeHtml(namesStr)}</span>`;
+      }
+
+      // 3. 課後進度分時段學生列表
       const container = document.getElementById('progressStudentList');
       const q = state.searchQuery.trim().toLowerCase();
       const hasSearch = Boolean(q);
@@ -3244,6 +3424,7 @@
       const matchProgress = (s) => {
         const absent = s.attendance === 'leave' || s.attendance === 'pause';
         if (state.progressFilter === 'attending' && absent) return false;
+        if (state.progressFilter === 'unlogged' && (absent || s.updatedLabel === todayStr)) return false;
         if (state.progressFilter === 'absent' && !absent) return false;
         if (q) {
           const hay = [
@@ -3270,7 +3451,7 @@
         const groupAll = students.filter(s => s.classGroup === groupName);
         const groupFiltered = groupAll.filter(matchProgress);
 
-        if ((hasSearch || state.progressFilter === 'absent') && state.selectedClass === 'ALL' && groupFiltered.length === 0) {
+        if ((hasSearch || state.progressFilter === 'absent' || state.progressFilter === 'unlogged') && state.selectedClass === 'ALL' && groupFiltered.length === 0) {
           return '';
         }
         renderedCount++;
@@ -3281,6 +3462,12 @@
           : groupFiltered.map(s => {
               const absent = s.attendance === 'leave' || s.attendance === 'pause';
               const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
+              const loggedToday = s.updatedLabel === todayStr;
+              const dateHtml = !absent
+                ? (loggedToday
+                    ? `<span class="date-tag logged-today">✓ ${escapeHtml(s.updatedLabel)}</span>`
+                    : `<span class="date-tag unlogged-today">● ${escapeHtml(s.updatedLabel || '未登')}</span>`)
+                : (s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : '');
               return `
                 <div class="student-row ${absent ? 'is-absent' : ''}" data-pstu-id="${escapeHtml(s.id)}">
                   <div class="progress-row-left"></div>
@@ -3288,7 +3475,7 @@
                     <div class="student-line1">
                       <span class="student-name">${escapeHtml(s.name || '未命名')}</span>
                       ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
-                      ${s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : ''}
+                      ${dateHtml}
                     </div>
                     <div>
                       <span class="progress-focus-badge ${s.progress ? '' : 'empty'}">${escapeHtml(s.progress || '尚未登記進度')}</span>
@@ -4259,15 +4446,13 @@
         });
       });
 
-      // 一鍵匯出本週上課名單
+      // 一鍵匯出本週上課名單（美化視覺卡片 + 一鍵複製純文字）
       document.getElementById('exportAttendanceBtn').addEventListener('click', () => {
-        const text = buildAttendanceExportText();
-        document.getElementById('exportPreviewText').textContent = text;
+        renderAttendanceExportVisual();
         openModal('exportListModal');
       });
       document.getElementById('copyExportListBtn').addEventListener('click', async () => {
-        const text = document.getElementById('exportPreviewText').textContent;
-        await copyText(text, '本週上課名單');
+        await copyText(buildAttendanceExportText(), '本週上課名單');
       });
 
       // 課後進度頁「各平台進度基準」摺疊
