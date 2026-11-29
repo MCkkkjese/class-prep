@@ -12,7 +12,7 @@
  * 6. 複製部署後的 `/exec` 網址，貼到網頁「設定 → 進階設定」即可使用。
  */
 
-const SPREADSHEET_ID = '在這裡貼上你的_GOOGLE_SHEET_ID';
+const SPREADSHEET_ID = '17aKZ6zl828jZCuKW45jr7QuWr46CjBTlOW6P_RhuUww';
 const API_TOKEN = ''; // 建議設定一組自訂密碼（例如 'prep2026'），留空則不檢查 Token
 
 const SHEET_STUDENTS = 'Students';
