@@ -2305,7 +2305,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.5.2';
+    const APP_VERSION = 'v1.5.3';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -2785,6 +2785,22 @@
       return s.slice(0, 8);
     }
 
+    function formatSafeProgress(val) {
+      const s = String(val || '').trim();
+      if (!s) return '';
+      // 若 Google Sheets 誤把「3-24」這類純數字進度轉為完整 Date 字串，自動還原為 M-D
+      if (/GMT|^\w{3}\s\w{3}\s\d{2}\s\d{4}/.test(s)) {
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) return `${d.getMonth() + 1}-${d.getDate()}`;
+      }
+      return s;
+    }
+
+    function protectSheetText(val) {
+      const s = String(val || '').trim();
+      return /^\d{1,2}[-/]\d{1,2}$/.test(s) ? `'${s}` : s;
+    }
+
     function normalizeStudent(s) {
       const note = String((s && s.note) || '');
       return {
@@ -2792,8 +2808,8 @@
         classGroup: String((s && s.classGroup) || ''),
         name: String((s && s.name) || ''),
         studentId: String((s && s.studentId) || ''),
-        progress: String((s && s.progress) || ''),
-        prepProgress: String((s && s.prepProgress) || ''),
+        progress: formatSafeProgress(s && s.progress),
+        prepProgress: formatSafeProgress(s && s.prepProgress),
         isPrepped: Boolean(s && s.isPrepped),
         attendance: inferAttendance(s && s.attendance, note),
         note: note,
@@ -3393,7 +3409,11 @@
       if (idx !== -1) state.data.students[idx] = updated;
 
       renderAll();
-      postRemoteAction('upsertStudent', updated);
+      postRemoteAction('upsertStudent', {
+        ...updated,
+        progress: protectSheetText(updated.progress),
+        prepProgress: protectSheetText(updated.prepProgress)
+      });
       showToast(`已更新「${updated.name}」的紀錄`);
 
       if (moveNext) {
@@ -3540,7 +3560,11 @@
 
       closeModal('studentActionModal');
       renderAll();
-      await postRemoteAction('upsertStudent', updated);
+      await postRemoteAction('upsertStudent', {
+        ...updated,
+        progress: protectSheetText(updated.progress),
+        prepProgress: protectSheetText(updated.prepProgress)
+      });
       showToast(`已更新「${updated.name}」的資料`);
     }
 
