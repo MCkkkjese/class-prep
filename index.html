@@ -151,7 +151,7 @@
       width: 100%;
       max-width: 480px;
       margin: 0 auto;
-      padding: calc(env(safe-area-inset-top, 0px) + 16px) 16px calc(env(safe-area-inset-bottom, 0px) + 124px);
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px calc(env(safe-area-inset-bottom, 0px) + 120px);
       min-height: 100vh;
     }
 
@@ -160,8 +160,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 8px;
     }
 
     .header-title-wrap {
@@ -402,8 +402,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 14px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
 
     .filter-chips {
@@ -1795,6 +1795,7 @@
         <div class="sync-status" id="syncStatus">
           <span class="status-dot local" id="statusDot"></span>
           <span id="statusText">本機模式</span>
+          <span id="headerQuickStats" style="color:var(--text-muted);"></span>
         </div>
       </div>
       <div class="header-actions">
@@ -1826,16 +1827,6 @@
 
     <!-- 分頁 1：課前備課（請假 / 改期 / 備課勾選） -->
     <section class="tab-panel active" id="tab-prep">
-      <div class="compact-summary-bar" id="prepSummaryBar">
-        <div class="compact-summary-metrics">
-          <span class="compact-metric">已備課 <strong id="sumPrepDone">0/0</strong></span>
-          <span class="compact-metric alert">請假·改期 <strong id="sumPrepAlert">0</strong></span>
-        </div>
-        <span style="font-size:12px;color:var(--text-muted);" id="sumPrepPct">0%</span>
-      </div>
-
-      <div class="class-pills-scroll" id="classPills"></div>
-
       <div class="filter-row">
         <div class="filter-chips" id="statusFilterChips">
           <button class="filter-chip active" data-filter="all">全部</button>
@@ -1843,9 +1834,9 @@
           <button class="filter-chip" data-filter="note">請假·改期</button>
           <button class="filter-chip" data-filter="done">已備課</button>
         </div>
-        <button class="reset-prep-btn" id="resetClassPrepBtn" title="將目前班級的已備課勾選全部清除">
+        <button class="reset-prep-btn" id="resetClassPrepBtn" title="將所有上課學生的已備課勾選清除">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          重置勾選
+          重置
         </button>
       </div>
 
@@ -1859,8 +1850,6 @@
 
     <!-- 分頁 2：課後進度（上課後登記學生進度與基準對照） -->
     <section class="tab-panel" id="tab-progress">
-      <div class="class-pills-scroll" id="progressClassPills"></div>
-
       <div class="filter-row">
         <div class="filter-chips" id="progressFilterChips">
           <button class="filter-chip active" data-pfilter="attending">今日有來</button>
@@ -2340,7 +2329,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.5.4';
+    const APP_VERSION = 'v1.5.5';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -2892,15 +2881,15 @@
       const total = students.length;
       const done = students.filter(s => s.isPrepped).length;
       const alertCount = students.filter(s => s.attendance === 'leave' || s.attendance === 'reschedule').length;
-      const pct = total ? Math.round((done / total) * 100) : 0;
-
-      document.getElementById('sumPrepDone').textContent = `${done}/${total}`;
-      document.getElementById('sumPrepAlert').textContent = String(alertCount);
-      document.getElementById('sumPrepPct').textContent = `${pct}%`;
+      const el = document.getElementById('headerQuickStats');
+      if (el) {
+        el.textContent = `· 備課 ${done}/${total}` + (alertCount ? ` · 異動 ${alertCount}` : '');
+      }
     }
 
     function renderClassPills() {
       const container = document.getElementById('classPills');
+      if (!container) return;
       const students = state.data.students;
       const totalDone = students.filter(s => s.isPrepped).length;
 
@@ -3078,38 +3067,39 @@
     }
 
     function renderProgressPage() {
-      // 1. 時段膠囊（顯示今日有來人數）
+      // 1. 時段膠囊（若存在才渲染）
       const pillsEl = document.getElementById('progressClassPills');
       const students = state.data.students;
       const isAttending = (s) => s.attendance !== 'leave' && s.attendance !== 'pause';
-      const totalAttending = students.filter(isAttending).length;
-
-      let pillsHtml = `
-        <button class="class-pill ${state.selectedClass === 'ALL' ? 'active' : ''}" data-pclass="ALL">
-          <span>全部</span>
-          <span class="pill-badge">${totalAttending}人</span>
-        </button>
-      `;
-      state.data.classes.forEach(cls => {
-        const list = students.filter(s => s.classGroup === cls.name);
-        const attCount = list.filter(isAttending).length;
-        const active = state.selectedClass === cls.name ? 'active' : '';
-        pillsHtml += `
-          <button class="class-pill ${active}" data-pclass="${escapeHtml(cls.name)}">
-            <span>${escapeHtml(cls.name)}</span>
-            <span class="pill-badge">${attCount}人</span>
+      if (pillsEl) {
+        const totalAttending = students.filter(isAttending).length;
+        let pillsHtml = `
+          <button class="class-pill ${state.selectedClass === 'ALL' ? 'active' : ''}" data-pclass="ALL">
+            <span>全部</span>
+            <span class="pill-badge">${totalAttending}人</span>
           </button>
         `;
-      });
-      pillsEl.innerHTML = pillsHtml;
-      pillsEl.querySelectorAll('.class-pill').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.selectedClass = btn.dataset.pclass;
-          renderClassPills();
-          renderStudentList();
-          renderProgressPage();
+        state.data.classes.forEach(cls => {
+          const list = students.filter(s => s.classGroup === cls.name);
+          const attCount = list.filter(isAttending).length;
+          const active = state.selectedClass === cls.name ? 'active' : '';
+          pillsHtml += `
+            <button class="class-pill ${active}" data-pclass="${escapeHtml(cls.name)}">
+              <span>${escapeHtml(cls.name)}</span>
+              <span class="pill-badge">${attCount}人</span>
+            </button>
+          `;
         });
-      });
+        pillsEl.innerHTML = pillsHtml;
+        pillsEl.querySelectorAll('.class-pill').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedClass = btn.dataset.pclass;
+            renderClassPills();
+            renderStudentList();
+            renderProgressPage();
+          });
+        });
+      }
 
       // 2. 課後進度分時段學生列表
       const container = document.getElementById('progressStudentList');
