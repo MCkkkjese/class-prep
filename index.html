@@ -240,6 +240,81 @@
       -webkit-user-select: all;
     }
 
+    /* 全體學生完整資訊卡片 */
+    .all-stu-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 13px 14px;
+      margin-bottom: 10px;
+    }
+
+    .all-stu-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .all-stu-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .all-stu-name {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .all-stu-id {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .all-stu-kv {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 13px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .all-stu-k {
+      flex-shrink: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      min-width: 72px;
+    }
+
+    .all-stu-v {
+      flex: 1;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .mini-copy-tag {
+      flex-shrink: 0;
+      min-height: 30px;
+      padding: 0 9px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
     .sync-status {
       display: inline-flex;
       align-items: center;
@@ -1963,8 +2038,8 @@
         <span>進度</span>
       </button>
       <div class="nav-fab-slot">
-        <button class="nav-fab" id="openQuickLogBtn" aria-label="快速登記進度與請假" title="快速登記進度、備課與請假">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        <button class="nav-fab" id="openAllStudentsBtn" aria-label="一鍵查看所有學生完整資訊" title="所有學生完整資訊">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
       </div>
       <button class="nav-item" data-tab="work" aria-label="工作">
@@ -2330,9 +2405,30 @@
     </div>
   </div>
 
+  <!-- Modal 4B：一鍵查看所有學生完整資訊 -->
+  <div class="modal-backdrop" id="allStudentsModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="allStudentsTitle" style="max-height:92vh;">
+      <div class="modal-handle"></div>
+      <div class="modal-header" style="margin-bottom:10px;">
+        <div>
+          <h3 class="modal-title" id="allStudentsTitle">所有學生完整資訊</h3>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;" id="allStudentsSub">共 0 位學生 · 進度、帳密與備註一覽</div>
+        </div>
+        <button class="small-icon-btn" data-close-modal="allStudentsModal" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="search-input-box" style="margin-bottom:12px;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="allStudentsSearch" class="search-input" placeholder="篩選姓名、編號、時段或帳密..." autocomplete="off">
+      </div>
+      <div id="allStudentsBody"></div>
+    </div>
+  </div>
+
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.5.6';
+    const APP_VERSION = 'v1.6.0';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -3821,6 +3917,79 @@
     }
 
     /* ==================== Modal 開關 ==================== */
+    function renderAllStudentsModal(query = '') {
+      const q = String(query || '').trim().toLowerCase();
+      const body = document.getElementById('allStudentsBody');
+      const all = state.data.students;
+      const filtered = all.filter(s => {
+        if (!q) return true;
+        const hay = [
+          s.name, s.classGroup, s.studentId, s.progress, s.prepProgress, s.note,
+          ATTENDANCE_LABELS[s.attendance] || '',
+          s.acctTyping, s.acctNitro, s.acctCodeOrg, s.acctScratch, s.acctCodeMonkey, s.acctSnakify, s.accountInfo
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById('allStudentsSub').textContent = `顯示 ${filtered.length} / ${all.length} 位學生 · 進度、帳密與聯絡資訊一覽`;
+
+      if (filtered.length === 0) {
+        body.innerHTML = `<div style="text-align:center;padding:28px 0;color:var(--text-muted);font-size:14px;">沒有符合條件的學生</div>`;
+        return;
+      }
+
+      const acctPlatforms = ACCOUNT_FIELD_DEFS.filter(f => f.key !== 'studentId' && f.key !== 'accountInfo');
+      body.innerHTML = filtered.map(s => {
+        const attLbl = ATTENDANCE_LABELS[s.attendance] || '';
+        const acctRows = acctPlatforms
+          .filter(f => s[f.key] && String(s[f.key]).trim())
+          .map(f => `
+            <div class="all-stu-kv">
+              <span class="all-stu-k">${escapeHtml(f.label)}</span>
+              <span class="all-stu-v">${escapeHtml(s[f.key])}</span>
+              <button type="button" class="mini-copy-tag" data-all-copy="${escapeHtml(s.id)}:${escapeHtml(f.key)}">複製</button>
+            </div>
+          `).join('');
+
+        return `
+          <div class="all-stu-card">
+            <div class="all-stu-head">
+              <div class="all-stu-title">
+                <span class="all-stu-name">${escapeHtml(s.name || '未命名')}</span>
+                ${s.studentId ? `<span class="all-stu-id">#${escapeHtml(s.studentId)}</span>` : ''}
+                ${s.classGroup ? `<span class="class-subtag" style="margin-top:0;">${escapeHtml(s.classGroup)}</span>` : ''}
+                ${attLbl ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLbl)}</span>` : ''}
+              </div>
+              <button type="button" class="mini-copy-tag" data-all-edit="${escapeHtml(s.id)}">編輯</button>
+            </div>
+            <div class="all-stu-kv" style="border-top:none;">
+              <span class="all-stu-k">目前進度</span>
+              <span class="all-stu-v" style="font-weight:600;color:var(--accent);">${escapeHtml(s.progress || '尚未填寫')}</span>
+            </div>
+            ${s.prepProgress ? `<div class="all-stu-kv"><span class="all-stu-k">備課進度</span><span class="all-stu-v">${escapeHtml(s.prepProgress)}</span></div>` : ''}
+            ${s.note ? `<div class="all-stu-kv"><span class="all-stu-k">備註</span><span class="all-stu-v" style="color:var(--amber);font-weight:600;">${escapeHtml(s.note)}</span></div>` : ''}
+            ${acctRows}
+            ${s.accountInfo ? `<div class="all-stu-kv"><span class="all-stu-k">其他補充</span><span class="all-stu-v">${escapeHtml(s.accountInfo)}</span></div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      body.querySelectorAll('[data-all-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [stuId, key] = btn.dataset.allCopy.split(':');
+          const stu = state.data.students.find(x => x.id === stuId);
+          const def = ACCOUNT_FIELD_DEFS.find(f => f.key === key);
+          if (stu && def) copyText(stu[key], `${stu.name} 的 ${def.label}`);
+        });
+      });
+      body.querySelectorAll('[data-all-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          closeModal('allStudentsModal');
+          openStudentActionModal(btn.dataset.allEdit, 'progress', false);
+        });
+      });
+    }
+
     function openModal(id) {
       const el = document.getElementById(id);
       el.classList.add('open');
@@ -3883,7 +4052,14 @@
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
-      document.getElementById('openQuickLogBtn').addEventListener('click', openQuickLogModal);
+      document.getElementById('openAllStudentsBtn').addEventListener('click', () => {
+        document.getElementById('allStudentsSearch').value = '';
+        renderAllStudentsModal('');
+        openModal('allStudentsModal');
+      });
+      document.getElementById('allStudentsSearch').addEventListener('input', (e) => {
+        renderAllStudentsModal(e.target.value);
+      });
 
       // 快速登記表單事件
       document.getElementById('qlClass').addEventListener('change', (e) => {
