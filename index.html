@@ -2303,9 +2303,10 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.5.0';
+    const APP_VERSION = 'v1.5.1';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
+    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
 
     const ACCOUNT_FIELD_DEFS = [
       { key: 'studentId', inputId: 'stuStudentId', saInputId: 'saStudentId', label: '學員編號' },
@@ -2560,7 +2561,7 @@
       saAcctEditMode: false,
       saAttendance: 'normal',
       qlAttendance: 'normal',
-      apiUrl: getCookie('prep_api_url') || '',
+      apiUrl: getCookie('prep_api_url') || DEFAULT_API_URL,
       apiToken: getCookie('prep_api_token') || '',
       theme: getCookie('prep_theme') || 'light',
       syncing: false,
