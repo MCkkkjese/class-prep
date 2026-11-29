@@ -588,6 +588,41 @@
       background: rgba(79, 122, 87, 0.04);
     }
 
+    .student-row.row-leave {
+      background: rgba(184, 90, 74, 0.085);
+      box-shadow: inset 3px 0 0 var(--danger);
+    }
+
+    .student-row.row-leave .student-row-main,
+    .student-row.row-leave .prep-check-btn {
+      opacity: 0.72;
+    }
+
+    .student-row.row-leave .student-name {
+      text-decoration: line-through;
+      text-decoration-color: rgba(184, 90, 74, 0.55);
+    }
+
+    .student-row.row-pause {
+      background: var(--card-subtle);
+      box-shadow: inset 3px 0 0 var(--border);
+    }
+
+    .student-row.row-pause .student-row-main,
+    .student-row.row-pause .prep-check-btn {
+      opacity: 0.48;
+    }
+
+    .student-row.row-pause .student-name {
+      text-decoration: line-through;
+      text-decoration-color: var(--text-muted);
+    }
+
+    .student-row.row-leave .row-quick-btn,
+    .student-row.row-pause .row-quick-btn {
+      opacity: 1;
+    }
+
     .prep-check-btn {
       width: 44px;
       height: 44px;
@@ -2305,7 +2340,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.5.3';
+    const APP_VERSION = 'v1.5.4';
     const APP_UPDATED = '2026-11-29';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -2951,8 +2986,9 @@
               const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
               const showNote = Boolean(s.note && s.note.trim() && s.note.trim() !== attLabel);
               const showLine2 = Boolean(attLabel || showNote || (s.prepProgress && s.prepProgress.trim()));
+              const rowAttClass = s.attendance === 'leave' ? 'row-leave' : (s.attendance === 'pause' ? 'row-pause' : '');
               return `
-                <div class="student-row ${s.isPrepped ? 'prepped' : ''}" data-stu-id="${escapeHtml(s.id)}">
+                <div class="student-row ${s.isPrepped ? 'prepped' : ''} ${rowAttClass}" data-stu-id="${escapeHtml(s.id)}">
                   <button class="prep-check-btn" data-toggle-prep="${escapeHtml(s.id)}" aria-label="${s.isPrepped ? '取消已備課' : '標記已備課'}">
                     <span class="prep-circle">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -3309,9 +3345,9 @@
     async function handleResetClassPrep(targetGroup = null) {
       const group = targetGroup || state.selectedClass;
       const targetName = group === 'ALL' ? '全部班級' : group;
-      if (!confirm(`確定要清除「${targetName}」所有學生的已備課勾選嗎？`)) return;
+      if (!confirm(`確定要清除「${targetName}」所有上課學生的已備課勾選嗎？（暫時停課學生將自動維持已勾選）`)) return;
       state.data.students.forEach(s => {
-        if (group === 'ALL' || s.classGroup === group) {
+        if ((group === 'ALL' || s.classGroup === group) && s.attendance !== 'pause') {
           s.isPrepped = false;
         }
       });
@@ -3395,13 +3431,14 @@
       const stu = state.data.students.find(s => s.id === stuId);
       if (!stu) return showToast('請先選擇一位學生');
 
+      const autoPrepped = state.qlAttendance === 'leave' || state.qlAttendance === 'pause';
       const updated = {
         ...stu,
         progress: document.getElementById('qlProgress').value.trim(),
         prepProgress: document.getElementById('qlPrepProgress').value.trim(),
         attendance: state.qlAttendance,
         note: document.getElementById('qlNote').value.trim(),
-        isPrepped: document.getElementById('qlPreppedSwitch').classList.contains('on'),
+        isPrepped: autoPrepped ? true : document.getElementById('qlPreppedSwitch').classList.contains('on'),
         updatedLabel: formatMMDD(new Date())
       };
 
@@ -3535,13 +3572,14 @@
       const stu = state.data.students.find(s => s.id === id);
       if (!stu) return;
 
+      const autoPrepped = state.saAttendance === 'leave' || state.saAttendance === 'pause';
       const updated = {
         ...stu,
         classGroup: document.getElementById('saClass').value,
         name: document.getElementById('saName').value.trim() || stu.name,
         progress: document.getElementById('saProgress').value.trim(),
         prepProgress: document.getElementById('saPrepProgress').value.trim(),
-        isPrepped: document.getElementById('saPreppedSwitch').classList.contains('on'),
+        isPrepped: autoPrepped ? true : document.getElementById('saPreppedSwitch').classList.contains('on'),
         attendance: state.saAttendance,
         note: document.getElementById('saNote').value.trim(),
         studentId: document.getElementById('saStudentId').value.trim(),
