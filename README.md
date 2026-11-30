@@ -3,7 +3,7 @@
 專為程式教學老師打造的單頁式手機備課與課後進度管理 Web App，採用 **Google Sheets + 獨立型 Google Apps Script + GitHub Pages** 零月費架構，資料完全掌握在個人 Google 帳號，不綁定任何第三方平台。
 
 - **線上網址**：https://mckkkjese.github.io/class-prep/
-- **目前版本**：`v1.11.0`（更新日期：`2026-11-30`）
+- **目前版本**：`v1.12.0`（更新日期：`2026-12-01`）
 - **介面風格**：iOS 原生中性商務灰白（`#F2F2F7` + 純白卡片 + 深炭黑強調色，支援純黑深色模式）、iOS 原生系統字體（SF Pro / 蘋方繁體），搭配底部懸浮 **Liquid Glass 膠囊導覽列**（依 iPhone 16 Pro 比例調校並鎖定 iPad 定位不漂移）。
 
 ---
@@ -32,9 +32,11 @@
 
 ### 5. 系統設定與 iOS Safari PWA 體驗（導覽列第 4 頁）
 - **商務白 / 極夜黑** 主題切換（Cookie 保存 365 天）、班級時段排序管理、摺疊式 Google Sheets API 與 Token 設定、JSON 備份匯出。
-- **離線秒開（Service Worker）**：`sw.js` 快取網頁本身（HTML、manifest、圖示），HTML 採 stale-while-revalidate，沒訊號也打得開；後端 API 與 `version.json` 不經過快取。
+- **離線秒開（Service Worker）**：`sw.js` 以 cache-first 快取網頁本身（HTML、manifest、圖示），第二次打開直接從快取出來、沒訊號也打得開；後端 API、`version.json`、`sw.js` 不經過快取。
+- **新版提示卡片**：畫面畫完約 1.5 秒後（回到前景最多每 10 分鐘一次）檢查 `version.json`，有新版時於導覽列上方滑出卡片列出「這次新增」，按「更新到新版」才下載並驗證版本後重新整理，不會自動重整。
+- **逐一登記本週進度（全螢幕）**：課後進度頁一鍵進入全螢幕登記頁，依時段順序帶出未請假、未停課的學生，頂端顯示已登記人數，「儲存並下一位」連續登記；填到一半會存草稿，導覽列上方顯示「進行中」計時。
 - **儲存立即完成（待上傳佇列）**：所有寫入先樂觀更新畫面並推進 `localStorage` 佇列（`class_prep_outbox`），背景依序上傳；斷網時頂部顯示「有 N 筆還沒上傳」與「重試」，每 20 秒、恢復網路與回到前景時自動重試；後端明確拒絕則跳紅色錯誤卡片並丟棄該筆。
-- **新增學生草稿**：新增表單每改一格即存草稿（`class_prep_draft`），網頁被手機重開也不會遺失，首頁顯示「進行中 · 已經過 N 分鐘」卡片可一鍵繼續；「放棄這次紀錄」需按兩次確認。
+- **表單草稿**：「新增學生」與「逐一登記本週進度」每改一格即存草稿（`class_prep_draft`），網頁被手機重開也不會遺失；首頁卡片與導覽列上方膠囊每秒更新經過時間，點一下即回到表單；「放棄這次紀錄」需按兩次確認。
 - **置中結果卡片**：成功為綠色打勾（約 1.6 秒）、失敗為紅色打叉附原因（約 4.5 秒），點一下即可關閉。
 - **秒開快取與無感強制更新**：`localStorage` 本地快取秒開顯示，背景同步雲端；搭配 `version.json` 於啟動、背景切回 App（`visibilitychange`）、下拉重整與手動同步時自動檢查新版並帶時間戳強制繞過 iOS Safari 快取，亦提供 **「強制更新至最新版」** 按鈕。
 
@@ -48,7 +50,8 @@
 ├── version.json            # 版本檢查檔（供 iOS Safari 自動繞過快取）
 ├── sw.js                   # Service Worker（離線快取網頁本身）
 ├── manifest.json           # PWA 設定檔
-├── apple-touch-icon.png    # 180×180 iOS 主畫面圖示
+├── apple-touch-icon.png    # 180×180 iOS 主畫面圖示（深炭灰漸層底）
+├── icon-192.png / icon-512.png  # PWA 圖示
 ├── apps-script/
 │   └── Code.gs             # 獨立型 Google Apps Script 後端 API 備份
 ├── README.md               # 專案功能與部署說明

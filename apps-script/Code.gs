@@ -242,9 +242,10 @@ function doPost(e) {
     applyWeeklyAttendanceReset_();
     SpreadsheetApp.flush();
 
-    // 新版前端送 light:true → 只回 {ok:true}，前端已樂觀更新，需要時再另外背景同步
-    if (body.light) {
-      return jsonResponse_({ ok: true });
+    // 新版前端送 lite:true（v1.11.0 送 light:true）→ 寫完只回 {saved:true}，不重讀整個資料庫；
+    // 一併帶 ok:true 讓 v1.11.0 前端也能判斷成功。舊版前端沒帶參數 → 照舊回傳完整資料。
+    if (body.lite || body.light) {
+      return jsonResponse_({ ok: true, saved: true });
     }
     return jsonResponse_({
       ok: true,

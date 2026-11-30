@@ -12,7 +12,8 @@
   <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
   <title>上班備課</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
   <style>
     :root {
       --bg: #F2F2F7;
@@ -2155,6 +2156,243 @@
     .result-reason:empty {
       display: none;
     }
+
+    /* 新版提示卡片 */
+    .update-card {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
+      z-index: 90;
+      width: min(374px, calc(100vw - 24px));
+      padding: 16px 16px 14px;
+      border-radius: 22px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+      transform: translate3d(-50%, 24px, 0);
+      opacity: 0;
+      visibility: hidden;
+      transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s ease, visibility 0.28s;
+    }
+
+    .update-card.show {
+      transform: translate3d(-50%, 0, 0);
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .update-card-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .update-card-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .update-card-current {
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .update-card-sub {
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .update-notes {
+      max-height: 132px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 4px 0 12px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .update-notes-ver {
+      margin-top: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .update-notes ul {
+      margin: 2px 0 4px;
+      padding-left: 18px;
+    }
+
+    .update-card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 10px;
+    }
+
+    .update-card-actions .btn {
+      min-height: 44px;
+    }
+
+    /* 進行中表單膠囊（導覽列上方） */
+    .draft-pill {
+      position: fixed;
+      left: 50%;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 92px);
+      transform: translate3d(-50%, 0, 0);
+      z-index: 61;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+      max-width: calc(100vw - 32px);
+      white-space: nowrap;
+    }
+
+    .draft-pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3);
+      animation: draftPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes draftPulse {
+      50% { opacity: 0.35; }
+    }
+
+    body.has-draft-pill .update-card {
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 146px);
+    }
+
+    /* 全螢幕獨立頁（主要任務：逐一登記本週進度） */
+    html.fs-open,
+    html.fs-open body {
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .fs-page {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      transform: translate3d(100%, 0, 0);
+      visibility: hidden;
+      transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), visibility 0.3s;
+    }
+
+    .fs-page.open {
+      transform: translate3d(0, 0, 0);
+      visibility: visible;
+    }
+
+    .fs-header {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 84px 1fr 84px;
+      align-items: center;
+      gap: 6px;
+      padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 8px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .fs-collapse-btn {
+      justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 6px 0 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .fs-title-wrap {
+      min-width: 0;
+      text-align: center;
+    }
+
+    .fs-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .fs-status {
+      margin-top: 1px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fs-progress {
+      justify-self: end;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .fs-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      padding: 16px 16px 28px;
+    }
+
+    .fs-footer {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: 1fr 1.5fr;
+      gap: 10px;
+      padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 12px);
+      background: var(--card);
+      border-top: 1px solid var(--border);
+    }
+
+    .fs-footer .btn {
+      min-height: 50px;
+    }
+
+    .fs-discard-btn {
+      display: block;
+      margin: 20px auto 0;
+      min-height: 44px;
+      padding: 0 16px;
+      background: transparent;
+      color: var(--danger);
+      font-size: 14px;
+      font-weight: 600;
+    }
   </style>
 </head>
 <body>
@@ -2270,6 +2508,11 @@
         </button>
       </div>
 
+      <button type="button" class="export-attendance-btn" id="startLogSessionBtn" style="margin:0 0 10px;">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span>逐一登記本週進度</span>
+      </button>
+
       <div id="missingLogBar" class="missing-log-bar" style="display:none;"></div>
 
       <div id="progressStudentList"></div>
@@ -2350,7 +2593,7 @@
         </div>
         <div class="btn-row">
           <button class="btn btn-secondary" id="exportJsonBtn">匯出 JSON 備份</button>
-          <button class="btn btn-primary" id="checkUpdateBtn">強制更新至最新版</button>
+          <button class="btn btn-primary" id="checkUpdateBtn">檢查並更新至最新版</button>
         </div>
       </div>
     </section>
@@ -2359,6 +2602,26 @@
   </main>
 
   <!-- 底部懸浮 Liquid Glass 膠囊導覽列 -->
+  <!-- 新版提示卡片（導覽列上方滑出） -->
+  <div class="update-card" id="updateCard" role="dialog" aria-labelledby="updateCardTitle">
+    <div class="update-card-head">
+      <div class="update-card-title" id="updateCardTitle">有新版本</div>
+      <span class="update-card-current" id="updateCardCurrent"></span>
+    </div>
+    <div class="update-card-sub">這次新增</div>
+    <div class="update-notes" id="updateCardNotes"></div>
+    <div class="update-card-actions">
+      <button type="button" class="btn btn-secondary" id="updateLaterBtn">稍後</button>
+      <button type="button" class="btn btn-primary" id="updateNowBtn">更新到新版</button>
+    </div>
+  </div>
+
+  <!-- 進行中表單（導覽列上方） -->
+  <button type="button" class="draft-pill" id="draftPill" style="display:none;" aria-label="回到進行中的表單">
+    <span class="draft-pill-dot"></span>
+    <span id="draftPillText">進行中 00:00</span>
+  </button>
+
   <nav class="bottom-nav-wrap" aria-label="主導覽列">
     <div class="liquid-nav">
       <button class="nav-item active" data-tab="prep" aria-label="課前備課">
@@ -2386,19 +2649,19 @@
   </nav>
 
   <!-- Modal 0：快速登記（進度 / 備課 / 請假） -->
-  <div class="modal-backdrop" id="quickLogModal" aria-hidden="true">
-    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="quickLogTitle">
-      <div class="modal-handle"></div>
-      <div class="modal-header">
-        <div>
-          <h3 class="modal-title" id="quickLogTitle">快速登記</h3>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">登記學生進度、備課重點或請假調課</div>
-        </div>
-        <button class="small-icon-btn" data-close-modal="quickLogModal" aria-label="關閉">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
+  <div class="fs-page" id="quickLogModal" role="dialog" aria-modal="true" aria-labelledby="quickLogTitle" aria-hidden="true">
+    <header class="fs-header">
+      <button type="button" class="fs-collapse-btn" data-close-modal="quickLogModal" aria-label="收起，稍後可從導覽列上方繼續">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span>收起</span>
+      </button>
+      <div class="fs-title-wrap">
+        <div class="fs-title" id="quickLogTitle">逐一登記本週進度</div>
+        <div class="fs-status" id="qlStatus"></div>
       </div>
-      <form id="quickLogForm">
+      <div class="fs-progress" id="qlProgressCount" aria-label="本週已登記人數">0/0</div>
+    </header>
+    <form id="quickLogForm" class="fs-body" autocomplete="off">
         <div class="quick-select-grid">
           <div>
             <label class="form-label" for="qlClass">時段</label>
@@ -2437,12 +2700,12 @@
           <span style="font-weight:600;font-size:15px;">標記已備課完成</span>
           <button type="button" class="switch-btn" id="qlPreppedSwitch" role="switch" aria-checked="false"></button>
         </div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary" id="qlSaveNextBtn">儲存並下一位</button>
-          <button type="submit" class="btn btn-primary" id="qlSaveCloseBtn">儲存</button>
-        </div>
-      </form>
-    </div>
+        <button type="button" class="fs-discard-btn" id="qlDiscardBtn">放棄這次紀錄</button>
+    </form>
+    <footer class="fs-footer">
+      <button type="button" class="btn btn-secondary" id="qlSaveCloseBtn">儲存並收起</button>
+      <button type="button" class="btn btn-primary" id="qlSaveNextBtn">儲存並下一位</button>
+    </footer>
   </div>
 
   <!-- Modal 1：新增／編輯學生 -->
@@ -2772,9 +3035,13 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.11.0';
-    const APP_UPDATED = '2026-11-30';
+    // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
+    const APP_VERSION = 'v1.12.0';
+    const APP_UPDATED = '2026-12-01';
     const CACHE_KEY = 'class_prep_cache_v3';
+    // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
+    const SHELL_CACHE = 'class-prep-shell-v2';
+    const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
 
     const ACCOUNT_FIELD_DEFS = [
@@ -2811,39 +3078,179 @@
       return '';
     }
 
-    /* ==================== 無感自動清快取更新 & 手動強制更新 ==================== */
-    function forceHardReload(tag = '') {
-      const url = new URL(window.location.href);
-      if (tag) url.searchParams.set('_v', tag);
-      url.searchParams.set('_t', String(Date.now()));
-      window.location.replace(url.toString());
+    /* ==================== 新版檢查與更新（不自動重新整理） ==================== */
+    const VERSION_CHECK_DELAY_MS = 1500;
+    const VERSION_CHECK_INTERVAL_MS = 10 * 60 * 1000;
+    let lastVersionCheckAt = 0;
+    let pendingUpdate = null; // { v, log }
+
+    /** 比較 v1.10.0 這類版本號：a > b 回傳正數 */
+    function compareVersions(a, b) {
+      const pa = String(a || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const d = (pa[i] || 0) - (pb[i] || 0);
+        if (d !== 0) return d;
+      }
+      return 0;
     }
 
-    async function checkAppVersion(manual = false) {
+    async function fetchVersionInfo() {
+      const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const json = await res.json();
+      return {
+        v: String(json.v || '').trim(),
+        log: Array.isArray(json.log) ? json.log : []
+      };
+    }
+
+    /**
+     * 檢查新版：畫面畫完約 1.5 秒後、回到前景時（最多每 10 分鐘一次）。
+     * 有新版只滑出提示卡片，由使用者決定要不要更新。
+     */
+    async function checkForUpdate(opts = {}) {
+      const now = Date.now();
+      if (!opts.bypassThrottle && lastVersionCheckAt && now - lastVersionCheckAt < VERSION_CHECK_INTERVAL_MS) return;
+      lastVersionCheckAt = now;
       try {
-        const res = await fetch('version.json?_t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) {
-          if (manual) forceHardReload('force');
+        const info = await fetchVersionInfo();
+        if (!info.v || compareVersions(info.v, APP_VERSION) <= 0) return;
+        if (sessionStorage.getItem('update_later_' + info.v)) return;
+        showUpdateCard(info);
+      } catch (_) {}
+    }
+
+    function showUpdateCard(info) {
+      pendingUpdate = info;
+      document.getElementById('updateCardTitle').textContent = `有新版本 ${info.v}`;
+      document.getElementById('updateCardCurrent').textContent = `目前 ${APP_VERSION}`;
+      const newer = info.log
+        .filter(entry => entry && compareVersions(entry.v, APP_VERSION) > 0)
+        .slice(0, 3);
+      const listEl = document.getElementById('updateCardNotes');
+      if (newer.length === 0) {
+        listEl.innerHTML = '<div class="update-notes-ver">一般修正與效能改善</div>';
+      } else {
+        listEl.innerHTML = newer.map(entry => `
+          <div class="update-notes-ver">${escapeHtml(entry.v)}${entry.d ? ` · ${escapeHtml(entry.d)}` : ''}</div>
+          <ul>${(Array.isArray(entry.notes) ? entry.notes : []).map(n => `<li>${escapeHtml(n)}</li>`).join('')}</ul>
+        `).join('');
+      }
+      const btn = document.getElementById('updateNowBtn');
+      btn.disabled = false;
+      btn.textContent = '更新到新版';
+      document.getElementById('updateCard').classList.add('show');
+    }
+
+    function hideUpdateCard() {
+      document.getElementById('updateCard').classList.remove('show');
+    }
+
+    async function clearShellCaches() {
+      if (!('caches' in window)) return;
+      try {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      } catch (_) {}
+    }
+
+    function reloadToVersion(v, extra = '') {
+      location.replace(location.pathname + '?_v=' + encodeURIComponent(v) + extra);
+    }
+
+    /**
+     * 更新到新版：
+     * 1. 先存表單草稿 2. registration.update() 3. 逐一下載新檔（no-store，SW 會放行）
+     * 4. 確認 index.html 的 APP_VERSION 真的是新版才 cache.put；否則清空快取
+     * 5. 記下「剛更新到 vX」並帶 ?_v= 重新整理
+     */
+    async function performAppUpdate(targetVersion) {
+      saveActiveDraft();
+      const btn = document.getElementById('updateNowBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '下載中...';
+      }
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update().catch(() => {});
+        }
+      } catch (_) {}
+
+      if ('caches' in window) {
+        let downloaded;
+        try {
+          downloaded = [];
+          for (const file of SHELL_FILES) {
+            const res = await fetch(file + '?_v=' + encodeURIComponent(targetVersion), { cache: 'no-store' });
+            if (!res.ok) throw new Error(`${file} 下載失敗（HTTP ${res.status}）`);
+            downloaded.push([file, res]);
+          }
+        } catch (err) {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = '更新到新版';
+          }
+          showResultCard(false, '更新失敗', (err && err.message) || '請確認網路後再試一次');
           return;
         }
-        const json = await res.json();
-        const latest = String(json.v || '').trim();
-        if (latest && latest !== APP_VERSION) {
-          const reloadKey = 'reloaded_ver_' + latest;
-          if (manual || !sessionStorage.getItem(reloadKey)) {
-            sessionStorage.setItem(reloadKey, '1');
-            showToast(`偵測到新版 ${latest}，正在自動更新...`);
-            setTimeout(() => forceHardReload(latest), 350);
-            return;
+        const htmlEntry = downloaded.find(([f]) => f === 'index.html');
+        const html = htmlEntry ? await htmlEntry[1].clone().text() : '';
+        const m = html.match(/const APP_VERSION = '(v[\d.]+)';/);
+        if (m && m[1] === targetVersion) {
+          try {
+            const cache = await caches.open(SHELL_CACHE);
+            for (const [file, res] of downloaded) {
+              await cache.put(new URL(file, location.href).href, res);
+            }
+          } catch (_) {
+            await clearShellCaches();
           }
+        } else {
+          // 下載到的不是新版（CDN 還沒更新等），清掉快取讓重新整理時直接走網路
+          await clearShellCaches();
         }
-        if (manual) {
-          showToast('正在強制重新載入最新網頁...');
-          setTimeout(() => forceHardReload(latest || APP_VERSION), 300);
-        }
-      } catch (_) {
-        if (manual) forceHardReload('force');
       }
+
+      sessionStorage.setItem('just_updated_to', targetVersion);
+      sessionStorage.removeItem('update_retry');
+      reloadToVersion(targetVersion);
+    }
+
+    /** 重新整理後確認是否真的更新成功；失敗自動清快取重試一次，仍失敗就這次不再問 */
+    function verifyJustUpdated() {
+      const target = sessionStorage.getItem('just_updated_to');
+      if (!target) return false;
+      if (compareVersions(APP_VERSION, target) >= 0) {
+        sessionStorage.removeItem('just_updated_to');
+        sessionStorage.removeItem('update_retry');
+        if (history.replaceState) history.replaceState(null, '', location.pathname);
+        setTimeout(() => showResultCard(true, `已更新到 ${APP_VERSION}`), 300);
+        return false;
+      }
+      if (!sessionStorage.getItem('update_retry')) {
+        sessionStorage.setItem('update_retry', '1');
+        clearShellCaches().then(() => reloadToVersion(target, '&_r=' + Date.now()));
+        return true;
+      }
+      sessionStorage.removeItem('just_updated_to');
+      sessionStorage.removeItem('update_retry');
+      sessionStorage.setItem('update_later_' + target, '1');
+      setTimeout(() => showToast(`暫時無法更新到 ${target}，稍後再試`), 300);
+      return false;
+    }
+
+    /** 設定頁「檢查並更新至最新版」：一律重新下載（即使版本相同） */
+    async function manualForceUpdate() {
+      showToast('正在檢查最新版...');
+      let target = APP_VERSION;
+      try {
+        const info = await fetchVersionInfo();
+        if (info.v && compareVersions(info.v, APP_VERSION) > 0) target = info.v;
+      } catch (_) {}
+      performAppUpdate(target);
     }
 
     /* ==================== 預設本機試用資料（無任何真實個資） ==================== */
@@ -3048,6 +3455,7 @@
       syncing: false,
       studentFormIsNew: false,
       draftStartedAt: null,
+      qlSessionStartedAt: null,
       data: null
     };
 
@@ -3539,7 +3947,7 @@
             action: op.action,
             token: state.apiToken,
             payload: op.payload,
-            light: true
+            lite: true
           }),
           signal: ctrl ? ctrl.signal : undefined
         });
@@ -3553,7 +3961,8 @@
         // 非 JSON（例如 Google 暫時錯誤頁）視為暫時性網路問題，留在佇列重試
         throw new Error(`伺服器暫時無回應（HTTP ${res.status}）`);
       }
-      if (!json || !json.ok) {
+      // 新後端回 {saved:true}（或 {ok:true,saved:true}）；舊後端回 {ok:true,data:{...}}；明確拒絕為 ok:false
+      if (!json || json.ok === false || !(json.saved || json.ok)) {
         const err = new Error((json && json.error) || '後端拒絕寫入');
         err.server = true;
         throw err;
@@ -3575,8 +3984,9 @@
         while ((list = loadOutbox()).length > 0) {
           const op = list[0];
           setSyncStatus('syncing', `上傳中（剩 ${list.length} 筆）...`);
+          let reply = null;
           try {
-            await sendOpToServer(op);
+            reply = await sendOpToServer(op);
           } catch (err) {
             if (!err.server) {
               outboxNetworkError = true;
@@ -3590,6 +4000,12 @@
           syncEpoch++;
           processed++;
           outboxNetworkError = false;
+          if (reply && reply.data && Array.isArray(reply.data.students)) {
+            // 舊版後端回傳完整資料 → 直接用它（再套用尚未送出的變更）
+            state.data = reapplyOutbox(normalizeData(reply.data));
+            renderAll();
+          }
+          saveCache();
           renderOutboxBar();
         }
       } finally {
@@ -4195,12 +4611,41 @@
     }
 
     /* ==================== 快速登記 Modal（進度 / 備課 / 請假） ==================== */
+    /** 本次逐一登記的學生清單：依時段順序，排除請假與停課 */
+    function getLogSessionList(classGroup) {
+      const known = state.data.classes.map(c => c.name);
+      const groups = known.slice();
+      state.data.students.forEach(st => {
+        if (st.classGroup && !groups.includes(st.classGroup)) groups.push(st.classGroup);
+      });
+      const targets = classGroup === 'ALL' ? groups : [classGroup];
+      const out = [];
+      targets.forEach(g => {
+        state.data.students.forEach(st => {
+          if (st.classGroup === g && st.attendance !== 'leave' && st.attendance !== 'pause') out.push(st);
+        });
+      });
+      return out;
+    }
+
+    function renderQuickLogHeader() {
+      const clsGroup = document.getElementById('qlClass').value || 'ALL';
+      const list = getLogSessionList(clsGroup);
+      const done = list.filter(isProgressLoggedThisWeek).length;
+      document.getElementById('qlProgressCount').textContent = `${done}/${list.length}`;
+      const stu = state.data.students.find(x => x.id === document.getElementById('qlStudent').value);
+      const pos = stu ? list.findIndex(x => x.id === stu.id) : -1;
+      document.getElementById('qlStatus').textContent = stu
+        ? `${stu.name || '未命名'}${pos !== -1 ? `（第 ${pos + 1} 位）` : ''}${isProgressLoggedThisWeek(stu) ? ' · 本週已登' : ' · 未登'}`
+        : '此時段沒有需要登記的學生';
+    }
+
     function populateQuickLogStudents(classGroup, preferredStuId = null) {
       const stuSel = document.getElementById('qlStudent');
-      const list = state.data.students.filter(s => classGroup === 'ALL' || s.classGroup === classGroup);
+      const list = getLogSessionList(classGroup);
 
       if (list.length === 0) {
-        stuSel.innerHTML = `<option value="">此時段尚無學生</option>`;
+        stuSel.innerHTML = `<option value="">此時段沒有需要登記的學生</option>`;
         stuSel.disabled = true;
         document.getElementById('qlProgress').value = '';
         document.getElementById('qlPrepProgress').value = '';
@@ -4208,15 +4653,16 @@
         const sw = document.getElementById('qlPreppedSwitch');
         sw.classList.remove('on');
         sw.setAttribute('aria-checked', 'false');
+        renderQuickLogHeader();
         return;
       }
 
       stuSel.disabled = false;
-      stuSel.innerHTML = list.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name || '未命名')}${s.isPrepped ? ' ✓' : ''}</option>`).join('');
+      stuSel.innerHTML = list.map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name || '未命名')}${isProgressLoggedThisWeek(x) ? ' ✓' : ''}</option>`).join('');
 
       let targetId = preferredStuId;
-      if (!targetId || !list.some(s => s.id === targetId)) {
-        const firstTodo = list.find(s => !s.isPrepped);
+      if (!targetId || !list.some(x => x.id === targetId)) {
+        const firstTodo = list.find(x => !isProgressLoggedThisWeek(x));
         targetId = firstTodo ? firstTodo.id : list[0].id;
       }
       stuSel.value = targetId;
@@ -4231,42 +4677,43 @@
     }
 
     function loadQuickLogStudentFields(stuId) {
-      const stu = state.data.students.find(s => s.id === stuId);
+      const stu = state.data.students.find(x => x.id === stuId);
       const sw = document.getElementById('qlPreppedSwitch');
-      if (!stu) return;
-      document.getElementById('qlProgress').value = stu.progress || '';
-      document.getElementById('qlPrepProgress').value = stu.prepProgress || '';
-      document.getElementById('qlNote').value = stu.note || '';
-      setQlAttendance(stu.attendance || 'normal');
-      sw.classList.toggle('on', Boolean(stu.isPrepped));
-      sw.setAttribute('aria-checked', String(Boolean(stu.isPrepped)));
+      if (stu) {
+        document.getElementById('qlProgress').value = stu.progress || '';
+        document.getElementById('qlPrepProgress').value = stu.prepProgress || '';
+        document.getElementById('qlNote').value = stu.note || '';
+        setQlAttendance(stu.attendance || 'normal');
+        sw.classList.toggle('on', Boolean(stu.isPrepped));
+        sw.setAttribute('aria-checked', String(Boolean(stu.isPrepped)));
+      }
+      renderQuickLogHeader();
+      document.getElementById('quickLogForm').scrollTop = 0;
     }
 
-    function openQuickLogModal() {
+    /** 開啟全螢幕「逐一登記本週進度」 */
+    function openQuickLogModal(opts = {}) {
       if (state.data.students.length === 0) {
         showToast('目前尚無學生，請先新增學生');
-        openStudentModal(null);
         return;
       }
+      if (!opts.fromDraft && !confirmReplaceDraft()) return;
+
       const clsSel = document.getElementById('qlClass');
       clsSel.innerHTML = `<option value="ALL">全部時段</option>` + state.data.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
 
-      const isProgressTab = state.activeTab === 'progress';
-      document.getElementById('quickLogTitle').textContent = isProgressTab ? '課後快速登記進度' : '課前快速登記';
-
-      // 預設帶入目前瀏覽的時段；若該時段沒學生則切回全部
-      let initClass = state.selectedClass;
-      if (initClass !== 'ALL' && !state.data.students.some(s => s.classGroup === initClass)) {
-        initClass = 'ALL';
-      }
+      let initClass = opts.classGroup || state.selectedClass;
+      if (initClass !== 'ALL' && !state.data.students.some(x => x.classGroup === initClass)) initClass = 'ALL';
       clsSel.value = initClass;
-      populateQuickLogStudents(initClass);
+      if (!opts.fromDraft) state.qlSessionStartedAt = Date.now();
+      resetDiscardButton('qlDiscardBtn');
+      populateQuickLogStudents(initClass, opts.studentId || null);
       openModal('quickLogModal');
     }
 
-    async function saveQuickLog(moveNext = false) {
+    function saveQuickLog(moveNext = false) {
       const stuId = document.getElementById('qlStudent').value;
-      const stu = state.data.students.find(s => s.id === stuId);
+      const stu = state.data.students.find(x => x.id === stuId);
       if (!stu) return showToast('請先選擇一位學生');
 
       const autoPrepped = state.qlAttendance === 'leave' || state.qlAttendance === 'pause';
@@ -4279,31 +4726,36 @@
         isPrepped: autoPrepped ? true : document.getElementById('qlPreppedSwitch').classList.contains('on'),
         updatedLabel: formatMMDD(new Date())
       };
-      Object.assign(updated, stampStudentDates(stu, updated, state.activeTab === 'progress'));
+      Object.assign(updated, stampStudentDates(stu, updated, true));
 
-      const idx = state.data.students.findIndex(s => s.id === stuId);
+      const idx = state.data.students.findIndex(x => x.id === stuId);
       if (idx !== -1) state.data.students[idx] = updated;
 
+      clearDraft('quickLog');
       renderAll();
       postRemoteAction('upsertStudent', {
         ...updated,
         progress: protectSheetText(updated.progress),
         prepProgress: protectSheetText(updated.prepProgress)
       });
-      if (moveNext) showToast(`已更新「${updated.name}」的紀錄`);
-      else showResultCard(true, `已更新「${updated.name}」`);
 
       if (moveNext) {
         const clsGroup = document.getElementById('qlClass').value;
-        const list = state.data.students.filter(s => clsGroup === 'ALL' || s.classGroup === clsGroup);
-        const curPos = list.findIndex(s => s.id === stuId);
+        const list = getLogSessionList(clsGroup);
+        const curPos = list.findIndex(x => x.id === stuId);
         if (curPos !== -1 && curPos < list.length - 1) {
+          showToast(`已儲存「${updated.name}」`);
           populateQuickLogStudents(clsGroup, list[curPos + 1].id);
           return;
         }
-        showToast('已完成本時段最後一位學生');
+        state.qlSessionStartedAt = null;
+        closeModal('quickLogModal');
+        showResultCard(true, '已登記到最後一位');
+        return;
       }
+      state.qlSessionStartedAt = null;
       closeModal('quickLogModal');
+      showResultCard(true, `已更新「${updated.name}」`);
     }
 
     /* ==================== 學生專屬三合一快捷抽屜 ==================== */
@@ -4462,26 +4914,87 @@
       hint.textContent = locked ? '目前為唯讀保護，避免誤改帳密' : '已解鎖，可修改編號與各平台帳號';
     }
 
-    /* ==================== 新增學生草稿（防止網頁被手機重開而遺失） ==================== */
+    /* ==================== 表單草稿（防止網頁被手機重開而遺失） ==================== */
+    /*
+     * 同一時間只保留一份草稿：{ type: 'newStudent' | 'quickLog', startedAt, savedAt, fields }
+     * - 每改一格就存；pagehide / 切到背景也存
+     * - 關掉表單不刪；只有成功儲存或按兩次「放棄這次紀錄」才清掉
+     * - 首頁卡片與導覽列上方膠囊顯示「進行中」與經過時間（每秒更新），點一下回到表單
+     */
     const DRAFT_KEY = 'class_prep_draft';
     const DRAFT_TEXT_KEYS = ['name', 'progress', 'prepProgress', 'note'];
+    const DRAFT_LABELS = { newStudent: '新增學生', quickLog: '逐一登記進度' };
 
-    function loadStudentDraft() {
+    function loadDraft(type = null) {
       try {
         const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
-        return d && d.fields ? d : null;
+        if (!d || !d.fields) return null;
+        const t = d.type || 'newStudent';
+        if (type && t !== type) return null;
+        return { ...d, type: t };
       } catch (_) {
         return null;
       }
     }
 
-    function clearStudentDraft() {
+    function writeDraft(type, startedAt, fields) {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ type, startedAt, savedAt: Date.now(), fields }));
+      } catch (_) {}
+      renderDraftIndicators();
+    }
+
+    function clearDraft(type = null) {
+      if (type && !loadDraft(type)) return;
       try {
         localStorage.removeItem(DRAFT_KEY);
       } catch (_) {}
-      renderDraftCard();
+      renderDraftIndicators();
     }
 
+    function describeDraft(d) {
+      const f = d.fields || {};
+      if (d.type === 'quickLog') {
+        const stu = state.data && state.data.students.find(x => x.id === f.studentId);
+        return `${DRAFT_LABELS.quickLog}${stu ? `「${stu.name}」` : ''}`;
+      }
+      const name = String(f.name || '').trim();
+      return `${DRAFT_LABELS.newStudent}${name ? `「${name}」` : ''}${f.classGroup ? ` · ${f.classGroup}` : ''}`;
+    }
+
+    function formatElapsed(ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const sec = total % 60;
+      const mmss = `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+      return h > 0 ? `${h}:${mmss}` : mmss;
+    }
+
+    /** 首頁卡片＋導覽列膠囊（每秒更新） */
+    function renderDraftIndicators() {
+      const card = document.getElementById('draftCard');
+      const pill = document.getElementById('draftPill');
+      if (!card || !pill) return;
+      const d = loadDraft();
+      if (!d) {
+        card.style.display = 'none';
+        pill.style.display = 'none';
+        document.body.classList.remove('has-draft-pill');
+        return;
+      }
+      const elapsed = formatElapsed(Date.now() - Number(d.startedAt || Date.now()));
+      document.getElementById('draftCardTitle').textContent = `進行中 · 已經過 ${elapsed}`;
+      document.getElementById('draftCardSub').textContent = describeDraft(d);
+      card.style.display = 'flex';
+      document.getElementById('draftPillText').textContent = `進行中 ${elapsed} · ${DRAFT_LABELS[d.type] || '表單'}`;
+      pill.style.display = 'inline-flex';
+      document.body.classList.add('has-draft-pill');
+    }
+    // 舊名稱相容
+    const renderDraftCard = renderDraftIndicators;
+
+    /* ----- 新增學生表單 ----- */
     function collectStudentFormState() {
       const f = {
         classGroup: document.getElementById('stuClass').value,
@@ -4508,38 +5021,13 @@
       if (!state.studentFormIsNew) return;
       if (!document.getElementById('studentModal').classList.contains('open')) return;
       const fields = collectStudentFormState();
-      const existing = loadStudentDraft();
+      const existing = loadDraft('newStudent');
       if (!existing && !studentFormHasContent(fields)) return;
-      const draft = {
-        type: 'newStudent',
-        startedAt: state.draftStartedAt || (existing && existing.startedAt) || Date.now(),
-        savedAt: Date.now(),
-        fields: fields
-      };
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
-      } catch (_) {}
-      renderDraftCard();
-    }
-
-    function renderDraftCard() {
-      const card = document.getElementById('draftCard');
-      if (!card) return;
-      const d = loadStudentDraft();
-      if (!d) {
-        card.style.display = 'none';
-        return;
-      }
-      const mins = Math.max(0, Math.floor((Date.now() - Number(d.startedAt || Date.now())) / 60000));
-      document.getElementById('draftCardTitle').textContent = `進行中 · 已經過 ${mins} 分鐘`;
-      const name = String(d.fields.name || '').trim();
-      const cls = String(d.fields.classGroup || '').trim();
-      document.getElementById('draftCardSub').textContent = `新增學生${name ? `「${name}」` : '（尚未填姓名）'}${cls ? ` · ${cls}` : ''}`;
-      card.style.display = 'flex';
+      writeDraft('newStudent', state.draftStartedAt || (existing && existing.startedAt) || Date.now(), fields);
     }
 
     function resumeStudentDraft() {
-      const d = loadStudentDraft();
+      const d = loadDraft('newStudent');
       if (!d) return;
       openStudentModal(null, d.fields.classGroup || null, { fromDraft: true });
       const f = d.fields;
@@ -4562,44 +5050,117 @@
       state.draftStartedAt = Number(d.startedAt) || Date.now();
     }
 
-    let discardArmTimer = null;
-    function resetDiscardButton() {
-      clearTimeout(discardArmTimer);
-      const btn = document.getElementById('discardDraftBtn');
+    /* ----- 逐一登記進度（全螢幕） ----- */
+    function collectQuickLogState() {
+      return {
+        classGroup: document.getElementById('qlClass').value,
+        studentId: document.getElementById('qlStudent').value,
+        progress: document.getElementById('qlProgress').value,
+        prepProgress: document.getElementById('qlPrepProgress').value,
+        note: document.getElementById('qlNote').value,
+        attendance: state.qlAttendance,
+        isPrepped: document.getElementById('qlPreppedSwitch').classList.contains('on')
+      };
+    }
+
+    function saveQuickLogDraft() {
+      if (!document.getElementById('quickLogModal').classList.contains('open')) return;
+      const f = collectQuickLogState();
+      const stu = state.data.students.find(x => x.id === f.studentId);
+      if (!stu) return;
+      const existing = loadDraft('quickLog');
+      const dirty = String(stu.progress || '') !== f.progress
+        || String(stu.prepProgress || '') !== f.prepProgress
+        || String(stu.note || '') !== f.note
+        || (stu.attendance || 'normal') !== f.attendance
+        || Boolean(stu.isPrepped) !== f.isPrepped;
+      if (!existing && !dirty) return;
+      writeDraft('quickLog', state.qlSessionStartedAt || (existing && existing.startedAt) || Date.now(), f);
+    }
+
+    function resumeQuickLogDraft() {
+      const d = loadDraft('quickLog');
+      if (!d) return;
+      const f = d.fields;
+      state.qlSessionStartedAt = Number(d.startedAt) || Date.now();
+      openQuickLogModal({ fromDraft: true, classGroup: f.classGroup || 'ALL', studentId: f.studentId });
+      document.getElementById('qlProgress').value = f.progress || '';
+      document.getElementById('qlPrepProgress').value = f.prepProgress || '';
+      document.getElementById('qlNote').value = f.note || '';
+      setQlAttendance(f.attendance || 'normal');
+      const sw = document.getElementById('qlPreppedSwitch');
+      sw.classList.toggle('on', Boolean(f.isPrepped));
+      sw.setAttribute('aria-checked', String(Boolean(f.isPrepped)));
+    }
+
+    /* ----- 共用 ----- */
+    function saveActiveDraft() {
+      saveStudentDraft();
+      saveQuickLogDraft();
+    }
+
+    function resumeDraft() {
+      const d = loadDraft();
+      if (!d) return;
+      if (d.type === 'quickLog') resumeQuickLogDraft();
+      else resumeStudentDraft();
+    }
+
+    /** 要開新表單但還有別的草稿 → confirm；取消則回到舊草稿。回傳 true 表示可以開新表單 */
+    function confirmReplaceDraft() {
+      const d = loadDraft();
+      if (!d) return true;
+      const ok = confirm(`還有一份尚未完成的「${describeDraft(d)}」。\n\n按「確定」放棄舊草稿並開新表單；按「取消」繼續編輯舊草稿。`);
+      if (!ok) {
+        resumeDraft();
+        return false;
+      }
+      clearDraft();
+      return true;
+    }
+
+    const discardArmTimers = {};
+    function resetDiscardButton(btnId = 'discardDraftBtn') {
+      clearTimeout(discardArmTimers[btnId]);
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
       delete btn.dataset.armed;
       btn.textContent = '放棄這次紀錄';
     }
 
-    function handleDiscardDraft() {
-      const btn = document.getElementById('discardDraftBtn');
+    /** 「放棄這次紀錄」要按兩次才生效 */
+    function armOrConfirmDiscard(btnId) {
+      const btn = document.getElementById(btnId);
       if (!btn.dataset.armed) {
         btn.dataset.armed = '1';
         btn.textContent = '再按一次確認放棄';
-        clearTimeout(discardArmTimer);
-        discardArmTimer = setTimeout(resetDiscardButton, 3000);
-        return;
+        clearTimeout(discardArmTimers[btnId]);
+        discardArmTimers[btnId] = setTimeout(() => resetDiscardButton(btnId), 3000);
+        return false;
       }
-      resetDiscardButton();
+      resetDiscardButton(btnId);
+      return true;
+    }
+
+    function handleDiscardDraft() {
+      if (!armOrConfirmDiscard('discardDraftBtn')) return;
       state.studentFormIsNew = false;
-      clearStudentDraft();
+      clearDraft();
       closeModal('studentModal');
+      showToast('已放棄這次紀錄');
+    }
+
+    function handleDiscardQuickLog() {
+      if (!armOrConfirmDiscard('qlDiscardBtn')) return;
+      state.qlSessionStartedAt = null;
+      clearDraft('quickLog');
+      closeModal('quickLogModal');
       showToast('已放棄這次紀錄');
     }
 
     function openStudentModal(editId = null, presetClass = null, opts = {}) {
       // 要開新的「新增學生」表單，但還有別的草稿 → 先問要不要放棄舊的
-      if (!editId && !opts.fromDraft) {
-        const draft = loadStudentDraft();
-        if (draft) {
-          const nm = String(draft.fields.name || '').trim();
-          const ok = confirm(`還有一份尚未完成的新增學生草稿${nm ? `「${nm}」` : ''}。\n\n按「確定」放棄舊草稿並開新表單；按「取消」繼續編輯舊草稿。`);
-          if (!ok) {
-            resumeStudentDraft();
-            return;
-          }
-          clearStudentDraft();
-        }
-      }
+      if (!editId && !opts.fromDraft && !confirmReplaceDraft()) return;
       state.studentFormIsNew = !editId;
       state.draftStartedAt = editId ? null : Date.now();
       resetDiscardButton();
@@ -4691,7 +5252,7 @@
 
       if (isNew) {
         state.data.students.push(normalizeStudent({ attendance: inferAttendance('', payload.note), ...payload }));
-        clearStudentDraft();
+        clearDraft('newStudent');
       } else {
         const idx = state.data.students.findIndex(s => s.id === id);
         if (idx !== -1) state.data.students[idx] = { ...state.data.students[idx], ...payload };
@@ -4921,12 +5482,14 @@
       const el = document.getElementById(id);
       el.classList.add('open');
       el.setAttribute('aria-hidden', 'false');
+      if (el.classList.contains('fs-page')) document.documentElement.classList.add('fs-open');
     }
 
     function closeModal(id) {
       const el = document.getElementById(id);
       el.classList.remove('open');
       el.setAttribute('aria-hidden', 'true');
+      if (!document.querySelector('.fs-page.open')) document.documentElement.classList.remove('fs-open');
     }
 
     /* ==================== Pull-to-Refresh 下拉重整 ==================== */
@@ -4937,7 +5500,7 @@
       const ptrText = document.getElementById('ptrText');
 
       window.addEventListener('touchstart', (e) => {
-        if (window.scrollY <= 0 && !document.querySelector('.modal-backdrop.open')) {
+        if (window.scrollY <= 0 && !document.querySelector('.modal-backdrop.open, .fs-page.open')) {
           startY = e.touches[0].clientY;
           pulling = true;
         }
@@ -4962,7 +5525,8 @@
           indicator.classList.add('loading');
           indicator.style.transform = 'translate(-50%, 16px)';
           ptrText.textContent = '正在同步...';
-          checkAppVersion(false);
+          checkForUpdate({ bypassThrottle: true });
+          flushOutbox();
           await fetchRemoteData(false);
         }
         indicator.classList.remove('visible', 'loading');
@@ -4989,10 +5553,13 @@
       });
 
       // 快速登記表單事件
+      // 切換時段／學生 = 換一位學生：舊的未儲存修改放棄，草稿清掉重新計算
       document.getElementById('qlClass').addEventListener('change', (e) => {
+        clearDraft('quickLog');
         populateQuickLogStudents(e.target.value);
       });
       document.getElementById('qlStudent').addEventListener('change', (e) => {
+        clearDraft('quickLog');
         loadQuickLogStudentFields(e.target.value);
       });
       const qlSwitch = document.getElementById('qlPreppedSwitch');
@@ -5000,10 +5567,19 @@
         const next = !qlSwitch.classList.contains('on');
         qlSwitch.classList.toggle('on', next);
         qlSwitch.setAttribute('aria-checked', String(next));
+        saveQuickLogDraft();
       });
       document.querySelectorAll('#qlAttGrid [data-att]').forEach(btn => {
-        btn.addEventListener('click', () => setQlAttendance(btn.dataset.att));
+        btn.addEventListener('click', () => {
+          setQlAttendance(btn.dataset.att);
+          saveQuickLogDraft();
+        });
       });
+      ['qlProgress', 'qlPrepProgress', 'qlNote'].forEach(id => {
+        document.getElementById(id).addEventListener('input', saveQuickLogDraft);
+      });
+      document.getElementById('qlDiscardBtn').addEventListener('click', handleDiscardQuickLog);
+      document.getElementById('startLogSessionBtn').addEventListener('click', () => openQuickLogModal());
       document.querySelectorAll('#quickNoteTags [data-qnote]').forEach(btn => {
         btn.addEventListener('click', () => {
           const input = document.getElementById('qlNote');
@@ -5024,13 +5600,12 @@
             setQlAttendance('normal');
             input.value = '';
           }
+          saveQuickLogDraft();
           input.focus();
         });
       });
-      document.getElementById('quickLogForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        saveQuickLog(false);
-      });
+      document.getElementById('quickLogForm').addEventListener('submit', (e) => e.preventDefault());
+      document.getElementById('qlSaveCloseBtn').addEventListener('click', () => saveQuickLog(false));
       document.getElementById('qlSaveNextBtn').addEventListener('click', () => saveQuickLog(true));
 
       // 學生專屬三合一抽屜事件
@@ -5171,7 +5746,7 @@
       // 重置勾選 & 手動同步
       document.getElementById('resetClassPrepBtn').addEventListener('click', () => handleResetClassPrep(null));
       document.getElementById('manualSyncBtn').addEventListener('click', () => {
-        checkAppVersion(false);
+        checkForUpdate({ bypassThrottle: true });
         if (!state.apiUrl) {
           showToast('目前為本機模式，請至設定填入 API 網址');
         } else {
@@ -5183,14 +5758,14 @@
       // 從背景切回 PWA 時自動檢查是否有新版、重試待上傳；切到背景時保存草稿
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          checkAppVersion(false);
+          checkForUpdate();
           flushOutbox();
-          renderDraftCard();
+          renderDraftIndicators();
         } else {
-          saveStudentDraft();
+          saveActiveDraft();
         }
       });
-      window.addEventListener('pagehide', saveStudentDraft);
+      window.addEventListener('pagehide', saveActiveDraft);
       window.addEventListener('online', () => flushOutbox());
 
       // 待上傳佇列：手動重試 + 每 20 秒自動重試
@@ -5203,8 +5778,9 @@
       }, OUTBOX_RETRY_MS);
 
       // 草稿卡片：繼續編輯、每 30 秒更新經過分鐘數
-      document.getElementById('draftResumeBtn').addEventListener('click', resumeStudentDraft);
-      setInterval(renderDraftCard, 30000);
+      document.getElementById('draftResumeBtn').addEventListener('click', resumeDraft);
+      document.getElementById('draftPill').addEventListener('click', resumeDraft);
+      setInterval(renderDraftIndicators, 1000);
 
       // 置中結果卡片：點一下關閉
       document.getElementById('resultOverlay').addEventListener('click', hideResultCard);
@@ -5382,7 +5958,16 @@
         showToast('已匯出 JSON 備份檔');
       });
 
-      document.getElementById('checkUpdateBtn').addEventListener('click', () => checkAppVersion(true));
+      document.getElementById('checkUpdateBtn').addEventListener('click', manualForceUpdate);
+
+      // 新版提示卡片
+      document.getElementById('updateLaterBtn').addEventListener('click', () => {
+        if (pendingUpdate && pendingUpdate.v) sessionStorage.setItem('update_later_' + pendingUpdate.v, '1');
+        hideUpdateCard();
+      });
+      document.getElementById('updateNowBtn').addEventListener('click', () => {
+        if (pendingUpdate && pendingUpdate.v) performAppUpdate(pendingUpdate.v);
+      });
     }
 
     function init() {
@@ -5393,7 +5978,7 @@
       document.getElementById('appFooter').textContent = `上班備課 ${APP_VERSION} · 更新日期 ${APP_UPDATED}`;
 
       const cached = loadCache();
-      state.data = cached ? normalizeData(cached) : getDefaultDemoData();
+      state.data = cached ? reapplyOutbox(normalizeData(cached)) : getDefaultDemoData();
       renderAll();
 
       bindEvents();
@@ -5405,7 +5990,9 @@
       }
 
       // 背景檢查版本、送出待上傳佇列、同步雲端資料（畫面已用快取先畫好，不等網路）
-      checkAppVersion(false);
+      // 剛按過「更新到新版」→ 確認版本；需要重試時會自動重新整理，這次就不再檢查
+      const retryingUpdate = verifyJustUpdated();
+      if (!retryingUpdate) setTimeout(() => checkForUpdate(), VERSION_CHECK_DELAY_MS);
       if (state.apiUrl) {
         flushOutbox();
         fetchRemoteData(true);

@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：上班備課（Class Prep PWA）
-- **目前版本**：`v1.11.0`（`2026-11-30`）
+- **目前版本**：`v1.12.0`（`2026-12-01`）
 - **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
 
 ---
@@ -18,15 +18,19 @@
 2. **前端體驗與 iOS Safari PWA 規範**
    - 資料快取於 `localStorage`（鍵值 `class_prep_cache_v3`），開啟秒顯示、背景同步。
    - 寫入一律走 `postRemoteAction`：呼叫端先樂觀更新 `state.data`，再推進待上傳佇列 `class_prep_outbox`（背景依序送出、送完移除）；從後端抓回的資料須經 `reapplyOutbox` 再套用未送出的變更。新增資料的 ID 由前端 `genId()` 產生，後端一律以 ID upsert。前端寫入帶 `light:true`，後端只回 `{ok:true}`。
-   - 新增學生表單的草稿存於 `class_prep_draft`；`sw.js` 只快取 HTML／manifest／圖示，改動 `sw.js` 快取內容時要更新其中的 `SW_CACHE` 名稱。
+   - 表單草稿（新增學生、逐一登記進度）共用 `class_prep_draft` 一格。
+   - `sw.js` 為 cache-first：`SHELL_CACHE` 與 `SHELL_FILES` 必須和 `index.html` 的同名常數一致；新增需快取的檔案要兩邊一起改。手機舊快取有問題時把 `SHELL_CACHE` 版本號 +1。
+   - App 不會自動重新整理：新版由 `checkForUpdate` 偵測後顯示卡片，使用者按「更新到新版」才下載、驗證 `APP_VERSION` 並重整。
+   - 後端寫入回應：前端送 `lite:true` 時回 `{ok:true, saved:true}`，未帶參數的舊版前端仍回完整資料；前端兩種都要能接。
+   - 更換桌面圖示時，`index.html` 與 `manifest.json` 的圖示網址 `?v=` 要 +1。
    - 主題（`prep_theme`）、API 網址（`prep_api_url`）、Token（`prep_api_token`）儲存於 Cookie（365 天）。
    - 鎖定縮放：`user-scalable=no`、`touch-action: manipulation`、`-webkit-text-size-adjust: 100%`、攔截 `gesturestart`、表單欄位字體 `>= 16px`。
    - iPhone `390px` 優先，禁止水平溢出（`overflow-x: hidden`），所有可點擊元件 `>= 44×44px`，底部預留 `>= 120px` padding 避開 Liquid Glass 導覽列。
    - 圖示一律使用線條 SVG，不用 emoji 作為功能按鈕。
 
-3. **無感版本更新與同步規則**
+3. **版本更新與同步規則**
    - 每次修改程式碼並準備 push 時，必須同步更新以下 4 處：
-     1. `version.json` 中的 `"v"`
+     1. `version.json`：改 `"v"`，**並在 `log` 陣列最前面加一筆 `{v, d, notes}`**，`notes` 用使用者看得懂的白話、每條一句（App 的新版提示卡片會直接顯示這些文字）
      2. `index.html` 中的 `APP_VERSION` 與 `APP_UPDATED`
      3. `README.md` 的目前版本號與更新日期
      4. `CLAUDE.md` 的版本紀錄
@@ -34,6 +38,7 @@
 ---
 
 ## 版本紀錄
+- **v1.12.0**（2026-12-01）：`sw.js` 改為 cache-first（`class-prep-shell-v2`，含 192／512 圖示）；新版提示卡片（`version.json` 新增白話 `log`，不自動重整，按「更新到新版」才下載驗證）；課後進度新增全螢幕「逐一登記本週進度」頁（右側滑入、蓋住導覽列、鎖背景捲動）；草稿擴充為兩種表單共用並在導覽列上方顯示每秒更新的「進行中」計時；寫入改送 `lite:true`、後端回 `{saved:true}`；桌面圖示改為深炭灰漸層底。**需重新部署 Apps Script**（舊版也相容）。
 - **v1.11.0**（2026-11-30）：效能與可靠度優化：新增 `sw.js` 離線開啟網頁；所有寫入改為樂觀更新＋`localStorage` 待上傳佇列（斷網顯示「有 N 筆還沒上傳」與重試、每 20 秒／恢復網路／回到前景自動重試、後端拒絕則丟棄並跳紅色卡片）；新增學生表單草稿與首頁「進行中」續填卡片；置中成功／失敗大卡片提示。後端寫入改為只回 `{ok:true}`（`light` 模式）且 `batchImport` 改為以 ID upsert，**需重新部署 Apps Script**。
 - **v1.10.0**（2026-11-30）：出缺勤每週自動恢復（新的一週起，過期的請假／改期恢復正常出席並清除備註與備課勾選，暫時停課不變）；課後進度改為每週結算，僅於週日上課日提醒未請假、未停課且本週尚未登記進度的學生，快篩改為「本週未登」。`Students` 表新增 `progressAt`（進度登記日）與 `attendanceFor`（請假／改期適用日）欄位，**需重新部署 Apps Script**。
 - **v1.9.0**（2026-11-29）：每位學生抽屜新增專屬「備註」分頁（升級為 `進度｜出缺｜備註｜帳密` 四分頁），提供寬敞多行長期筆記區、一鍵「＋ 插入日期」與「複製」功能，並與全體學生名冊「備註頁」捷徑連動。
