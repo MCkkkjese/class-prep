@@ -2007,6 +2007,154 @@
       font-size: 12.5px;
       font-weight: 600;
     }
+
+    /* 待上傳佇列提示列 */
+    .outbox-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 8px 8px 14px;
+      border-radius: 16px;
+      background: var(--amber-soft);
+      border: 1px solid var(--amber);
+      color: var(--amber);
+      margin-bottom: 12px;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .outbox-bar button {
+      flex-shrink: 0;
+      min-width: 64px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      background: var(--amber);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    /* 進行中草稿卡片 */
+    .draft-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 12px 12px 16px;
+      border-radius: var(--radius-card);
+      background: var(--card);
+      border: 1.5px dashed var(--accent);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 12px;
+    }
+
+    .draft-card-main {
+      min-width: 0;
+    }
+
+    .draft-card-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .draft-card-sub {
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .draft-resume-btn {
+      flex-shrink: 0;
+      min-width: 72px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--bg);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    /* 置中大卡片結果提示 */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, 0.18);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+
+    .result-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .result-card {
+      width: 100%;
+      max-width: 280px;
+      padding: 26px 22px 22px;
+      border-radius: 24px;
+      background: var(--card);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+      text-align: center;
+      transform: scale(0.9);
+      transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    .result-overlay.show .result-card {
+      transform: scale(1);
+    }
+
+    .result-icon {
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+    }
+
+    .result-overlay.success .result-icon {
+      background: var(--green);
+    }
+
+    .result-overlay.error .result-icon {
+      background: var(--danger);
+    }
+
+    .result-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .result-reason {
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--danger);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .result-reason:empty {
+      display: none;
+    }
   </style>
 </head>
 <body>
@@ -2018,6 +2166,15 @@
 
   <!-- Toast 通知 -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 置中成功／失敗大卡片 -->
+  <div class="result-overlay" id="resultOverlay" aria-hidden="true">
+    <div class="result-card" role="alert" aria-live="assertive">
+      <div class="result-icon" id="resultIcon"></div>
+      <div class="result-title" id="resultTitle"></div>
+      <div class="result-reason" id="resultReason"></div>
+    </div>
+  </div>
 
   <main class="app-shell">
     <!-- 頂部標頭 -->
@@ -2058,6 +2215,21 @@
     <div class="demo-banner" id="demoBanner" style="display:none;">
       <span>尚未連結 Google Sheets，目前為本機試用資料。</span>
       <button id="goApiSetupBtn">前往設定</button>
+    </div>
+
+    <!-- 待上傳佇列提示 -->
+    <div class="outbox-bar" id="outboxBar" style="display:none;" role="status">
+      <span id="outboxBarText">有 0 筆還沒上傳</span>
+      <button type="button" id="outboxRetryBtn">重試</button>
+    </div>
+
+    <!-- 進行中草稿 -->
+    <div class="draft-card" id="draftCard" style="display:none;">
+      <div class="draft-card-main">
+        <div class="draft-card-title" id="draftCardTitle">進行中 · 已經過 0 分鐘</div>
+        <div class="draft-card-sub" id="draftCardSub">新增學生</div>
+      </div>
+      <button type="button" class="draft-resume-btn" id="draftResumeBtn">繼續</button>
     </div>
 
     <!-- 分頁 1：課前備課（請假 / 改期 / 備課勾選） -->
@@ -2358,6 +2530,7 @@
 
         <div class="btn-row">
           <button type="button" class="btn btn-danger" id="deleteStudentBtn" style="display:none;">刪除</button>
+          <button type="button" class="btn btn-secondary" id="discardDraftBtn" style="display:none;">放棄這次紀錄</button>
           <button type="submit" class="btn btn-primary" id="saveStudentBtn">儲存資料</button>
         </div>
       </form>
@@ -2599,7 +2772,7 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.10.0';
+    const APP_VERSION = 'v1.11.0';
     const APP_UPDATED = '2026-11-30';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
@@ -2873,6 +3046,8 @@
       apiToken: getCookie('prep_api_token') || '',
       theme: getCookie('prep_theme') || 'light',
       syncing: false,
+      studentFormIsNew: false,
+      draftStartedAt: null,
       data: null
     };
 
@@ -3085,6 +3260,34 @@
       toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
+    /* ==================== 置中成功／失敗大卡片 ==================== */
+    let resultTimer = null;
+    const RESULT_ICON_OK = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    const RESULT_ICON_ERR = '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
+
+    function showResultCard(success, title, reason = '') {
+      const ov = document.getElementById('resultOverlay');
+      ov.className = 'result-overlay ' + (success ? 'success' : 'error');
+      document.getElementById('resultIcon').innerHTML = success ? RESULT_ICON_OK : RESULT_ICON_ERR;
+      document.getElementById('resultTitle').textContent = title || (success ? '已儲存' : '發生錯誤');
+      document.getElementById('resultReason').textContent = success ? '' : String(reason || '');
+      void ov.offsetWidth;
+      ov.classList.add('show');
+      ov.setAttribute('aria-hidden', 'false');
+      try {
+        if (navigator.vibrate) navigator.vibrate(success ? 20 : [40, 60, 40]);
+      } catch (_) {}
+      clearTimeout(resultTimer);
+      resultTimer = setTimeout(hideResultCard, success ? 1600 : 4500);
+    }
+
+    function hideResultCard() {
+      clearTimeout(resultTimer);
+      const ov = document.getElementById('resultOverlay');
+      ov.classList.remove('show');
+      ov.setAttribute('aria-hidden', 'true');
+    }
+
     async function copyText(text, label = '內容') {
       if (!text) return showToast('目前沒有可複製的內容');
       try {
@@ -3141,6 +3344,117 @@
     }
 
     /* ==================== Google Apps Script API 通訊 ==================== */
+    /*
+     * 讀取：啟動先用 localStorage 快取秒開畫面，背景再向後端要最新資料。
+     * 寫入：樂觀更新 → 推進待上傳佇列（OUTBOX_KEY）→ 背景依序送出，送完一筆移除一筆。
+     * 後端回來的資料一律再套用一次佇列中尚未送出的變更，畫面才不會倒退。
+     */
+    const OUTBOX_KEY = 'class_prep_outbox';
+    const OUTBOX_RETRY_MS = 20000;
+    const POST_TIMEOUT_MS = 25000;
+    let outboxFlushing = false;
+    let outboxNetworkError = false;
+    let syncEpoch = 0; // 每完成（或丟棄）一筆佇列就 +1，用來判斷背景抓回的資料是否已過期
+
+    function genId(len = 8) {
+      const chars = 'abcdefghijkmnpqrstuvwxyz23456789';
+      const bytes = new Uint8Array(len);
+      (window.crypto || window.msCrypto).getRandomValues(bytes);
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[bytes[i] % chars.length];
+      return out;
+    }
+
+    function loadOutbox() {
+      try {
+        const list = JSON.parse(localStorage.getItem(OUTBOX_KEY) || '[]');
+        return Array.isArray(list) ? list : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveOutbox(list) {
+      try {
+        localStorage.setItem(OUTBOX_KEY, JSON.stringify(list));
+      } catch (_) {}
+    }
+
+    function unprotectSheetText(val) {
+      return String(val || '').replace(/^'/, '');
+    }
+
+    /** 把一筆待上傳變更套用到前端資料（與後端寫入邏輯對應） */
+    function applyOpToData(data, op) {
+      const p = (op && op.payload) || {};
+      const upsert = (raw) => {
+        const stu = normalizeStudent({
+          ...raw,
+          progress: unprotectSheetText(raw.progress),
+          prepProgress: unprotectSheetText(raw.prepProgress)
+        });
+        const idx = data.students.findIndex(x => x.id === stu.id);
+        if (idx === -1) data.students.push(stu);
+        else data.students[idx] = { ...data.students[idx], ...stu };
+      };
+      switch (op.action) {
+        case 'upsertStudent':
+          upsert(p);
+          break;
+        case 'batchImport':
+          (Array.isArray(p.students) ? p.students : []).forEach(upsert);
+          break;
+        case 'togglePrep': {
+          const stu = data.students.find(x => x.id === String(p.id));
+          if (stu) stu.isPrepped = Boolean(p.isPrepped);
+          break;
+        }
+        case 'deleteStudent':
+          data.students = data.students.filter(x => x.id !== String(p.id));
+          break;
+        case 'resetClassPrep': {
+          const group = String(p.classGroup || 'ALL');
+          data.students.forEach(x => {
+            if ((group === 'ALL' || x.classGroup === group) && x.attendance !== 'pause') x.isPrepped = false;
+          });
+          break;
+        }
+        case 'saveClasses': {
+          if (Array.isArray(p.classes)) data.classes = p.classes.map(c => ({ ...c }));
+          const renameMap = p.renameMap || {};
+          data.students.forEach(x => {
+            if (renameMap[x.classGroup]) x.classGroup = renameMap[x.classGroup];
+          });
+          break;
+        }
+        case 'saveConfig':
+          if (p.benchmarks !== undefined) data.benchmarks = p.benchmarks;
+          if (p.workSections !== undefined) data.workSections = p.workSections;
+          break;
+      }
+    }
+
+    function reapplyOutbox(data) {
+      loadOutbox().forEach(op => {
+        try {
+          applyOpToData(data, op);
+        } catch (_) {}
+      });
+      return data;
+    }
+
+    function renderOutboxBar() {
+      const bar = document.getElementById('outboxBar');
+      if (!bar) return;
+      const n = loadOutbox().length;
+      if (n > 0 && outboxNetworkError) {
+        document.getElementById('outboxBarText').textContent = `有 ${n} 筆還沒上傳`;
+        bar.style.display = 'flex';
+      } else {
+        bar.style.display = 'none';
+      }
+    }
+
     async function fetchRemoteData(silent = false) {
       if (!state.apiUrl) {
         setSyncStatus('local', '本機試用模式');
@@ -3149,6 +3463,7 @@
       }
       document.getElementById('demoBanner').style.display = 'none';
       state.syncing = true;
+      const epochAtStart = syncEpoch;
       setSyncStatus('syncing', '正在同步試算表...');
       try {
         const url = new URL(state.apiUrl);
@@ -3160,11 +3475,17 @@
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || '讀取失敗');
 
-        state.data = normalizeData(json.data);
+        // 抓取期間若有變更剛送達後端，這份資料可能少了那筆 → 丟掉，等佇列清空後重抓
+        if (epochAtStart !== syncEpoch) {
+          scheduleBackgroundSync();
+          return;
+        }
+        state.data = reapplyOutbox(normalizeData(json.data));
         saveCache();
         renderAll();
+        const pending = loadOutbox().length;
         const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-        setSyncStatus('', `已同步 ${timeStr}`);
+        setSyncStatus(pending ? 'syncing' : '', pending ? `已同步 ${timeStr} · ${pending} 筆待上傳` : `已同步 ${timeStr}`);
         if (!silent) showToast('已同步最新試算表資料');
       } catch (err) {
         setSyncStatus('error', '同步失敗，顯示快取');
@@ -3174,37 +3495,111 @@
       }
     }
 
-    async function postRemoteAction(action, payload) {
+    let bgSyncTimer = null;
+    function scheduleBackgroundSync(delay = 800) {
+      clearTimeout(bgSyncTimer);
+      bgSyncTimer = setTimeout(() => {
+        if (loadOutbox().length === 0) fetchRemoteData(true);
+      }, delay);
+    }
+
+    /**
+     * 寫入入口：不等後端，推進佇列後立刻回傳。
+     * 呼叫端須先自行把變更套用到 state.data（樂觀更新）。
+     */
+    function postRemoteAction(action, payload) {
       saveCache();
       if (!state.apiUrl) {
         setSyncStatus('local', '本機模式（已暫存）');
-        return true;
+        return Promise.resolve(true);
       }
-      setSyncStatus('syncing', '儲存至雲端...');
+      const list = loadOutbox();
+      list.push({
+        opId: genId(),
+        action: action,
+        payload: JSON.parse(JSON.stringify(payload || {})),
+        queuedAt: Date.now()
+      });
+      saveOutbox(list);
+      renderOutboxBar();
+      flushOutbox();
+      return Promise.resolve(true);
+    }
+
+    async function sendOpToServer(op) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), POST_TIMEOUT_MS) : null;
+      let res;
       try {
-        const res = await fetch(state.apiUrl, {
+        res = await fetch(state.apiUrl, {
           method: 'POST',
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            action: action,
+            action: op.action,
             token: state.apiToken,
-            payload: payload
-          })
+            payload: op.payload,
+            light: true
+          }),
+          signal: ctrl ? ctrl.signal : undefined
         });
-        const json = await res.json();
-        if (!json.ok) throw new Error(json.error || '寫入失敗');
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+      let json = null;
+      try {
+        json = await res.json();
+      } catch (_) {
+        // 非 JSON（例如 Google 暫時錯誤頁）視為暫時性網路問題，留在佇列重試
+        throw new Error(`伺服器暫時無回應（HTTP ${res.status}）`);
+      }
+      if (!json || !json.ok) {
+        const err = new Error((json && json.error) || '後端拒絕寫入');
+        err.server = true;
+        throw err;
+      }
+      return json;
+    }
 
-        state.data = normalizeData(json.data);
-        saveCache();
-        renderAll();
+    async function flushOutbox() {
+      if (outboxFlushing || !state.apiUrl) return;
+      if (loadOutbox().length === 0) {
+        outboxNetworkError = false;
+        renderOutboxBar();
+        return;
+      }
+      outboxFlushing = true;
+      let processed = 0;
+      try {
+        let list;
+        while ((list = loadOutbox()).length > 0) {
+          const op = list[0];
+          setSyncStatus('syncing', `上傳中（剩 ${list.length} 筆）...`);
+          try {
+            await sendOpToServer(op);
+          } catch (err) {
+            if (!err.server) {
+              outboxNetworkError = true;
+              setSyncStatus('error', `${list.length} 筆待上傳`);
+              break;
+            }
+            showResultCard(false, '雲端拒絕這筆變更', err.message);
+          }
+          // 成功或後端明確拒絕 → 移出佇列（拒絕的那筆丟掉，避免卡住後面的資料）
+          saveOutbox(loadOutbox().filter(o => o.opId !== op.opId));
+          syncEpoch++;
+          processed++;
+          outboxNetworkError = false;
+          renderOutboxBar();
+        }
+      } finally {
+        outboxFlushing = false;
+        renderOutboxBar();
+      }
+      if (loadOutbox().length === 0 && processed > 0) {
         const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-        setSyncStatus('', `已同步 ${timeStr}`);
-        return true;
-      } catch (err) {
-        setSyncStatus('error', '雲端寫入失敗');
-        showToast('雲端儲存失敗：' + (err.message || '請稍後再試'));
-        return false;
+        setSyncStatus('', `已上傳 ${timeStr}`);
+        scheduleBackgroundSync();
       }
     }
 
@@ -3227,7 +3622,7 @@
     }
 
     function formatSafeProgress(val) {
-      const s = String(val || '').trim();
+      const s = String(val || '').trim().replace(/^'/, '');
       if (!s) return '';
       // 若 Google Sheets 誤把「3-24」這類純數字進度轉為完整 Date 字串，自動還原為 M-D
       if (/GMT|^\w{3}\s\w{3}\s\d{2}\s\d{4}/.test(s)) {
@@ -3299,6 +3694,8 @@
       renderWorkSections();
       renderClassManageList();
       document.getElementById('demoBanner').style.display = state.apiUrl ? 'none' : 'flex';
+      renderOutboxBar();
+      renderDraftCard();
     }
 
     function renderPrepSummary() {
@@ -3893,7 +4290,8 @@
         progress: protectSheetText(updated.progress),
         prepProgress: protectSheetText(updated.prepProgress)
       });
-      showToast(`已更新「${updated.name}」的紀錄`);
+      if (moveNext) showToast(`已更新「${updated.name}」的紀錄`);
+      else showResultCard(true, `已更新「${updated.name}」`);
 
       if (moveNext) {
         const clsGroup = document.getElementById('qlClass').value;
@@ -4047,7 +4445,7 @@
         progress: protectSheetText(updated.progress),
         prepProgress: protectSheetText(updated.prepProgress)
       });
-      showToast(`已更新「${updated.name}」的資料`);
+      showResultCard(true, `已更新「${updated.name}」`);
     }
 
     /* ==================== 學生 Modal ==================== */
@@ -4064,7 +4462,149 @@
       hint.textContent = locked ? '目前為唯讀保護，避免誤改帳密' : '已解鎖，可修改編號與各平台帳號';
     }
 
-    function openStudentModal(editId = null, presetClass = null) {
+    /* ==================== 新增學生草稿（防止網頁被手機重開而遺失） ==================== */
+    const DRAFT_KEY = 'class_prep_draft';
+    const DRAFT_TEXT_KEYS = ['name', 'progress', 'prepProgress', 'note'];
+
+    function loadStudentDraft() {
+      try {
+        const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+        return d && d.fields ? d : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function clearStudentDraft() {
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch (_) {}
+      renderDraftCard();
+    }
+
+    function collectStudentFormState() {
+      const f = {
+        classGroup: document.getElementById('stuClass').value,
+        name: document.getElementById('stuName').value,
+        progress: document.getElementById('stuProgress').value,
+        prepProgress: document.getElementById('stuPrepProgress').value,
+        note: document.getElementById('stuNote').value,
+        isPrepped: document.getElementById('stuPreppedSwitch').classList.contains('on')
+      };
+      ACCOUNT_FIELD_DEFS.forEach(d => {
+        const el = document.getElementById(d.inputId);
+        f[d.key] = el ? el.value : '';
+      });
+      return f;
+    }
+
+    function studentFormHasContent(f) {
+      const keys = DRAFT_TEXT_KEYS.concat(ACCOUNT_FIELD_DEFS.map(d => d.key));
+      return f.isPrepped || keys.some(k => String(f[k] || '').trim());
+    }
+
+    /** 只有「新增學生」表單開著時才存草稿；修改舊資料不存 */
+    function saveStudentDraft() {
+      if (!state.studentFormIsNew) return;
+      if (!document.getElementById('studentModal').classList.contains('open')) return;
+      const fields = collectStudentFormState();
+      const existing = loadStudentDraft();
+      if (!existing && !studentFormHasContent(fields)) return;
+      const draft = {
+        type: 'newStudent',
+        startedAt: state.draftStartedAt || (existing && existing.startedAt) || Date.now(),
+        savedAt: Date.now(),
+        fields: fields
+      };
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+      } catch (_) {}
+      renderDraftCard();
+    }
+
+    function renderDraftCard() {
+      const card = document.getElementById('draftCard');
+      if (!card) return;
+      const d = loadStudentDraft();
+      if (!d) {
+        card.style.display = 'none';
+        return;
+      }
+      const mins = Math.max(0, Math.floor((Date.now() - Number(d.startedAt || Date.now())) / 60000));
+      document.getElementById('draftCardTitle').textContent = `進行中 · 已經過 ${mins} 分鐘`;
+      const name = String(d.fields.name || '').trim();
+      const cls = String(d.fields.classGroup || '').trim();
+      document.getElementById('draftCardSub').textContent = `新增學生${name ? `「${name}」` : '（尚未填姓名）'}${cls ? ` · ${cls}` : ''}`;
+      card.style.display = 'flex';
+    }
+
+    function resumeStudentDraft() {
+      const d = loadStudentDraft();
+      if (!d) return;
+      openStudentModal(null, d.fields.classGroup || null, { fromDraft: true });
+      const f = d.fields;
+      const select = document.getElementById('stuClass');
+      if (f.classGroup && !Array.from(select.options).some(o => o.value === f.classGroup)) {
+        select.innerHTML += `<option value="${escapeHtml(f.classGroup)}">${escapeHtml(f.classGroup)}</option>`;
+      }
+      if (f.classGroup) select.value = f.classGroup;
+      document.getElementById('stuName').value = f.name || '';
+      document.getElementById('stuProgress').value = f.progress || '';
+      document.getElementById('stuPrepProgress').value = f.prepProgress || '';
+      document.getElementById('stuNote').value = f.note || '';
+      ACCOUNT_FIELD_DEFS.forEach(def => {
+        const el = document.getElementById(def.inputId);
+        if (el) el.value = f[def.key] || '';
+      });
+      const sw = document.getElementById('stuPreppedSwitch');
+      sw.classList.toggle('on', Boolean(f.isPrepped));
+      sw.setAttribute('aria-checked', String(Boolean(f.isPrepped)));
+      state.draftStartedAt = Number(d.startedAt) || Date.now();
+    }
+
+    let discardArmTimer = null;
+    function resetDiscardButton() {
+      clearTimeout(discardArmTimer);
+      const btn = document.getElementById('discardDraftBtn');
+      delete btn.dataset.armed;
+      btn.textContent = '放棄這次紀錄';
+    }
+
+    function handleDiscardDraft() {
+      const btn = document.getElementById('discardDraftBtn');
+      if (!btn.dataset.armed) {
+        btn.dataset.armed = '1';
+        btn.textContent = '再按一次確認放棄';
+        clearTimeout(discardArmTimer);
+        discardArmTimer = setTimeout(resetDiscardButton, 3000);
+        return;
+      }
+      resetDiscardButton();
+      state.studentFormIsNew = false;
+      clearStudentDraft();
+      closeModal('studentModal');
+      showToast('已放棄這次紀錄');
+    }
+
+    function openStudentModal(editId = null, presetClass = null, opts = {}) {
+      // 要開新的「新增學生」表單，但還有別的草稿 → 先問要不要放棄舊的
+      if (!editId && !opts.fromDraft) {
+        const draft = loadStudentDraft();
+        if (draft) {
+          const nm = String(draft.fields.name || '').trim();
+          const ok = confirm(`還有一份尚未完成的新增學生草稿${nm ? `「${nm}」` : ''}。\n\n按「確定」放棄舊草稿並開新表單；按「取消」繼續編輯舊草稿。`);
+          if (!ok) {
+            resumeStudentDraft();
+            return;
+          }
+          clearStudentDraft();
+        }
+      }
+      state.studentFormIsNew = !editId;
+      state.draftStartedAt = editId ? null : Date.now();
+      resetDiscardButton();
+      document.getElementById('discardDraftBtn').style.display = editId ? 'none' : 'inline-flex';
+
       const select = document.getElementById('stuClass');
       select.innerHTML = state.data.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
 
@@ -4120,7 +4660,7 @@
 
     async function handleSaveStudent(e) {
       e.preventDefault();
-      const id = document.getElementById('stuId').value || ('stu_' + Date.now());
+      const id = document.getElementById('stuId').value || genId();
       const isNew = !document.getElementById('stuId').value;
       const payload = {
         id: id,
@@ -4150,7 +4690,8 @@
       }
 
       if (isNew) {
-        state.data.students.push(payload);
+        state.data.students.push(normalizeStudent({ attendance: inferAttendance('', payload.note), ...payload }));
+        clearStudentDraft();
       } else {
         const idx = state.data.students.findIndex(s => s.id === id);
         if (idx !== -1) state.data.students[idx] = { ...state.data.students[idx], ...payload };
@@ -4164,7 +4705,7 @@
         progress: protectSheetText(saved.progress),
         prepProgress: protectSheetText(saved.prepProgress)
       });
-      showToast(isNew ? '已新增學生' : '已更新學生資料');
+      showResultCard(true, isNew ? `已新增「${saved.name}」` : `已更新「${saved.name}」`);
     }
 
     async function handleDeleteStudent() {
@@ -4177,7 +4718,7 @@
       closeModal('studentModal');
       renderAll();
       await postRemoteAction('deleteStudent', { id });
-      showToast('已刪除學生資料');
+      showResultCard(true, '已刪除學生資料');
     }
 
     /* ==================== 進度基準 Modal ==================== */
@@ -4562,7 +5103,7 @@
         closeModal('studentActionModal');
         renderAll();
         await postRemoteAction('deleteStudent', { id });
-        showToast('已刪除學生資料');
+        showResultCard(true, '已刪除學生資料');
       });
       document.getElementById('studentActionForm').addEventListener('submit', handleSaveStudentAction);
 
@@ -4634,16 +5175,39 @@
         if (!state.apiUrl) {
           showToast('目前為本機模式，請至設定填入 API 網址');
         } else {
+          flushOutbox();
           fetchRemoteData(false);
         }
       });
 
-      // 從背景切回 PWA 時自動檢查是否有新版
+      // 從背景切回 PWA 時自動檢查是否有新版、重試待上傳；切到背景時保存草稿
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           checkAppVersion(false);
+          flushOutbox();
+          renderDraftCard();
+        } else {
+          saveStudentDraft();
         }
       });
+      window.addEventListener('pagehide', saveStudentDraft);
+      window.addEventListener('online', () => flushOutbox());
+
+      // 待上傳佇列：手動重試 + 每 20 秒自動重試
+      document.getElementById('outboxRetryBtn').addEventListener('click', () => {
+        showToast('重新上傳中...');
+        flushOutbox();
+      });
+      setInterval(() => {
+        if (loadOutbox().length > 0) flushOutbox();
+      }, OUTBOX_RETRY_MS);
+
+      // 草稿卡片：繼續編輯、每 30 秒更新經過分鐘數
+      document.getElementById('draftResumeBtn').addEventListener('click', resumeStudentDraft);
+      setInterval(renderDraftCard, 30000);
+
+      // 置中結果卡片：點一下關閉
+      document.getElementById('resultOverlay').addEventListener('click', hideResultCard);
 
       // 編輯頁帳密摺疊與唯讀解鎖
       document.getElementById('stuAcctToggleBtn').addEventListener('click', () => {
@@ -4680,7 +5244,11 @@
         const next = !preppedSwitch.classList.contains('on');
         preppedSwitch.classList.toggle('on', next);
         preppedSwitch.setAttribute('aria-checked', String(next));
+        saveStudentDraft();
       });
+      document.getElementById('studentForm').addEventListener('input', saveStudentDraft);
+      document.getElementById('studentForm').addEventListener('change', saveStudentDraft);
+      document.getElementById('discardDraftBtn').addEventListener('click', handleDiscardDraft);
       document.getElementById('studentForm').addEventListener('submit', handleSaveStudent);
       document.getElementById('deleteStudentBtn').addEventListener('click', handleDeleteStudent);
 
@@ -4831,9 +5399,15 @@
       bindEvents();
       setupPullToRefresh();
 
-      // 背景檢查版本與同步雲端資料
+      // 離線也能開啟：註冊 service worker 快取網頁本身
+      if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+
+      // 背景檢查版本、送出待上傳佇列、同步雲端資料（畫面已用快取先畫好，不等網路）
       checkAppVersion(false);
       if (state.apiUrl) {
+        flushOutbox();
         fetchRemoteData(true);
       } else {
         setSyncStatus('local', '本機試用模式');

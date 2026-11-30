@@ -3,7 +3,7 @@
 專為程式教學老師打造的單頁式手機備課與課後進度管理 Web App，採用 **Google Sheets + 獨立型 Google Apps Script + GitHub Pages** 零月費架構，資料完全掌握在個人 Google 帳號，不綁定任何第三方平台。
 
 - **線上網址**：https://mckkkjese.github.io/class-prep/
-- **目前版本**：`v1.10.0`（更新日期：`2026-11-30`）
+- **目前版本**：`v1.11.0`（更新日期：`2026-11-30`）
 - **介面風格**：iOS 原生中性商務灰白（`#F2F2F7` + 純白卡片 + 深炭黑強調色，支援純黑深色模式）、iOS 原生系統字體（SF Pro / 蘋方繁體），搭配底部懸浮 **Liquid Glass 膠囊導覽列**（依 iPhone 16 Pro 比例調校並鎖定 iPad 定位不漂移）。
 
 ---
@@ -32,6 +32,10 @@
 
 ### 5. 系統設定與 iOS Safari PWA 體驗（導覽列第 4 頁）
 - **商務白 / 極夜黑** 主題切換（Cookie 保存 365 天）、班級時段排序管理、摺疊式 Google Sheets API 與 Token 設定、JSON 備份匯出。
+- **離線秒開（Service Worker）**：`sw.js` 快取網頁本身（HTML、manifest、圖示），HTML 採 stale-while-revalidate，沒訊號也打得開；後端 API 與 `version.json` 不經過快取。
+- **儲存立即完成（待上傳佇列）**：所有寫入先樂觀更新畫面並推進 `localStorage` 佇列（`class_prep_outbox`），背景依序上傳；斷網時頂部顯示「有 N 筆還沒上傳」與「重試」，每 20 秒、恢復網路與回到前景時自動重試；後端明確拒絕則跳紅色錯誤卡片並丟棄該筆。
+- **新增學生草稿**：新增表單每改一格即存草稿（`class_prep_draft`），網頁被手機重開也不會遺失，首頁顯示「進行中 · 已經過 N 分鐘」卡片可一鍵繼續；「放棄這次紀錄」需按兩次確認。
+- **置中結果卡片**：成功為綠色打勾（約 1.6 秒）、失敗為紅色打叉附原因（約 4.5 秒），點一下即可關閉。
 - **秒開快取與無感強制更新**：`localStorage` 本地快取秒開顯示，背景同步雲端；搭配 `version.json` 於啟動、背景切回 App（`visibilitychange`）、下拉重整與手動同步時自動檢查新版並帶時間戳強制繞過 iOS Safari 快取，亦提供 **「強制更新至最新版」** 按鈕。
 
 ---
@@ -42,6 +46,7 @@
 上班備課/
 ├── index.html              # 純靜態單頁前端（HTML + CSS + JS）
 ├── version.json            # 版本檢查檔（供 iOS Safari 自動繞過快取）
+├── sw.js                   # Service Worker（離線快取網頁本身）
 ├── manifest.json           # PWA 設定檔
 ├── apple-touch-icon.png    # 180×180 iOS 主畫面圖示
 ├── apps-script/

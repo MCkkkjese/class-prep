@@ -241,6 +241,11 @@ function doPost(e) {
 
     applyWeeklyAttendanceReset_();
     SpreadsheetApp.flush();
+
+    // 新版前端送 light:true → 只回 {ok:true}，前端已樂觀更新，需要時再另外背景同步
+    if (body.light) {
+      return jsonResponse_({ ok: true });
+    }
     return jsonResponse_({
       ok: true,
       data: getAllData_()
@@ -531,38 +536,12 @@ function batchImport_(payload) {
   const items = Array.isArray(payload.students) ? payload.students : [];
   if (items.length === 0) return;
 
-  const ss = getSpreadsheet_();
-  const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
-  const now = new Date();
-  const updatedAt = Utilities.formatDate(now, 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
-  const updatedLabel = Utilities.formatDate(now, 'Asia/Taipei', 'MM/dd');
-  const baseOrder = sheet.getLastRow();
-
-  const rows = items.map((item, idx) => [
-    String(item.id || ('stu_' + now.getTime() + '_' + idx)),
-    String(item.classGroup || ''),
-    String(item.name || '').trim(),
-    String(item.studentId || '').trim(),
-    String(item.progress || ''),
-    String(item.prepProgress || ''),
-    Boolean(item.isPrepped),
-    String(item.attendance || 'normal'),
-    String(item.note || ''),
-    String(item.acctTyping || '').trim(),
-    String(item.acctNitro || '').trim(),
-    String(item.acctCodeOrg || '').trim(),
-    String(item.acctScratch || '').trim(),
-    String(item.acctCodeMonkey || '').trim(),
-    String(item.acctSnakify || '').trim(),
-    String(item.accountInfo || ''),
-    updatedAt,
-    updatedLabel,
-    baseOrder + idx,
-    String(item.progressAt || ''),
-    String(item.attendanceFor || '')
-  ]);
-
-  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, STUDENT_HEADERS.length).setValues(rows);
+  // 逐筆以前端給的 id upsert：有就覆寫、沒有才新增，逾時重送也不會多一筆
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i] || {};
+    if (!item.id) item.id = 'stu_' + new Date().getTime() + '_' + i;
+    upsertStudent_(item);
+  }
 }
 
 /* ==================== 每週出缺勤自動恢復 ==================== */
