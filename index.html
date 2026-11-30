@@ -2087,8 +2087,8 @@
     <section class="tab-panel" id="tab-progress">
       <div class="filter-row">
         <div class="filter-chips" id="progressFilterChips">
-          <button class="filter-chip active" data-pfilter="attending">今日有來</button>
-          <button class="filter-chip" data-pfilter="unlogged">今日未登</button>
+          <button class="filter-chip active" data-pfilter="attending">本週上課</button>
+          <button class="filter-chip" data-pfilter="unlogged">本週未登</button>
           <button class="filter-chip" data-pfilter="all">全部</button>
           <button class="filter-chip" data-pfilter="absent">請假</button>
         </div>
@@ -2599,8 +2599,8 @@
 
   <script>
     /* ==================== 版本與常數 ==================== */
-    const APP_VERSION = 'v1.9.0';
-    const APP_UPDATED = '2026-11-29';
+    const APP_VERSION = 'v1.10.0';
+    const APP_UPDATED = '2026-11-30';
     const CACHE_KEY = 'class_prep_cache_v3';
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
 
@@ -2898,6 +2898,102 @@
       return `${formatMMDD(getUpcomingSunday())} (日)`;
     }
 
+    /* ==================== 每週結算（週一～週日為一週） ==================== */
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    /** 本週一 00:00（週日視為該週最後一天） */
+    function getWeekMonday() {
+      const now = new Date();
+      const day = now.getDay();
+      const diff = day === 0 ? 6 : day - 1;
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() - diff);
+    }
+
+    function isSundayToday() {
+      return new Date().getDay() === 0;
+    }
+
+    /** 解析 yyyy-MM-dd / yyyy-MM-dd HH:mm:ss / ISO 字串為當地日期（僅取日期部分） */
+    function parseLooseDate(val) {
+      const s = String(val || '').trim();
+      if (!s) return null;
+      const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return null;
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    /** 從「11/29 請假」這類文字取出日期，年份取最接近今天的一年 */
+    function parseNoteDate(note) {
+      const m = String(note || '').match(/(\d{1,2})\/(\d{1,2})/);
+      if (!m) return null;
+      const mm = Number(m[1]) - 1;
+      const dd = Number(m[2]);
+      if (mm < 0 || mm > 11 || dd < 1 || dd > 31) return null;
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let best = null;
+      [-1, 0, 1].forEach(off => {
+        const cand = new Date(now.getFullYear() + off, mm, dd);
+        if (!best || Math.abs(cand - today) < Math.abs(best - today)) best = cand;
+      });
+      return best;
+    }
+
+    /** 請假／改期適用日期：備註有寫日期就用該日期，否則為本週日 */
+    function computeAttendanceFor(note) {
+      return toISODate(parseNoteDate(note) || getUpcomingSunday());
+    }
+
+    /** 請假／改期是否已過期（適用日期早於本週一 → 新的一週自動恢復正常出席） */
+    function isAttendanceExpired(s) {
+      if (s.attendance !== 'leave' && s.attendance !== 'reschedule') return false;
+      const ref = parseLooseDate(s.attendanceFor) || parseNoteDate(s.note) || parseLooseDate(s.updatedAt);
+      if (!ref) return false;
+      return ref < getWeekMonday();
+    }
+
+    /** 本週（週一～週日）是否已登記進度 */
+    function isProgressLoggedThisWeek(s) {
+      const d = parseLooseDate(s.progressAt);
+      if (!d) return false;
+      const mon = getWeekMonday();
+      const nextMon = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 7);
+      return d >= mon && d < nextMon;
+    }
+
+    function getProgressDateLabel(s) {
+      const d = parseLooseDate(s.progressAt);
+      return d ? formatMMDD(d) : '';
+    }
+
+    /**
+     * 儲存學生前統一蓋上日期：
+     * - 請假／改期記錄適用日期（attendanceFor），正常／停課則清空
+     * - 進度有變動或明確從「登進度」流程儲存時，記錄本次登記日期（progressAt）
+     */
+    function stampStudentDates(prev, updated, isProgressLog) {
+      const out = { ...updated };
+      if (out.attendance === 'leave' || out.attendance === 'reschedule') {
+        out.attendanceFor = computeAttendanceFor(out.note);
+      } else {
+        out.attendanceFor = '';
+      }
+      const progressChanged = String((prev && prev.progress) || '') !== String(out.progress || '');
+      if (isProgressLog || (progressChanged && out.progress)) {
+        out.progressAt = toISODate(new Date());
+      } else {
+        out.progressAt = (prev && prev.progressAt) || '';
+      }
+      return out;
+    }
+
     function buildAttendanceExportText() {
       const sunLabel = getSundayLabel();
       const students = state.data.students;
@@ -3167,15 +3263,23 @@
         accountInfo: String((s && s.accountInfo) || ''),
         updatedAt: String((s && s.updatedAt) || ''),
         updatedLabel: formatSafeDateLabel(s && s.updatedLabel),
+        progressAt: String((s && s.progressAt) || ''),
+        attendanceFor: String((s && s.attendanceFor) || ''),
         sortOrder: Number((s && s.sortOrder) || 0)
       };
+    }
+
+    /** 新的一週：已過期的請假／改期自動恢復正常出席（暫時停課維持不變） */
+    function applyWeeklyAttendanceReset(stu) {
+      if (!isAttendanceExpired(stu)) return stu;
+      return { ...stu, attendance: 'normal', note: '', attendanceFor: '', isPrepped: false };
     }
 
     function normalizeData(raw) {
       const def = getDefaultDemoData();
       return {
         classes: Array.isArray(raw && raw.classes) && raw.classes.length ? raw.classes : def.classes,
-        students: Array.isArray(raw && raw.students) ? raw.students.map(normalizeStudent) : [],
+        students: Array.isArray(raw && raw.students) ? raw.students.map(normalizeStudent).map(applyWeeklyAttendanceReset) : [],
         benchmarks: Array.isArray(raw && raw.benchmarks) && raw.benchmarks.length ? raw.benchmarks : def.benchmarks,
         workSections: Array.isArray(raw && raw.workSections) && raw.workSections.length ? raw.workSections : def.workSections,
         syncedAt: (raw && raw.syncedAt) || ''
@@ -3422,12 +3526,12 @@
         });
       }
 
-      // 2. 今日未登記進度極簡 1 行提醒（僅計算沒請假、沒停課的出席學生）
-      const todayStr = formatMMDD(new Date());
+      // 2. 上課日（週日）未登記進度極簡 1 行提醒（僅計算沒請假、沒停課的出席學生；進度每週結算一次）
+      const isClassDay = isSundayToday();
       const attendingAll = students.filter(isAttending);
-      const unloggedToday = attendingAll.filter(s => s.updatedLabel !== todayStr);
+      const unloggedToday = attendingAll.filter(s => !isProgressLoggedThisWeek(s));
       const missingBar = document.getElementById('missingLogBar');
-      if (attendingAll.length === 0) {
+      if (attendingAll.length === 0 || !isClassDay) {
         missingBar.style.display = 'none';
       } else if (unloggedToday.length === 0) {
         missingBar.style.display = 'flex';
@@ -3448,7 +3552,7 @@
       const matchProgress = (s) => {
         const absent = s.attendance === 'leave' || s.attendance === 'pause';
         if (state.progressFilter === 'attending' && absent) return false;
-        if (state.progressFilter === 'unlogged' && (absent || s.updatedLabel === todayStr)) return false;
+        if (state.progressFilter === 'unlogged' && (absent || isProgressLoggedThisWeek(s))) return false;
         if (state.progressFilter === 'absent' && !absent) return false;
         if (q) {
           const hay = [
@@ -3486,12 +3590,13 @@
           : groupFiltered.map(s => {
               const absent = s.attendance === 'leave' || s.attendance === 'pause';
               const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
-              const loggedToday = s.updatedLabel === todayStr;
-              const dateHtml = !absent
-                ? (loggedToday
-                    ? `<span class="date-tag logged-today">✓ ${escapeHtml(s.updatedLabel)}</span>`
-                    : `<span class="date-tag unlogged-today">● ${escapeHtml(s.updatedLabel || '未登')}</span>`)
-                : (s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : '');
+              const loggedWeek = isProgressLoggedThisWeek(s);
+              const pLabel = getProgressDateLabel(s);
+              const dateHtml = !absent && loggedWeek
+                ? `<span class="date-tag logged-today">✓ ${escapeHtml(pLabel)}</span>`
+                : (!absent && isClassDay
+                    ? `<span class="date-tag unlogged-today">● ${escapeHtml(pLabel || '未登')}</span>`
+                    : (pLabel ? `<span class="date-tag">${escapeHtml(pLabel)}</span>` : ''));
               return `
                 <div class="student-row ${absent ? 'is-absent' : ''}" data-pstu-id="${escapeHtml(s.id)}">
                   <div class="progress-row-left"></div>
@@ -3777,6 +3882,7 @@
         isPrepped: autoPrepped ? true : document.getElementById('qlPreppedSwitch').classList.contains('on'),
         updatedLabel: formatMMDD(new Date())
       };
+      Object.assign(updated, stampStudentDates(stu, updated, state.activeTab === 'progress'));
 
       const idx = state.data.students.findIndex(s => s.id === stuId);
       if (idx !== -1) state.data.students[idx] = updated;
@@ -3929,6 +4035,7 @@
         accountInfo: document.getElementById('saAccountInfo').value.trim(),
         updatedLabel: formatMMDD(new Date())
       };
+      Object.assign(updated, stampStudentDates(stu, updated, state.saActiveTab === 'progress'));
 
       const idx = state.data.students.findIndex(s => s.id === id);
       if (idx !== -1) state.data.students[idx] = updated;
@@ -4034,6 +4141,13 @@
         updatedLabel: formatMMDD(new Date())
       };
       if (!payload.name) return showToast('請輸入學生姓名');
+      {
+        const prev = isNew ? null : state.data.students.find(s => s.id === id);
+        const merged = { attendance: 'normal', ...(prev || {}), ...payload };
+        const stamped = stampStudentDates(prev, merged, false);
+        payload.progressAt = stamped.progressAt;
+        payload.attendanceFor = stamped.attendanceFor;
+      }
 
       if (isNew) {
         state.data.students.push(payload);
@@ -4044,7 +4158,12 @@
 
       closeModal('studentModal');
       renderAll();
-      await postRemoteAction('upsertStudent', payload);
+      const saved = state.data.students.find(s => s.id === id) || payload;
+      await postRemoteAction('upsertStudent', {
+        ...saved,
+        progress: protectSheetText(saved.progress),
+        prepProgress: protectSheetText(saved.prepProgress)
+      });
       showToast(isNew ? '已新增學生' : '已更新學生資料');
     }
 

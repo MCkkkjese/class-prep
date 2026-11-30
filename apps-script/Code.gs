@@ -38,7 +38,9 @@ const STUDENT_HEADERS = [
   'accountInfo',
   'updatedAt',
   'updatedLabel',
-  'sortOrder'
+  'sortOrder',
+  'progressAt',     // 最近一次登記課後進度日期 yyyy-MM-dd（每週結算用）
+  'attendanceFor'   // 請假／改期適用日期 yyyy-MM-dd（過了該週自動恢復正常出席）
 ];
 
 const CLASS_HEADERS = ['id', 'name', 'sortOrder'];
@@ -175,6 +177,15 @@ function doGet(e) {
       return jsonResponse_({ ok: false, error: 'Token 驗證失敗，請確認設定中的密碼是否正確。' });
     }
 
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(10000)) {
+      try {
+        if (applyWeeklyAttendanceReset_()) SpreadsheetApp.flush();
+      } finally {
+        lock.releaseLock();
+      }
+    }
+
     return jsonResponse_({
       ok: true,
       data: getAllData_()
@@ -228,6 +239,7 @@ function doPost(e) {
         return jsonResponse_({ ok: false, error: '未知的操作類型：' + action });
     }
 
+    applyWeeklyAttendanceReset_();
     SpreadsheetApp.flush();
     return jsonResponse_({
       ok: true,
@@ -277,7 +289,9 @@ function getAllData_() {
         accountInfo: String(r[15] || ''),
         updatedAt: String(r[16] || ''),
         updatedLabel: r[17] instanceof Date ? Utilities.formatDate(r[17], 'Asia/Taipei', 'MM/dd') : String(r[17] || ''),
-        sortOrder: Number(r[18] || i + 1)
+        sortOrder: Number(r[18] || i + 1),
+        progressAt: toIsoDateCell_(r[19]),
+        attendanceFor: toIsoDateCell_(r[20])
       });
     }
   }
@@ -358,7 +372,9 @@ function upsertStudent_(payload) {
     String(payload.accountInfo || ''),
     updatedAt,
     updatedLabel,
-    Number(payload.sortOrder || 0)
+    Number(payload.sortOrder || 0),
+    String(payload.progressAt || ''),
+    String(payload.attendanceFor || '')
   ];
 
   const lastRow = sheet.getLastRow();
@@ -541,10 +557,82 @@ function batchImport_(payload) {
     String(item.accountInfo || ''),
     updatedAt,
     updatedLabel,
-    baseOrder + idx
+    baseOrder + idx,
+    String(item.progressAt || ''),
+    String(item.attendanceFor || '')
   ]);
 
   sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, STUDENT_HEADERS.length).setValues(rows);
+}
+
+/* ==================== 每週出缺勤自動恢復 ==================== */
+
+/**
+ * 新的一週（週一起）：適用日期早於本週一的「本週請假／本週改期」自動恢復為正常出席，
+ * 並清空請假備註與已備課勾選；「暫時停課」維持不變。
+ * 回傳是否有資料被修改。
+ */
+function applyWeeklyAttendanceReset_() {
+  const ss = getSpreadsheet_();
+  const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= 1) return false;
+
+  const tz = 'Asia/Taipei';
+  const now = new Date();
+  const dow = Number(Utilities.formatDate(now, tz, 'u')); // 1 = 週一 ... 7 = 週日
+  const mondayIso = Utilities.formatDate(new Date(now.getTime() - (dow - 1) * 86400000), tz, 'yyyy-MM-dd');
+  const todayIso = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
+
+  const range = sheet.getRange(2, 1, lastRow - 1, STUDENT_HEADERS.length);
+  const values = range.getValues();
+  let changed = false;
+
+  for (let i = 0; i < values.length; i++) {
+    const r = values[i];
+    const att = String(r[7] || '');
+    if (att !== 'leave' && att !== 'reschedule') continue;
+
+    const ref = toIsoDateCell_(r[20]) || noteDateIso_(r[8], todayIso) || toIsoDateCell_(r[16]);
+    if (!ref || ref >= mondayIso) continue;
+
+    r[6] = false;      // isPrepped
+    r[7] = 'normal';   // attendance
+    r[8] = '';         // note
+    r[20] = '';        // attendanceFor
+    changed = true;
+  }
+
+  if (changed) range.setValues(values);
+  return changed;
+}
+
+/** 將儲存格值（Date 或字串）轉為 yyyy-MM-dd，無法辨識則回傳空字串 */
+function toIsoDateCell_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    return Utilities.formatDate(v, 'Asia/Taipei', 'yyyy-MM-dd');
+  }
+  const s = String(v || '').trim();
+  const m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!m) return '';
+  return m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2);
+}
+
+/** 從「11/29 請假」取出日期，年份取最接近今天的一年 */
+function noteDateIso_(note, todayIso) {
+  const m = String(note || '').match(/(\d{1,2})\/(\d{1,2})/);
+  if (!m) return '';
+  const mm = Number(m[1]);
+  const dd = Number(m[2]);
+  if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return '';
+  const y = Number(todayIso.slice(0, 4));
+  const today = new Date(y, Number(todayIso.slice(5, 7)) - 1, Number(todayIso.slice(8, 10)));
+  let best = null;
+  [y - 1, y, y + 1].forEach(function (yy) {
+    const cand = new Date(yy, mm - 1, dd);
+    if (!best || Math.abs(cand - today) < Math.abs(best - today)) best = cand;
+  });
+  return best.getFullYear() + '-' + ('0' + (best.getMonth() + 1)).slice(-2) + '-' + ('0' + best.getDate()).slice(-2);
 }
 
 /* ==================== 工具函式 ==================== */
@@ -565,6 +653,12 @@ function ensureSheet_(ss, name, headers) {
   } else if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
     sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < headers.length) {
+    // 舊版試算表自動補上新欄位表頭
+    if (sheet.getMaxColumns() < headers.length) {
+      sheet.insertColumnsAfter(sheet.getMaxColumns(), headers.length - sheet.getMaxColumns());
+    }
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
   }
   return sheet;
 }
