@@ -3226,7 +3226,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.13.1';
+    const APP_VERSION = 'v1.13.2';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
@@ -3775,6 +3775,19 @@
     }
 
     /** 由 App 自動帶入的備註（可安全覆蓋或清掉），手打的內容不動 */
+    /** 出缺徽章文字：本週請假多顯示請假日期（預設本週日），例如「本週請假 12/06」 */
+    function attendanceBadgeLabel(s) {
+      const label = ATTENDANCE_LABELS[s.attendance] || '';
+      if (s.attendance !== 'leave') return label;
+      const d = parseLooseDate(s.attendanceFor) || parseNoteDate(s.note) || getUpcomingSunday();
+      return `${label} ${formatMMDD(d)}`;
+    }
+
+    /** 請假備註只是「12/06 請假」這種自動字樣時，徽章已經有日期，就不重複顯示 */
+    function isLeaveDateOnlyNote(s) {
+      return s.attendance === 'leave' && /^\d{1,2}\/\d{1,2}\s*請假$/.test(String(s.note || '').trim());
+    }
+
     function isAutoAttendanceNote(note) {
       const n = String(note || '').trim();
       return !n || /^\d{1,2}\/\d{1,2}\s*(請假|改到.*)$/.test(n);
@@ -3889,7 +3902,7 @@
     }
 
     function absentExportText(s) {
-      const label = ABSENT_EXPORT_LABELS[s.attendance] || '未到';
+      const label = s.attendance === 'leave' ? attendanceBadgeLabel(s).replace('本週', '') : (ABSENT_EXPORT_LABELS[s.attendance] || '未到');
       const note = s.attendance === 'reschedule' && s.note ? `，${s.note.trim()}` : '';
       return `${s.name}（${label}${note}）`;
     }
@@ -3934,7 +3947,7 @@
           : present.map(s => `<span class="export-name-chip">${escapeHtml(s.name)}</span>`).join('');
         const absentHtml = absent.map(s => {
           const sub = s.attendance === 'reschedule' && s.note ? `<span class="chip-note">${escapeHtml(s.note.trim())}</span>` : '';
-          return `<span class="export-name-chip absent ${escapeHtml(s.attendance)}">${escapeHtml(s.name)}<span class="chip-status">${escapeHtml(ABSENT_EXPORT_LABELS[s.attendance] || '未到')}</span>${sub}</span>`;
+          return `<span class="export-name-chip absent ${escapeHtml(s.attendance)}">${escapeHtml(s.name)}<span class="chip-status">${escapeHtml(s.attendance === 'leave' ? attendanceBadgeLabel(s).replace('本週', '') : (ABSENT_EXPORT_LABELS[s.attendance] || '未到'))}</span>${sub}</span>`;
         }).join('');
 
         return `
@@ -4544,8 +4557,8 @@
         const rowsHtml = groupFiltered.length === 0
           ? `<div class="class-group-empty">${hasFilter ? '此時段無符合篩選條件的學生' : '尚無學生，點右上角「＋」新增'}</div>`
           : groupFiltered.map(s => {
-              const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
-              const showNote = Boolean(s.note && s.note.trim() && s.note.trim() !== attLabel);
+              const attLabel = attendanceBadgeLabel(s);
+              const showNote = Boolean(s.note && s.note.trim() && s.note.trim() !== ATTENDANCE_LABELS[s.attendance] && !isLeaveDateOnlyNote(s));
               const showLine2 = Boolean(attLabel || showNote || (s.prepProgress && s.prepProgress.trim()));
               const rowAttClass = s.attendance === 'leave' ? 'row-leave' : (s.attendance === 'pause' ? 'row-pause' : '');
               return `
@@ -4733,7 +4746,7 @@
           ? `<div class="class-group-empty">${state.progressFilter === 'attending' ? '此時段目前無上課學生' : '尚無符合條件的學生'}</div>`
           : groupFiltered.map(s => {
               const absent = s.attendance === 'leave' || s.attendance === 'pause';
-              const attLabel = ATTENDANCE_LABELS[s.attendance] || '';
+              const attLabel = attendanceBadgeLabel(s);
               const loggedWeek = isProgressLoggedThisWeek(s);
               const pLabel = getProgressDateLabel(s);
               const dateHtml = !absent && loggedWeek
@@ -5735,7 +5748,7 @@
         if (groupList.length === 0) return '';
 
         const cardsHtml = groupList.map(s => {
-          const attLbl = ATTENDANCE_LABELS[s.attendance] || '';
+          const attLbl = attendanceBadgeLabel(s);
           const acctRows = acctPlatforms
             .filter(f => s[f.key] && String(s[f.key]).trim())
             .map(f => `
