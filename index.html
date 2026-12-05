@@ -312,6 +312,46 @@
       color: var(--text);
     }
 
+    .export-absent-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .export-name-chip.absent {
+      background: transparent;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+    }
+
+    .export-name-chip .chip-status {
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .export-name-chip.leave .chip-status {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .export-name-chip.reschedule .chip-status {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .export-name-chip.pause .chip-status {
+      background: var(--card-subtle);
+      color: var(--text-muted);
+    }
+
+    .export-name-chip .chip-note {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
     .export-name-chip .chip-sub {
       font-size: 11.5px;
       font-weight: 600;
@@ -3148,7 +3188,7 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title" id="exportListTitle">本週上課名單</h3>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">只列正常上課（已排除請假、改期、停課），方便登記教室系統</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">上課學生在上方，請假、改期、停課另外標註，方便登記教室系統</div>
         </div>
         <button class="small-icon-btn" data-close-modal="exportListModal" aria-label="關閉">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -3186,7 +3226,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.13.0';
+    const APP_VERSION = 'v1.13.1';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
@@ -3837,56 +3877,74 @@
       return (s.attendance || 'normal') === 'normal';
     }
 
+    /** 沒來上課的狀態標籤（匯出名單用） */
+    const ABSENT_EXPORT_LABELS = { leave: '請假', reschedule: '改期', pause: '停課' };
+
+    function splitWeeklyRoster(groupName) {
+      const all = state.data.students.filter(s => s.classGroup === groupName);
+      return {
+        present: all.filter(isInWeeklyRoster),
+        absent: all.filter(s => !isInWeeklyRoster(s))
+      };
+    }
+
+    function absentExportText(s) {
+      const label = ABSENT_EXPORT_LABELS[s.attendance] || '未到';
+      const note = s.attendance === 'reschedule' && s.note ? `，${s.note.trim()}` : '';
+      return `${s.name}（${label}${note}）`;
+    }
+
     function buildAttendanceExportText() {
       const sunLabel = getSundayLabel();
-      const students = state.data.students;
-
-      const isAttending = isInWeeklyRoster;
       const lines = [`${sunLabel} 上課名單`];
-      let totalCount = 0;
+      let presentTotal = 0;
+      let absentTotal = 0;
 
       state.data.classes.forEach(cls => {
-        const list = students.filter(s => s.classGroup === cls.name && isAttending(s));
-        // 「代課」若無人出席則省略，週日固定時段一律列出方便對照
-        if (cls.name === '代課' && list.length === 0) return;
+        const { present, absent } = splitWeeklyRoster(cls.name);
+        // 「代課」若沒有任何學生則省略，週日固定時段一律列出方便對照
+        if (cls.name === '代課' && present.length === 0 && absent.length === 0) return;
 
-        totalCount += list.length;
+        presentTotal += present.length;
+        absentTotal += absent.length;
         lines.push('');
-        lines.push(`【${cls.name}】${list.length}人`);
-        if (list.length === 0) {
-          lines.push('（無）');
-        } else {
-          lines.push(list.map(s => s.name).join('、'));
-        }
+        lines.push(`【${cls.name}】上課 ${present.length} 人${absent.length ? `，未到 ${absent.length} 人` : ''}`);
+        lines.push(present.length ? present.map(s => s.name).join('、') : '（無人上課）');
+        if (absent.length) lines.push('未到：' + absent.map(absentExportText).join('、'));
       });
 
       lines.push('');
-      lines.push(`總計：${totalCount}人`);
+      lines.push(`總計：上課 ${presentTotal} 人${absentTotal ? `，未到 ${absentTotal} 人` : ''}`);
       return lines.join('\n');
     }
 
     function renderAttendanceExportVisual() {
       const sunLabel = getSundayLabel();
-      const students = state.data.students;
-      const isAttending = isInWeeklyRoster;
       let totalCount = 0;
+      let absentCount = 0;
 
       const groupsHtml = state.data.classes.map(cls => {
-        const list = students.filter(s => s.classGroup === cls.name && isAttending(s));
-        if (cls.name === '代課' && list.length === 0) return '';
-        totalCount += list.length;
+        const { present, absent } = splitWeeklyRoster(cls.name);
+        if (cls.name === '代課' && present.length === 0 && absent.length === 0) return '';
+        totalCount += present.length;
+        absentCount += absent.length;
 
-        const chipsHtml = list.length === 0
+        const presentHtml = present.length === 0
           ? `<span style="font-size:13px;color:var(--text-muted);">此時段無上課學生</span>`
-          : list.map(s => `<span class="export-name-chip">${escapeHtml(s.name)}</span>`).join('');
+          : present.map(s => `<span class="export-name-chip">${escapeHtml(s.name)}</span>`).join('');
+        const absentHtml = absent.map(s => {
+          const sub = s.attendance === 'reschedule' && s.note ? `<span class="chip-note">${escapeHtml(s.note.trim())}</span>` : '';
+          return `<span class="export-name-chip absent ${escapeHtml(s.attendance)}">${escapeHtml(s.name)}<span class="chip-status">${escapeHtml(ABSENT_EXPORT_LABELS[s.attendance] || '未到')}</span>${sub}</span>`;
+        }).join('');
 
         return `
           <div class="export-group-box">
             <div class="export-group-head">
               <span class="export-group-name">${escapeHtml(cls.name)}</span>
-              <span class="export-group-cnt ${list.length === 0 ? 'zero' : ''}">${list.length} 人</span>
+              <span class="export-group-cnt ${present.length === 0 ? 'zero' : ''}">上課 ${present.length} 人${absent.length ? ` · 未到 ${absent.length}` : ''}</span>
             </div>
-            <div class="export-name-chips">${chipsHtml}</div>
+            <div class="export-name-chips">${presentHtml}</div>
+            ${absent.length ? `<div class="export-name-chips export-absent-row">${absentHtml}</div>` : ''}
           </div>
         `;
       }).join('');
@@ -3909,7 +3967,7 @@
         ${payHtml}
         <div class="export-summary-bar">
           <span>${escapeHtml(sunLabel)} 上課名單</span>
-          <span>共 ${totalCount} 人</span>
+          <span>上課 ${totalCount} 人${absentCount ? ` · 未到 ${absentCount}` : ''}</span>
         </div>
         ${groupsHtml}
       `;
