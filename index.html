@@ -312,38 +312,47 @@
       color: var(--text);
     }
 
-    .export-absent-row {
-      margin-top: 8px;
-      padding-top: 8px;
+    .export-line {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 8px;
+      align-items: start;
+      padding: 7px 0;
+    }
+
+    .export-line + .export-line {
       border-top: 1px dashed var(--border);
     }
 
-    .export-name-chip.absent {
+    .export-line-label {
+      justify-self: start;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: var(--card-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .export-line-label.leave { background: var(--danger-soft); color: var(--danger); }
+    .export-line-label.reschedule, .export-line-label.pay { background: var(--amber-soft); color: var(--amber); }
+
+    .export-none {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 30px;
+    }
+
+    .export-name-chip.absent, .export-name-chip.pay {
       background: transparent;
       color: var(--text-secondary);
       flex-wrap: wrap;
     }
 
-    .export-name-chip .chip-status {
-      padding: 1px 7px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-    }
-
-    .export-name-chip.leave .chip-status {
-      background: var(--danger-soft);
-      color: var(--danger);
-    }
-
-    .export-name-chip.reschedule .chip-status {
-      background: var(--amber-soft);
-      color: var(--amber);
-    }
-
-    .export-name-chip.pause .chip-status {
-      background: var(--card-subtle);
-      color: var(--text-muted);
+    .export-name-chip .export-pay-done-btn {
+      margin-left: 4px;
     }
 
     .export-name-chip .chip-note {
@@ -363,15 +372,15 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 12px;
-      border-radius: 12px;
-      font-size: 12.5px;
-      font-weight: 600;
+      padding: 10px 14px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
       margin-bottom: 10px;
       line-height: 1.4;
-      background: var(--amber-soft);
-      color: var(--amber);
-      border: 1px solid rgba(180, 83, 9, 0.18);
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1.5px solid var(--danger);
     }
 
     .missing-log-bar.all-done {
@@ -1076,6 +1085,37 @@
       color: var(--green);
     }
 
+    .resched-box {
+      margin: 10px 0 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--amber-soft);
+    }
+
+    .resched-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--amber);
+      margin-bottom: 8px;
+    }
+
+    .resched-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 8px;
+    }
+
+    .resched-row .form-input, .resched-row .form-select {
+      min-width: 0;
+      font-size: 16px;
+    }
+
+    .resched-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
     .pay-row {
       display: grid;
       grid-template-columns: 1fr auto;
@@ -1199,7 +1239,23 @@
 
     /* 課後進度列樣式 */
     .student-row.is-absent {
-      opacity: 0.62;
+      background: var(--card-subtle);
+    }
+
+    .student-row.is-absent .student-row-main {
+      opacity: 0.5;
+      filter: grayscale(1);
+    }
+
+    .unlogged-pill {
+      flex-shrink: 0;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
     }
 
     .progress-focus-badge {
@@ -2867,11 +2923,18 @@
             <button type="button" class="att-choice-btn" data-att="reschedule">本週改期</button>
             <button type="button" class="att-choice-btn" data-att="pause">暫時停課</button>
           </div>
-          <input type="text" id="qlNote" class="form-input" placeholder="例：11/29 請假、改到下午兩點">
+          <div class="resched-box" id="qlReschedBox" hidden>
+            <div class="resched-title">改到哪一天、哪個時段？</div>
+            <div class="resched-row">
+              <input type="date" id="qlReschedDate" class="form-input" aria-label="改期日期">
+              <select id="qlReschedSlot" class="form-select" aria-label="改期時段"></select>
+            </div>
+            <div class="resched-hint">選好會自動寫進備註，下次打開就看得到</div>
+          </div>
+          <input type="text" id="qlNote" class="form-input" placeholder="例：11/29 請假">
           <div class="quick-tags-row" id="quickNoteTags">
             <button type="button" class="quick-tag-btn" data-qnote="today_leave">本週請假</button>
             <button type="button" class="quick-tag-btn" data-qnote="next_leave">下週請假</button>
-            <button type="button" class="quick-tag-btn" data-qnote="reschedule">改到下午兩點</button>
             <button type="button" class="quick-tag-btn" data-qnote="clear">清除備註</button>
           </div>
         </div>
@@ -3028,14 +3091,20 @@
             <button type="button" class="att-choice-btn" data-att="reschedule">本週改期</button>
             <button type="button" class="att-choice-btn" data-att="pause">暫時停課</button>
           </div>
+          <div class="resched-box" id="saReschedBox" hidden>
+            <div class="resched-title">改到哪一天、哪個時段？</div>
+            <div class="resched-row">
+              <input type="date" id="saReschedDate" class="form-input" aria-label="改期日期">
+              <select id="saReschedSlot" class="form-select" aria-label="改期時段"></select>
+            </div>
+            <div class="resched-hint">選好會自動寫進備註，下次打開就看得到</div>
+          </div>
           <div class="form-group">
             <label class="form-label" for="saNote">改期時間 / 請假備註</label>
-            <input type="text" id="saNote" class="form-input" placeholder="例：11/29請假、改到下午兩點">
+            <input type="text" id="saNote" class="form-input" placeholder="例：11/29 請假（改期請用上方選日期與時段）">
             <div class="quick-tags-row" id="saNoteTags">
               <button type="button" class="quick-tag-btn" data-sanote="today_leave">本週請假</button>
               <button type="button" class="quick-tag-btn" data-sanote="next_leave">下週請假</button>
-              <button type="button" class="quick-tag-btn" data-sanote="reschedule_1400">改到 14:00</button>
-              <button type="button" class="quick-tag-btn" data-sanote="reschedule_1530">改到 15:30</button>
               <button type="button" class="quick-tag-btn" data-sanote="clear">清除</button>
             </div>
           </div>
@@ -3188,7 +3257,7 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title" id="exportListTitle">本週上課名單</h3>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">上課學生在上方，請假、改期、停課另外標註，方便登記教室系統</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">依上課時段列出上課、請假與要登記的繳費，方便登記教室系統</div>
         </div>
         <button class="small-icon-btn" data-close-modal="exportListModal" aria-label="關閉">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -3226,7 +3295,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.13.2';
+    const APP_VERSION = 'v1.14.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
@@ -3732,6 +3801,11 @@
       return ref < getWeekMonday();
     }
 
+    /** 課後進度：請假、改期、停課本週不在原時段上課 → 不提醒登記進度 */
+    function isAbsentForProgress(s) {
+      return s.attendance === 'leave' || s.attendance === 'pause' || s.attendance === 'reschedule';
+    }
+
     /** 本週（週一～週日）是否已登記進度 */
     function isProgressLoggedThisWeek(s) {
       const d = parseLooseDate(s.progressAt);
@@ -3807,7 +3881,7 @@
         input.value = '';
       } else if (att === 'leave') {
         if (isAutoAttendanceNote(cur)) input.value = `${sundayLabelFromToday()} 請假`;
-      } else if (/請假/.test(cur) && isAutoAttendanceNote(cur)) {
+      } else if (att === 'pause' ? isAutoAttendanceNote(cur) : (/請假/.test(cur) && isAutoAttendanceNote(cur))) {
         input.value = '';
       }
     }
@@ -3890,97 +3964,108 @@
       return (s.attendance || 'normal') === 'normal';
     }
 
-    /** 沒來上課的狀態標籤（匯出名單用） */
-    const ABSENT_EXPORT_LABELS = { leave: '請假', reschedule: '改期', pause: '停課' };
-
-    function splitWeeklyRoster(groupName) {
-      const all = state.data.students.filter(s => s.classGroup === groupName);
-      return {
-        present: all.filter(isInWeeklyRoster),
-        absent: all.filter(s => !isInWeeklyRoster(s))
-      };
+    /** 改期備註去掉開頭的本週日期，只留「改到 12/13 週日 14:00-15:20」 */
+    function rescheduleTargetText(s) {
+      return String(s.note || '').trim().replace(/^\d{1,2}\/\d{1,2}\s*/, '') || '改期';
     }
 
-    function absentExportText(s) {
-      const label = s.attendance === 'leave' ? attendanceBadgeLabel(s).replace('本週', '') : (ABSENT_EXPORT_LABELS[s.attendance] || '未到');
-      const note = s.attendance === 'reschedule' && s.note ? `，${s.note.trim()}` : '';
-      return `${s.name}（${label}${note}）`;
+    function leaveDateText(s) {
+      const d = parseLooseDate(s.attendanceFor) || parseNoteDate(s.note) || getUpcomingSunday();
+      return formatMMDD(d);
+    }
+
+    /** 依上課時段整理本週名單：上課／請假／改期／停課／要登記繳費 */
+    function buildSlotRosters() {
+      const students = state.data.students;
+      const names = state.data.classes.map(c => c.name);
+      const orphan = students.some(s => !names.includes(s.classGroup));
+      if (orphan) names.push('未分時段');
+      return names.map(name => {
+        const all = students.filter(s => (name === '未分時段' ? !state.data.classes.some(c => c.name === s.classGroup) : s.classGroup === name));
+        const by = att => all.filter(s => (s.attendance || 'normal') === att);
+        return {
+          name,
+          total: all.length,
+          present: all.filter(isInWeeklyRoster),
+          leave: by('leave'),
+          reschedule: by('reschedule'),
+          pause: by('pause'),
+          pay: all.filter(s => s.payDate && !s.payRegistered)
+            .sort((x, y) => String(x.payDate).localeCompare(String(y.payDate)))
+        };
+      }).filter(g => !(g.name === '代課' && g.total === 0) && !(g.name === '未分時段' && g.total === 0));
     }
 
     function buildAttendanceExportText() {
-      const sunLabel = getSundayLabel();
-      const lines = [`${sunLabel} 上課名單`];
-      let presentTotal = 0;
-      let absentTotal = 0;
+      const groups = buildSlotRosters();
+      const lines = [`${getSundayLabel()} 上課名單`];
+      const sum = { present: 0, leave: 0, reschedule: 0, pause: 0, pay: 0 };
 
-      state.data.classes.forEach(cls => {
-        const { present, absent } = splitWeeklyRoster(cls.name);
-        // 「代課」若沒有任何學生則省略，週日固定時段一律列出方便對照
-        if (cls.name === '代課' && present.length === 0 && absent.length === 0) return;
-
-        presentTotal += present.length;
-        absentTotal += absent.length;
+      groups.forEach(g => {
+        Object.keys(sum).forEach(k => { sum[k] += g[k].length; });
         lines.push('');
-        lines.push(`【${cls.name}】上課 ${present.length} 人${absent.length ? `，未到 ${absent.length} 人` : ''}`);
-        lines.push(present.length ? present.map(s => s.name).join('、') : '（無人上課）');
-        if (absent.length) lines.push('未到：' + absent.map(absentExportText).join('、'));
+        lines.push(`【${g.name}】`);
+        lines.push(`上課：${g.present.length ? g.present.map(s => s.name).join('、') : '無'}`);
+        lines.push(`請假：${g.leave.length ? g.leave.map(s => `${s.name}（${leaveDateText(s)}）`).join('、') : '無'}`);
+        if (g.reschedule.length) lines.push(`改期：${g.reschedule.map(s => `${s.name}（${rescheduleTargetText(s)}）`).join('、')}`);
+        if (g.pause.length) lines.push(`停課：${g.pause.map(s => s.name).join('、')}`);
+        if (g.pay.length) lines.push(`登記繳費：${g.pay.map(s => `${s.name}（${payDateLabel(s)} 繳費）`).join('、')}`);
       });
 
       lines.push('');
-      lines.push(`總計：上課 ${presentTotal} 人${absentTotal ? `，未到 ${absentTotal} 人` : ''}`);
+      const extra = [
+        sum.leave ? `請假 ${sum.leave}` : '',
+        sum.reschedule ? `改期 ${sum.reschedule}` : '',
+        sum.pause ? `停課 ${sum.pause}` : '',
+        sum.pay ? `待登記繳費 ${sum.pay}` : ''
+      ].filter(Boolean);
+      lines.push(`總計：上課 ${sum.present} 人${extra.length ? '，' + extra.join('，') : ''}`);
       return lines.join('\n');
     }
 
     function renderAttendanceExportVisual() {
-      const sunLabel = getSundayLabel();
+      const groups = buildSlotRosters();
       let totalCount = 0;
-      let absentCount = 0;
+      let leaveCount = 0;
+      let payCount = 0;
 
-      const groupsHtml = state.data.classes.map(cls => {
-        const { present, absent } = splitWeeklyRoster(cls.name);
-        if (cls.name === '代課' && present.length === 0 && absent.length === 0) return '';
-        totalCount += present.length;
-        absentCount += absent.length;
+      const chip = (s, cls = '', sub = '') =>
+        `<span class="export-name-chip ${cls}">${escapeHtml(s.name)}${sub ? `<span class="chip-note">${escapeHtml(sub)}</span>` : ''}</span>`;
+      const row = (label, cls, inner) => `
+        <div class="export-line">
+          <span class="export-line-label ${cls}">${label}</span>
+          <div class="export-name-chips">${inner}</div>
+        </div>`;
+      const none = '<span class="export-none">無</span>';
 
-        const presentHtml = present.length === 0
-          ? `<span style="font-size:13px;color:var(--text-muted);">此時段無上課學生</span>`
-          : present.map(s => `<span class="export-name-chip">${escapeHtml(s.name)}</span>`).join('');
-        const absentHtml = absent.map(s => {
-          const sub = s.attendance === 'reschedule' && s.note ? `<span class="chip-note">${escapeHtml(s.note.trim())}</span>` : '';
-          return `<span class="export-name-chip absent ${escapeHtml(s.attendance)}">${escapeHtml(s.name)}<span class="chip-status">${escapeHtml(s.attendance === 'leave' ? attendanceBadgeLabel(s).replace('本週', '') : (ABSENT_EXPORT_LABELS[s.attendance] || '未到'))}</span>${sub}</span>`;
-        }).join('');
-
+      const groupsHtml = groups.map(g => {
+        totalCount += g.present.length;
+        leaveCount += g.leave.length;
+        payCount += g.pay.length;
+        const payChips = g.pay.map(s => `
+          <span class="export-name-chip pay">${escapeHtml(s.name)}<span class="chip-note">${escapeHtml(payDateLabel(s))} 繳費</span>
+            <button type="button" class="export-pay-done-btn" data-pay-done="${escapeHtml(s.id)}">已登記</button>
+          </span>`).join('');
         return `
           <div class="export-group-box">
             <div class="export-group-head">
-              <span class="export-group-name">${escapeHtml(cls.name)}</span>
-              <span class="export-group-cnt ${present.length === 0 ? 'zero' : ''}">上課 ${present.length} 人${absent.length ? ` · 未到 ${absent.length}` : ''}</span>
+              <span class="export-group-name">${escapeHtml(g.name)}</span>
+              <span class="export-group-cnt ${g.present.length === 0 ? 'zero' : ''}">上課 ${g.present.length} 人</span>
             </div>
-            <div class="export-name-chips">${presentHtml}</div>
-            ${absent.length ? `<div class="export-name-chips export-absent-row">${absentHtml}</div>` : ''}
+            ${row('上課', 'present', g.present.length ? g.present.map(s => chip(s)).join('') : none)}
+            ${row('請假', 'leave', g.leave.length ? g.leave.map(s => chip(s, 'absent', leaveDateText(s))).join('') : none)}
+            ${g.reschedule.length ? row('改期', 'reschedule', g.reschedule.map(s => chip(s, 'absent', rescheduleTargetText(s))).join('')) : ''}
+            ${g.pause.length ? row('停課', 'pause', g.pause.map(s => chip(s, 'absent')).join('')) : ''}
+            ${g.pay.length ? row('登記繳費', 'pay', payChips) : ''}
           </div>
         `;
       }).join('');
 
-      const pending = getPendingPayments();
-      const payHtml = pending.length === 0 ? '' : `
-        <div class="export-pay-box">
-          <div class="export-pay-title">要登記繳費（${pending.length} 筆）</div>
-          ${pending.map(x => `
-            <div class="export-pay-item">
-              <div><span class="export-pay-name">${escapeHtml(x.name)}</span><span class="export-pay-date">${escapeHtml(payDateLabel(x))} 繳費</span></div>
-              <button type="button" class="export-pay-done-btn" data-pay-done="${escapeHtml(x.id)}">已登記</button>
-            </div>
-          `).join('')}
-        </div>
-      `;
-
       const box = document.getElementById('exportVisualContent');
       box.innerHTML = `
-        ${payHtml}
         <div class="export-summary-bar">
-          <span>${escapeHtml(sunLabel)} 上課名單</span>
-          <span>上課 ${totalCount} 人${absentCount ? ` · 未到 ${absentCount}` : ''}</span>
+          <span>${escapeHtml(getSundayLabel())} 上課名單</span>
+          <span>上課 ${totalCount} 人${leaveCount ? ` · 請假 ${leaveCount}` : ''}${payCount ? ` · 繳費 ${payCount}` : ''}</span>
         </div>
         ${groupsHtml}
       `;
@@ -4652,7 +4737,7 @@
       // 1. 時段膠囊（若存在才渲染）
       const pillsEl = document.getElementById('progressClassPills');
       const students = state.data.students;
-      const isAttending = (s) => s.attendance !== 'leave' && s.attendance !== 'pause';
+      const isAttending = (s) => !isAbsentForProgress(s);
       if (pillsEl) {
         const totalAttending = students.filter(isAttending).length;
         let pillsHtml = `
@@ -4707,7 +4792,7 @@
       const hasSearch = Boolean(q);
 
       const matchProgress = (s) => {
-        const absent = s.attendance === 'leave' || s.attendance === 'pause';
+        const absent = isAbsentForProgress(s);
         if (state.progressFilter === 'attending' && absent) return false;
         if (state.progressFilter === 'unlogged' && (absent || isProgressLoggedThisWeek(s))) return false;
         if (state.progressFilter === 'absent' && !absent) return false;
@@ -4745,20 +4830,23 @@
         const rowsHtml = groupFiltered.length === 0
           ? `<div class="class-group-empty">${state.progressFilter === 'attending' ? '此時段目前無上課學生' : '尚無符合條件的學生'}</div>`
           : groupFiltered.map(s => {
-              const absent = s.attendance === 'leave' || s.attendance === 'pause';
+              const absent = isAbsentForProgress(s);
               const attLabel = attendanceBadgeLabel(s);
               const loggedWeek = isProgressLoggedThisWeek(s);
               const pLabel = getProgressDateLabel(s);
+              // 請假／改期／停課：反灰、不提醒未登；有來上課才在名字前面顯示醒目的「未登」
+              const unloggedHtml = !absent && !loggedWeek && isClassDay
+                ? '<span class="unlogged-pill">未登</span>'
+                : '';
               const dateHtml = !absent && loggedWeek
                 ? `<span class="date-tag logged-today">✓ ${escapeHtml(pLabel)}</span>`
-                : (!absent && isClassDay
-                    ? `<span class="date-tag unlogged-today">● ${escapeHtml(pLabel || '未登')}</span>`
-                    : (pLabel ? `<span class="date-tag">${escapeHtml(pLabel)}</span>` : ''));
+                : (pLabel && !unloggedHtml ? `<span class="date-tag">${escapeHtml(pLabel)}</span>` : '');
               return `
                 <div class="student-row ${absent ? 'is-absent' : ''}" data-pstu-id="${escapeHtml(s.id)}">
                   <div class="progress-row-left"></div>
                   <button type="button" class="student-row-main" data-open-progress="${escapeHtml(s.id)}">
                     <div class="student-line1">
+                      ${unloggedHtml}
                       <span class="student-name">${escapeHtml(s.name || '未命名')}</span>
                       ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
                       ${dateHtml}
@@ -4966,7 +5054,7 @@
       const out = [];
       targets.forEach(g => {
         state.data.students.forEach(st => {
-          if (st.classGroup === g && st.attendance !== 'leave' && st.attendance !== 'pause') out.push(st);
+          if (st.classGroup === g && !isAbsentForProgress(st)) out.push(st);
         });
       });
       return out;
@@ -5018,6 +5106,47 @@
       document.querySelectorAll('#qlAttGrid [data-att]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.att === state.qlAttendance);
       });
+      refreshReschedBox('ql', state.qlAttendance);
+    }
+
+    /* ==================== 改期：選日期＋時段，自動寫進備註 ==================== */
+    /** 備註格式：「12/06 改到 12/13 週日 14:00-15:20」（開頭為本週上課日，過週自動恢復用） */
+    function parseReschedNote(note) {
+      const m = String(note || '').match(/改到\s*(\d{1,2}\/\d{1,2})\s*(.*)$/);
+      if (!m) return null;
+      return { date: parseNoteDate(m[1]), slot: m[2].trim() };
+    }
+
+    function refreshReschedBox(pf, att) {
+      const boxEl = document.getElementById(pf + 'ReschedBox');
+      if (!boxEl) return;
+      const show = att === 'reschedule';
+      boxEl.hidden = !show;
+      if (!show) return;
+      const sel = document.getElementById(pf + 'ReschedSlot');
+      const dateEl = document.getElementById(pf + 'ReschedDate');
+      const parsed = parseReschedNote(document.getElementById(pf + 'Note').value);
+      const slots = state.data.classes.map(c => c.name);
+      if (parsed && parsed.slot && !slots.includes(parsed.slot)) slots.push(parsed.slot);
+      sel.innerHTML = '<option value="">請選擇時段</option>' + slots.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      dateEl.value = toISODate((parsed && parsed.date) || getUpcomingSunday());
+      sel.value = parsed && parsed.slot ? parsed.slot : '';
+    }
+
+    function applyReschedNote(pf) {
+      const dateVal = document.getElementById(pf + 'ReschedDate').value;
+      const slot = document.getElementById(pf + 'ReschedSlot').value;
+      const d = parseLooseDate(dateVal);
+      if (!d || !slot) return;
+      document.getElementById(pf + 'Note').value = `${sundayLabelFromToday()} 改到 ${formatMMDD(d)} ${slot}`;
+    }
+
+    /** 選了改期卻沒選時段 → 擋下並提示 */
+    function reschedMissing(pf, att) {
+      if (att !== 'reschedule') return false;
+      if (document.getElementById(pf + 'ReschedSlot').value && document.getElementById(pf + 'ReschedDate').value) return false;
+      showToast('請選擇改到哪一天、哪個時段');
+      return true;
     }
 
     function loadQuickLogStudentFields(stuId) {
@@ -5059,6 +5188,7 @@
       const stuId = document.getElementById('qlStudent').value;
       const stu = state.data.students.find(x => x.id === stuId);
       if (!stu) return showToast('請先選擇一位學生');
+      if (reschedMissing('ql', state.qlAttendance)) return;
 
       const autoPrepped = state.qlAttendance === 'leave' || state.qlAttendance === 'pause';
       const updated = {
@@ -5120,6 +5250,7 @@
       document.querySelectorAll('#saAttGrid [data-att]').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.att === state.saAttendance);
       });
+      refreshReschedBox('sa', state.saAttendance);
     }
 
     function setSaAcctEditMode(editing) {
@@ -5176,8 +5307,8 @@
 
       // 分頁 2：出缺 / 繳費 / 時段（一律顯示目前狀態，不再自動切成請假）
       const curAtt = stu.attendance || 'normal';
-      setSaAttendance(curAtt);
       document.getElementById('saNote').value = curAtt === 'normal' ? '' : (stu.note || '');
+      setSaAttendance(curAtt);
       renderSaPayBox(stu);
       const clsSel = document.getElementById('saClass');
       clsSel.innerHTML = state.data.classes.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
@@ -5203,6 +5334,7 @@
       const id = document.getElementById('saStuId').value;
       const stu = state.data.students.find(s => s.id === id);
       if (!stu) return;
+      if (reschedMissing('sa', state.saAttendance)) return;
 
       const autoPrepped = state.saAttendance === 'leave' || state.saAttendance === 'pause';
       const updated = {
@@ -5932,9 +6064,6 @@
           } else if (mode === 'next_leave') {
             setQlAttendance('leave');
             input.value = `${nextSunStr} 請假`;
-          } else if (mode === 'reschedule') {
-            setQlAttendance('reschedule');
-            input.value = `${sunStr} 改到下午兩點`;
           } else if (mode === 'clear') {
             setQlAttendance('normal');
             input.value = '';
@@ -5964,6 +6093,14 @@
         });
       });
       document.getElementById('saPayRecordBtn').addEventListener('click', handleRecordPayment);
+      ['sa', 'ql'].forEach(pf => {
+        ['ReschedDate', 'ReschedSlot'].forEach(suffix => {
+          document.getElementById(pf + suffix).addEventListener('change', () => {
+            applyReschedNote(pf);
+            if (pf === 'ql') saveQuickLogDraft();
+          });
+        });
+      });
       document.getElementById('saPayClearBtn').addEventListener('click', handleClearPayment);
       document.querySelectorAll('#saNoteTags [data-sanote]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -5977,12 +6114,6 @@
           } else if (mode === 'next_leave') {
             setSaAttendance('leave');
             input.value = `${nextSunStr} 請假`;
-          } else if (mode === 'reschedule_1400') {
-            setSaAttendance('reschedule');
-            input.value = `${sunStr} 改到 14:00`;
-          } else if (mode === 'reschedule_1530') {
-            setSaAttendance('reschedule');
-            input.value = `${sunStr} 改到 15:30`;
           } else if (mode === 'clear') {
             setSaAttendance('normal');
             input.value = '';
