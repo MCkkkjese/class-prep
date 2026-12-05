@@ -40,7 +40,9 @@ const STUDENT_HEADERS = [
   'updatedLabel',
   'sortOrder',
   'progressAt',     // 最近一次登記課後進度日期 yyyy-MM-dd（每週結算用）
-  'attendanceFor'   // 請假／改期適用日期 yyyy-MM-dd（過了該週自動恢復正常出席）
+  'attendanceFor',  // 請假／改期適用日期 yyyy-MM-dd（過了該週自動恢復正常出席）
+  'payDate',        // 最近一次繳費日期 yyyy-MM-dd
+  'payRegistered'   // 該筆繳費是否已登到教室系統
 ];
 
 const CLASS_HEADERS = ['id', 'name', 'sortOrder'];
@@ -297,7 +299,9 @@ function getAllData_() {
         updatedLabel: r[17] instanceof Date ? Utilities.formatDate(r[17], 'Asia/Taipei', 'MM/dd') : String(r[17] || ''),
         sortOrder: Number(r[18] || i + 1),
         progressAt: toIsoDateCell_(r[19]),
-        attendanceFor: toIsoDateCell_(r[20])
+        attendanceFor: toIsoDateCell_(r[20]),
+        payDate: toIsoDateCell_(r[21]),
+        payRegistered: r[22] === true || String(r[22]).toUpperCase() === 'TRUE'
       });
     }
   }
@@ -380,7 +384,9 @@ function upsertStudent_(payload) {
     updatedLabel,
     Number(payload.sortOrder || 0),
     String(payload.progressAt || ''),
-    String(payload.attendanceFor || '')
+    String(payload.attendanceFor || ''),
+    String(payload.payDate || ''),
+    Boolean(payload.payRegistered)
   ];
 
   const lastRow = sheet.getLastRow();
@@ -389,6 +395,13 @@ function upsertStudent_(payload) {
     for (let i = 0; i < ids.length; i++) {
       if (String(ids[i][0]) === id) {
         if (!rowData[18]) rowData[18] = i + 1;
+        // 舊版前端沒有帶的新欄位（進度日、請假適用日、繳費）→ 保留試算表原值，避免被洗掉
+        const keepIfMissing = { progressAt: 19, attendanceFor: 20, payDate: 21, payRegistered: 22 };
+        const missing = Object.keys(keepIfMissing).filter(function (k) { return payload[k] === undefined; });
+        if (missing.length) {
+          const existing = sheet.getRange(i + 2, 1, 1, STUDENT_HEADERS.length).getValues()[0];
+          missing.forEach(function (k) { rowData[keepIfMissing[k]] = existing[keepIfMissing[k]]; });
+        }
         sheet.getRange(i + 2, 1, 1, STUDENT_HEADERS.length).setValues([rowData]);
         return;
       }
@@ -571,6 +584,12 @@ function applyWeeklyAttendanceReset_() {
   for (let i = 0; i < values.length; i++) {
     const r = values[i];
     const att = String(r[7] || '');
+    // 正常上課不應留有請假／改期備註（修正舊版殘留的「12/06 請假」）
+    if ((att === 'normal' || att === '') && String(r[8] || '') !== '') {
+      r[8] = '';
+      changed = true;
+      continue;
+    }
     if (att !== 'leave' && att !== 'reschedule') continue;
 
     const ref = toIsoDateCell_(r[20]) || noteDateIso_(r[8], todayIso) || toIsoDateCell_(r[16]);
