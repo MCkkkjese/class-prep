@@ -1,5 +1,5 @@
 /*
- * 上班備課 — Service Worker（cache-first）
+ * 捲耳貓教室課堂登記系統 — Service Worker（cache-first）
  * 只快取網頁本身，讓第二次打開直接從快取秒開、沒訊號也打得開。
  *
  * ⚠️ SHELL_CACHE 與 SHELL_FILES 必須和 index.html 裡的同名常數完全一致

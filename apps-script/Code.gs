@@ -28,6 +28,9 @@ const LOGIN_LOCK_SECONDS = 900;   // 鎖定 15 分鐘
 const SHEET_STUDENTS = 'Students';
 const SHEET_CLASSES = 'Classes';
 const SHEET_CONFIG = 'Config';
+const SHEET_RECORDS = 'Records';   // 每位學生的上課紀錄（上課／請假／改期／停課／繳費）
+const RECORD_HEADERS = ['id', 'studentId', 'type', 'date', 'teacher', 'progress', 'note', 'updatedAt'];
+const RECORD_TYPES = ['attend', 'leave', 'reschedule', 'pause', 'pay'];
 
 const STUDENT_HEADERS = [
   'id',
@@ -195,7 +198,7 @@ function doGet(e) {
     if (params.api !== '1') {
       return jsonResponse_({
         ok: true,
-        message: '上班備課 API 運作正常，請帶上 ?api=1 存取資料。'
+        message: '捲耳貓教室課堂登記系統 API 運作正常，請帶上 ?api=1 存取資料。'
       });
     }
 
@@ -255,6 +258,10 @@ function doPost(e) {
       return jsonResponse_({ ok: true, data: getAllData_(), me: publicMe_(me) });
     }
 
+    if (action === 'updateProfile') {
+      return handleUpdateProfile_(me, body.name);
+    }
+
     if (action === 'changePassword') {
       return handleChangePassword_(me, body.oldPassword, body.newPassword, body.session);
     }
@@ -288,6 +295,9 @@ function doPost(e) {
         break;
       case 'editWorkItem':
         editWorkItem_(payload);
+        break;
+      case 'saveRecords':
+        saveRecords_(payload, me);
         break;
       default:
         return jsonResponse_({ ok: false, error: '未知的操作類型：' + action });
@@ -400,11 +410,29 @@ function getAllData_() {
   }
   workSections = readSharedWork_() || workSections;
 
+  // 讀取上課紀錄
+  const records = [];
+  const recSheet = ensureSheet_(ss, SHEET_RECORDS, RECORD_HEADERS);
+  const rLast = recSheet.getLastRow();
+  if (rLast > 1) {
+    const rows = recSheet.getRange(2, 1, rLast - 1, RECORD_HEADERS.length).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i];
+      if (!r[0]) continue;
+      records.push({
+        id: String(r[0]), studentId: String(r[1] || ''), type: String(r[2] || ''),
+        date: toIsoDateCell_(r[3]), teacher: String(r[4] || ''),
+        progress: String(r[5] || '').replace(/^'/, ''), note: String(r[6] || ''), updatedAt: String(r[7] || '').replace(/^'/, '')
+      });
+    }
+  }
+
   return {
     students: students,
     classes: classes,
     benchmarks: benchmarks,
     workSections: workSections,
+    records: records,
     needsSetup: needsSetup,
     syncedAt: new Date().toISOString()
   };
@@ -502,15 +530,16 @@ function deleteStudent_(payload) {
   const ss = getSpreadsheet_();
   const sheet = ensureSheet_(ss, SHEET_STUDENTS, STUDENT_HEADERS);
   const lastRow = sheet.getLastRow();
-  if (lastRow <= 1) return;
+  if (lastRow <= 1) return deleteStudentRecords_(id);
 
   const ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
   for (let i = ids.length - 1; i >= 0; i--) {
     if (String(ids[i][0]) === id) {
       sheet.deleteRow(i + 2);
-      return;
+      break;
     }
   }
+  deleteStudentRecords_(id);
 }
 
 function resetClassPrep_(payload) {
@@ -603,6 +632,71 @@ function saveConfig_(payload) {
   if (out.length > 0) {
     sheet.getRange(2, 1, out.length, 2).setValues(out);
   }
+}
+
+/* ==================== 上課紀錄 ==================== */
+
+/**
+ * payload: { upserts: [{id, studentId, type, date, progress, note}], deletes: [id] }
+ * 老師名字一律用登入者的名字（上課紀錄才記老師；請假／改期／停課／繳費不記）。
+ */
+function saveRecords_(payload, me) {
+  const ups = Array.isArray(payload.upserts) ? payload.upserts : [];
+  const dels = (Array.isArray(payload.deletes) ? payload.deletes : []).map(String);
+  if (!ups.length && !dels.length) return;
+  const sheet = ensureSheet_(getSpreadsheet_(), SHEET_RECORDS, RECORD_HEADERS);
+  const now = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');
+  const last = sheet.getLastRow();
+  const ids = last > 1 ? sheet.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+
+  ups.forEach(function (u) {
+    const id = String(u.id || '');
+    const type = String(u.type || '');
+    if (!id || RECORD_TYPES.indexOf(type) === -1) return;
+    const row = [
+      id, String(u.studentId || ''), type, String(u.date || ''),
+      type === 'attend' ? String((me && me.name) || '') : '',
+      u.progress ? "'" + String(u.progress).replace(/^'/, '') : '',
+      String(u.note || '').slice(0, 200), "'" + now
+    ];
+    const idx = ids.indexOf(id);
+    if (idx === -1) {
+      sheet.appendRow(row);
+      ids.push(id);
+    } else {
+      sheet.getRange(idx + 2, 1, 1, RECORD_HEADERS.length).setValues([row]);
+    }
+  });
+
+  // 由下往上刪，列號才不會跑掉
+  const rows = [];
+  dels.forEach(function (id) { const i = ids.indexOf(id); if (i !== -1) rows.push(i + 2); });
+  rows.sort(function (a, b) { return b - a; }).forEach(function (r) { sheet.deleteRow(r); });
+}
+
+function deleteStudentRecords_(studentId) {
+  const sheet = ensureSheet_(getSpreadsheet_(), SHEET_RECORDS, RECORD_HEADERS);
+  const last = sheet.getLastRow();
+  if (last < 2) return;
+  const vals = sheet.getRange(2, 2, last - 1, 1).getValues();
+  for (let i = vals.length - 1; i >= 0; i--) {
+    if (String(vals[i][0]) === studentId) sheet.deleteRow(i + 2);
+  }
+}
+
+/** 改自己的老師名字（上課紀錄顯示用） */
+function handleUpdateProfile_(me, name) {
+  name = String(name || '').trim().slice(0, 40);
+  if (!name) return jsonResponse_({ ok: false, error: '請輸入老師名字' });
+  if (me.uid === 'admin') {
+    PropertiesService.getScriptProperties().setProperty('ADMIN_NAME', name);
+  } else {
+    const user = readUsers_().filter(function (u) { return u.id === me.uid; })[0];
+    if (!user) return authRequired_();
+    getUsersSheet_().getRange(user.row, 3).setValue(name);
+  }
+  me.name = name;
+  return jsonResponse_({ ok: true, me: publicMe_(me) });
 }
 
 /* ==================== 工作頁：全體老師共用 ==================== */
@@ -782,7 +876,7 @@ function getSpreadsheet_() {
 let DATA_SUFFIX_ = '';
 
 function ensureSheet_(ss, name, headers) {
-  if (DATA_SUFFIX_ && (name === SHEET_STUDENTS || name === SHEET_CLASSES || name === SHEET_CONFIG)) {
+  if (DATA_SUFFIX_ && (name === SHEET_STUDENTS || name === SHEET_CLASSES || name === SHEET_CONFIG || name === SHEET_RECORDS)) {
     name = name + DATA_SUFFIX_;
   }
   let sheet = ss.getSheetByName(name);
@@ -833,7 +927,8 @@ function getAdminCreds_() {
   const props = PropertiesService.getScriptProperties();
   return {
     email: normEmail_(props.getProperty('ADMIN_EMAIL')),
-    password: props.getProperty('ADMIN_PASSWORD') || ''
+    password: props.getProperty('ADMIN_PASSWORD') || '',
+    name: props.getProperty('ADMIN_NAME') || '管理員'
   };
 }
 
@@ -895,7 +990,7 @@ function handleLogin_(email, password) {
   let me = null;
   if (admin.email && admin.password && email === admin.email) {
     if (safeEqual_(password, admin.password)) {
-      me = { uid: 'admin', email: admin.email, name: '管理員', role: 'admin', pwv: sha256Hex_('admin:' + admin.password).slice(0, 16) };
+      me = { uid: 'admin', email: admin.email, name: admin.name, role: 'admin', isSuper: true, pwv: sha256Hex_('admin:' + admin.password).slice(0, 16) };
     }
   } else {
     const user = readUsers_().filter(function (u) { return u.email === email; })[0];
@@ -973,7 +1068,7 @@ function verifySession_(token) {
   if (info.uid === 'admin') {
     const admin = getAdminCreds_();
     if (!admin.password || info.pwv !== sha256Hex_('admin:' + admin.password).slice(0, 16)) return null;
-    return { uid: 'admin', email: admin.email, name: '管理員', role: 'admin', isSuper: true, suffix: '' };
+    return { uid: 'admin', email: admin.email, name: admin.name, role: 'admin', isSuper: true, suffix: '' };
   }
   const user = readUsers_().filter(function (u) { return u.id === info.uid; })[0];
   // 停用、刪除或改過密碼 → 舊的登入立刻失效
@@ -1069,7 +1164,7 @@ input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px so
 button{width:100%;margin-top:18px;min-height:50px;border:0;border-radius:14px;background:#1F2937;color:#fff;font-size:16px;font-weight:700}
 #msg{margin-top:12px;font-weight:700;font-size:14px}
 </style></head><body><div class="card">
-<h1>上班備課・管理員帳密</h1>
+<h1>捲耳貓教室・管理員帳密</h1>
 <p>${current.password ? '已經設定過，送出會改成新的帳密（所有裝置的管理員登入會被登出）。' : '還沒設定管理員帳密，設定後就能在 App 登入。'}這一頁只有你看得到。</p>
 <label for="em">管理員 Email</label><input id="em" type="email" value="${prefill.replace(/"/g, '&quot;')}" autocomplete="username">
 <label for="pw">管理員密碼（至少 8 個字）</label><input id="pw" type="password" autocomplete="new-password">
@@ -1088,7 +1183,7 @@ document.getElementById('go').onclick = function () {
     .saveAdminSetup({ email: em, password: pw });
 };
 </script></body></html>`;
-  return HtmlService.createHtmlOutput(html).setTitle('上班備課・管理員設定');
+  return HtmlService.createHtmlOutput(html).setTitle('捲耳貓教室・管理員設定');
 }
 
 /** 設定頁按「儲存」時呼叫（再檢查一次是不是擁有者） */
@@ -1134,7 +1229,7 @@ function handleAdmin_(action, payload, me) {
     sheet.deleteRow(target.row);
     if (payload.deleteData) {
       const ss = getSpreadsheet_();
-      [SHEET_STUDENTS, SHEET_CLASSES, SHEET_CONFIG].forEach(function (n) {
+      [SHEET_STUDENTS, SHEET_CLASSES, SHEET_CONFIG, SHEET_RECORDS].forEach(function (n) {
         const sh = ss.getSheetByName(n + '_' + target.id);
         if (sh) ss.deleteSheet(sh);
       });

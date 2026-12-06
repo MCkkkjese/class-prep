@@ -8,9 +8,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="上班備課">
+  <meta name="apple-mobile-web-app-title" content="捲耳貓教室">
   <meta name="theme-color" content="#F2F2F7" id="metaThemeColor">
-  <title>上班備課</title>
+  <title>捲耳貓教室課堂登記系統</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
@@ -2741,7 +2741,7 @@
       }
 
       .liquid-nav::before {
-        content: '上班備課';
+        content: '捲耳貓教室';
         order: -2;
         display: block;
         padding: 0 12px 14px;
@@ -3036,6 +3036,42 @@
     .slot-custom-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 6px 0 12px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; font-weight: 700; }
     .slot-custom-chip button { min-width: 32px; min-height: 32px; border: 0; background: none; color: var(--text-muted); font-size: 18px; }
 
+    /* 學生上課紀錄頁 */
+    #recordPage { z-index: 140; }
+    .rec-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; }
+    .rec-stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 4px; text-align: center; }
+    .rec-stat b { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .rec-stat span { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .rec-stat.attend b { color: var(--green); }
+    .rec-stat.leave b { color: var(--danger); }
+    .rec-stat.reschedule b { color: var(--amber); }
+    .rec-paybar { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; font-size: 14px; margin-bottom: 12px; display: flex; justify-content: space-between; gap: 8px; }
+    .rec-paybar b { font-weight: 800; }
+    .rec-month { font-size: 13px; font-weight: 800; color: var(--text-secondary); margin: 14px 4px 6px; }
+    .rec-list { background: var(--card); border: 1px solid var(--border); border-radius: 18px; overflow: hidden; }
+    .rec-row { display: grid; grid-template-columns: 58px 1fr auto; align-items: center; gap: 10px; padding: 10px 6px 10px 14px; border-bottom: 1px solid var(--border); min-height: 56px; }
+    .rec-row:last-child { border-bottom: none; }
+    .rec-date { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .rec-date small { display: block; font-size: 11.5px; font-weight: 600; color: var(--text-muted); }
+    .rec-main { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .rec-type { align-self: flex-start; padding: 2px 9px; border-radius: 8px; font-size: 12.5px; font-weight: 800; }
+    .rec-type.attend { background: var(--green-soft, rgba(21,128,61,.12)); color: var(--green); }
+    .rec-type.leave { background: var(--danger-soft); color: var(--danger); }
+    .rec-type.reschedule { background: var(--amber-soft); color: var(--amber); }
+    .rec-type.pause { background: var(--accent-soft); color: var(--text-secondary); }
+    .rec-type.pay { background: var(--accent); color: var(--bg); }
+    .rec-detail { font-size: 13.5px; color: var(--text-secondary); word-break: break-word; }
+    .rec-detail b { color: var(--text); font-weight: 700; }
+    .rec-del { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); border-radius: 12px; }
+    .rec-empty { text-align: center; padding: 36px 10px; color: var(--text-muted); font-size: 14px; }
+    .sa-record-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: var(--accent-soft); color: var(--text); font-size: 14px; font-weight: 700; }
+    .profile-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .profile-row .form-input { flex: 1; }
+    .profile-row .btn { flex: 0 0 auto; padding: 0 16px; }
+    @media (min-width: 768px) {
+      #recordPage .fs-body { max-width: 720px; width: 100%; margin: 0 auto; }
+    }
+
     .work-shared-note { font-size: 12.5px; color: var(--text-secondary); margin: -4px 4px 12px; display: flex; align-items: center; gap: 6px; }
 
     /* ==================== 使用教學 ==================== */
@@ -3132,7 +3168,7 @@
       <div class="login-icon" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       </div>
-      <h1 class="login-title" id="loginTitle">上班備課</h1>
+      <h1 class="login-title" id="loginTitle">捲耳貓教室<br>課堂登記系統</h1>
       <div class="login-tabs" role="tablist">
         <button type="button" class="login-tab active" data-login-tab="login" role="tab">登入</button>
         <button type="button" class="login-tab" data-login-tab="register" role="tab">註冊</button>
@@ -3147,7 +3183,7 @@
       </form>
 
       <form id="registerForm" class="login-form" autocomplete="on" hidden>
-        <input type="text" id="regName" class="form-input" placeholder="姓名" autocomplete="name" maxlength="40" required>
+        <input type="text" id="regName" class="form-input" placeholder="老師名字（例如：王老師）" autocomplete="name" maxlength="40" required>
         <input type="email" id="regEmail" class="form-input" placeholder="Email" autocomplete="username" inputmode="email" required>
         <input type="password" id="regPassword" class="form-input" placeholder="密碼（至少 8 個字）" autocomplete="new-password" minlength="8" required>
         <input type="password" id="regPassword2" class="form-input" placeholder="再輸入一次密碼" autocomplete="new-password" minlength="8" required>
@@ -3379,6 +3415,13 @@
           <h2>登入狀態</h2>
         </div>
         <p class="login-state-text" id="loginStateText"></p>
+        <div id="profileBox">
+          <label class="form-label" for="profileName">老師名字（上課紀錄會顯示）</label>
+          <div class="profile-row">
+            <input type="text" id="profileName" class="form-input" maxlength="40" placeholder="例如：王老師">
+            <button class="btn btn-primary" id="profileSaveBtn">儲存</button>
+          </div>
+        </div>
         <div class="account-btns">
           <button class="btn btn-primary" id="openAdminBtn" style="display:none;">管理後台<span class="admin-badge" id="adminPendingBadge" hidden></span></button>
           <button class="btn btn-secondary" id="changePwBtn">修改密碼</button>
@@ -3612,6 +3655,10 @@
           <h3 class="modal-title" id="saModalTitle">學生快速操作</h3>
           <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;" id="saModalSub"></div>
         </div>
+        <button type="button" class="sa-record-btn" id="saRecordBtn" style="margin-left:auto;margin-right:6px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          上課紀錄
+        </button>
         <button class="small-icon-btn" data-close-modal="studentActionModal" aria-label="關閉">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
@@ -3845,7 +3892,7 @@
       </div>
       <form id="adminEditForm" class="login-form" autocomplete="off">
         <input type="hidden" id="aeId">
-        <label class="form-label" for="aeName">姓名</label>
+        <label class="form-label" for="aeName">老師名字</label>
         <input type="text" id="aeName" class="form-input" maxlength="40" required>
         <label class="form-label" for="aeEmail">Email</label>
         <input type="email" id="aeEmail" class="form-input" inputmode="email" required>
@@ -3855,6 +3902,34 @@
         <button type="submit" class="btn btn-primary login-btn" id="aeSubmitBtn">儲存</button>
         <p class="login-note" id="aeNote">重設密碼後，他所有裝置都要用新密碼重新登入</p>
       </form>
+    </div>
+  </div>
+
+  <!-- 學生上課紀錄（獨立頁） -->
+  <div class="fs-page" id="recordPage" role="dialog" aria-modal="true" aria-labelledby="recordTitle" aria-hidden="true">
+    <header class="fs-header">
+      <button type="button" class="fs-collapse-btn" data-close-modal="recordPage" aria-label="返回">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        <span>返回</span>
+      </button>
+      <div class="fs-title-wrap">
+        <div class="fs-title" id="recordTitle">上課紀錄</div>
+        <div class="fs-status" id="recordSub"></div>
+      </div>
+      <div></div>
+    </header>
+    <div class="fs-body">
+      <input type="hidden" id="recordStuId">
+      <div class="rec-summary" id="recordSummary"></div>
+      <div class="rec-paybar" id="recordPayBar"></div>
+      <div class="filter-chips" id="recordFilterChips" style="margin-bottom:4px;">
+        <button class="filter-chip active" data-rfilter="all">全部</button>
+        <button class="filter-chip" data-rfilter="attend">上課</button>
+        <button class="filter-chip" data-rfilter="absent">請假／改期／停課</button>
+        <button class="filter-chip" data-rfilter="pay">繳費</button>
+      </div>
+      <div id="recordList"></div>
+      <p class="login-note" style="margin-top:14px;">登記進度、出缺或繳費時會自動記一筆；上課紀錄會寫登記的老師名字</p>
     </div>
   </div>
 
@@ -3934,7 +4009,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.21.0';
+    const APP_VERSION = 'v1.22.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -4941,6 +5016,7 @@
         }
         case 'deleteStudent':
           data.students = data.students.filter(x => x.id !== String(p.id));
+          data.records = (data.records || []).filter(r => r.studentId !== String(p.id));
           break;
         case 'resetClassPrep': {
           const group = String(p.classGroup || 'ALL');
@@ -4960,6 +5036,9 @@
         case 'saveConfig':
           if (p.benchmarks !== undefined) data.benchmarks = p.benchmarks;
           if (p.workSections !== undefined) data.workSections = p.workSections;
+          break;
+        case 'saveRecords':
+          applyRecordOp(data, p);
           break;
         case 'editWorkItem': {
           const sec = (data.workSections || []).find(x => x.id === p.secId);
@@ -5043,6 +5122,7 @@
         state.data = reapplyOutbox(normalizeData(json.data));
         saveCache();
         renderAll();
+        backfillRecordsOnce();
         const pending = loadOutbox().length;
         const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
         setSyncStatus(pending ? 'syncing' : '', pending ? `已同步 ${timeStr} · ${pending} 筆待上傳` : `已同步 ${timeStr}`);
@@ -5068,6 +5148,31 @@
      * 呼叫端須先自行把變更套用到 state.data（樂觀更新）。
      */
     function postRemoteAction(action, payload) {
+      // 學生資料一變動 → 自動同步這位學生的上課紀錄（上課／請假／改期／停課／繳費）
+      if (action === 'upsertStudent' || action === 'batchImport') {
+        const list = action === 'upsertStudent' ? [payload] : ((payload && payload.students) || []);
+        const recOp = { upserts: [], deletes: [] };
+        list.forEach(stu => {
+          if (!stu || !stu.id) return;
+          const op = computeRecordOps(stu);
+          recOp.upserts.push(...op.upserts);
+          recOp.deletes.push(...op.deletes);
+        });
+        if (recOp.upserts.length || recOp.deletes.length) {
+          applyRecordOp(state.data, recOp);
+          const res = postRemoteActionRaw(action, payload);
+          postRemoteActionRaw('saveRecords', recOp);
+          if (document.getElementById('recordPage').classList.contains('open')) renderRecordPage();
+          return res;
+        }
+      }
+      if (action === 'deleteStudent' && payload) {
+        state.data.records = (state.data.records || []).filter(r => r.studentId !== String(payload.id));
+      }
+      return postRemoteActionRaw(action, payload);
+    }
+
+    function postRemoteActionRaw(action, payload) {
       if (state.demoMode) {
         setSyncStatus('local', '範本模式（不會儲存）');
         return Promise.resolve(true);
@@ -5270,6 +5375,7 @@
         students: Array.isArray(raw && raw.students) ? raw.students.map(normalizeStudent).map(applyWeeklyAttendanceReset) : [],
         benchmarks: Array.isArray(raw && raw.benchmarks) && raw.benchmarks.length ? raw.benchmarks : def.benchmarks,
         workSections: Array.isArray(raw && raw.workSections) && raw.workSections.length ? raw.workSections : def.workSections,
+        records: Array.isArray(raw && raw.records) ? raw.records.map(normalizeRecord).filter(r => r.id) : [],
         needsSetup: Boolean(raw && raw.needsSetup),
         syncedAt: (raw && raw.syncedAt) || ''
       };
@@ -6705,6 +6811,7 @@
                   ${attLbl ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLbl)}</span>` : ''}
                 </div>
                 <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button type="button" class="mini-copy-tag" data-all-record="${escapeHtml(s.id)}">上課紀錄</button>
                   <button type="button" class="mini-copy-tag" data-all-memo="${escapeHtml(s.id)}">備註頁</button>
                   <button type="button" class="mini-copy-tag" data-all-edit="${escapeHtml(s.id)}">編輯</button>
                 </div>
@@ -6739,6 +6846,9 @@
           const def = ACCOUNT_FIELD_DEFS.find(f => f.key === key);
           if (stu && def) copyText(stu[key], `${stu.name} 的 ${def.label}`);
         });
+      });
+      body.querySelectorAll('[data-all-record]').forEach(btn => {
+        btn.addEventListener('click', () => openRecordPage(btn.dataset.allRecord));
       });
       body.querySelectorAll('[data-all-memo]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -7242,7 +7352,7 @@
         const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `上班備課備份_${APP_UPDATED}.json`;
+        a.download = `捲耳貓教室備份_${APP_UPDATED}.json`;
         a.click();
         URL.revokeObjectURL(a.href);
         showToast('已匯出 JSON 備份檔');
@@ -7291,6 +7401,9 @@
         : '尚未登入';
       document.getElementById('openAdminBtn').style.display = !state.demoMode && me && me.role === 'admin' && state.session ? '' : 'none';
       document.getElementById('changePwBtn').style.display = !state.demoMode && state.session ? '' : 'none';
+      document.getElementById('profileBox').style.display = !state.demoMode && state.session ? '' : 'none';
+      const pn = document.getElementById('profileName');
+      if (document.activeElement !== pn) pn.value = (me && me.name) || '';
       document.getElementById('logoutBtn').textContent = state.demoMode ? '離開範本模式' : '登出並清除這台裝置的資料';
     }
 
@@ -7412,6 +7525,7 @@
       state.apiUrl = ''; // 只在這次頁面有效，不改 Cookie
       hideLoginScreen();
       state.data = normalizeData(getDefaultDemoData());
+      state.data.records = makeDemoRecords(state.data.students);
       document.getElementById('demoModeBanner').style.display = 'flex';
       document.getElementById('demoBanner').style.display = 'none';
       setSyncStatus('local', '範本模式（不會儲存）');
@@ -7616,12 +7730,13 @@
 
     /* ==================== 第一次使用教學 ==================== */
     const TOUR_STEPS = [
-      { title: '歡迎使用上班備課', text: '花 30 秒看一下重點。之後想再看，可以到「設定 → 重看使用教學」。' },
+      { title: '歡迎使用捲耳貓教室課堂登記系統', text: '花 30 秒看一下重點。之後想再看，可以到「設定 → 重看使用教學」。' },
       { tab: 'prep', sel: '#studentList .class-group-card', title: '依上課時段分組', text: '每個時段一張卡片。學生左邊的圓圈打勾，代表這位已經備好課。' },
       { tab: 'prep', sel: '#studentList .row-quick-btn.att-mode', title: '出缺按鈕：出缺和繳費', text: '登記請假、改期、停課和繳費都在這裡。選改期時會問你改到哪一天、哪個時段。' },
       { tab: 'prep', sel: '.manage-actions', title: '逐一登記與匯出名單', text: '「逐一登記進度」一個一個快速登記；「匯出本週名單」依時段列出上課、請假、要登記的繳費，可一鍵複製。' },
       { tab: 'prep', sel: '#studentList .row-quick-btn.prog-mode', title: '進度按鈕：登記課後進度', text: '上完課按這裡登記進度。會並排顯示上次和這次的進度，同一章自動算寫了幾關；還沒登記的會變紅色、名字前面有「未登」。' },
       { tab: 'prep', sel: '#openAllStudentsBtn', title: '所有學生', text: '獨立的名冊頁：一次看全部學生的完整資料和各平台帳號，可以搜尋、一鍵複製。' },
+      { tab: 'students', sel: '#allStudentsBody [data-all-record]', title: '每位學生的上課紀錄', text: '按「上課紀錄」看這位學生每週有沒有來、誰上的課、請假改期停課和繳費日期，一清二楚。學生的出缺視窗上方也有這個按鈕。' },
       { tab: 'work', sel: '#workSectionsList', title: '工作頁：全體老師共用', text: 'Zoom、平台代碼、表單連結都放這裡。這一頁所有老師共用，你新增或修改的內容大家都看得到。' },
       { tab: 'settings', sel: '#classManageList', title: '上課時段在這裡改', text: '想新增、改名或刪除上課時段，到「設定 → 時段與班級管理」。改名時學生會自動跟著搬過去。' },
       { tab: 'prep', sel: '.nav-item[data-tab="settings"]', title: '設定', text: '在這裡登出、改密碼、重看教學。管理員也是從這裡進入管理後台。' }
@@ -7637,6 +7752,224 @@
       if (!state.demoMode && state.data.needsSetup && state.session) return openSlotSetup();
       if (localStorage.getItem(tourKey())) return;
       startTour();
+    }
+
+    /* ==================== 學生上課紀錄 ==================== */
+    const RECORD_LABELS = { attend: '上課', leave: '請假', reschedule: '改期', pause: '停課', pay: '繳費' };
+    const ABSENT_TYPES = ['leave', 'reschedule', 'pause'];
+    const REC_INIT_PREFIX = 'class_prep_rec_init_';
+
+    function normalizeRecord(r) {
+      return {
+        id: String((r && r.id) || ''),
+        studentId: String((r && r.studentId) || ''),
+        type: String((r && r.type) || ''),
+        date: String((r && r.date) || '').slice(0, 10),
+        teacher: String((r && r.teacher) || ''),
+        progress: unprotectSheetText(r && r.progress),
+        note: String((r && r.note) || ''),
+        updatedAt: String((r && r.updatedAt) || '')
+      };
+    }
+
+    /** 某天所在那一週的週一（yyyy-MM-dd） */
+    function weekMondayOf(iso) {
+      const d = parseLooseDate(iso) || new Date();
+      const diff = d.getDay() === 0 ? 6 : d.getDay() - 1;
+      return toISODate(new Date(d.getFullYear(), d.getMonth(), d.getDate() - diff));
+    }
+
+    function currentTeacherName() {
+      if (state.demoMode) return '範本老師';
+      return (state.me && state.me.name) || '';
+    }
+
+    /**
+     * 依學生「現在」的狀態算出這位學生本週（含之後）應有的紀錄：
+     * 每週一筆上課狀態（上課／請假／改期／停課），繳費每個日期一筆。
+     * 本週以前的紀錄是歷史，不會被改動。
+     */
+    function computeRecordOps(stu) {
+      const recs = (state.data.records || []).filter(r => r.studentId === stu.id);
+      const thisMon = toISODate(getWeekMonday());
+      const ups = [];
+      const dels = [];
+      const same = (a, b) => a && b && a.type === b.type && a.date === b.date && String(a.progress || '') === String(b.progress || '') && String(a.note || '') === String(b.note || '');
+
+      let target = null;
+      if (ABSENT_TYPES.includes(stu.attendance)) {
+        const date = stu.attendance === 'pause'
+          ? toISODate(getUpcomingSunday())
+          : (String(stu.attendanceFor || '').slice(0, 10) || computeAttendanceFor(stu.note));
+        target = { id: `${stu.id}_w${weekMondayOf(date)}`, studentId: stu.id, type: stu.attendance, date, progress: '', note: stu.attendance === 'pause' ? '' : String(stu.note || '') };
+      } else if (stu.progressAt && String(stu.progressAt).slice(0, 10) >= thisMon) {
+        const date = String(stu.progressAt).slice(0, 10);
+        target = { id: `${stu.id}_w${weekMondayOf(date)}`, studentId: stu.id, type: 'attend', date, progress: unprotectSheetText(stu.progress), note: '' };
+      }
+      recs.filter(r => ['attend', ...ABSENT_TYPES].includes(r.type) && r.date >= thisMon && (!target || r.id !== target.id))
+        .forEach(r => dels.push(r.id));
+      if (target) {
+        const old = recs.find(r => r.id === target.id);
+        if (!same(old, target)) ups.push(target);
+      }
+
+      const payDate = String(stu.payDate || '').slice(0, 10);
+      const payTarget = payDate ? { id: `${stu.id}_pay_${payDate}`, studentId: stu.id, type: 'pay', date: payDate, progress: '', note: stu.payRegistered ? '已登到系統' : '待登到系統' } : null;
+      recs.filter(r => r.type === 'pay' && r.date >= thisMon && (!payTarget || r.id !== payTarget.id)).forEach(r => dels.push(r.id));
+      if (payTarget && !same(recs.find(r => r.id === payTarget.id), payTarget)) ups.push(payTarget);
+      return { upserts: ups, deletes: dels };
+    }
+
+    function applyRecordOp(data, op) {
+      if (!data.records) data.records = [];
+      const delSet = new Set((op.deletes || []).map(String));
+      data.records = data.records.filter(r => !delSet.has(r.id));
+      (op.upserts || []).forEach(u => {
+        const rec = normalizeRecord({ ...u, teacher: u.type === 'attend' ? (u.teacher || currentTeacherName()) : '' });
+        const i = data.records.findIndex(r => r.id === rec.id);
+        if (i === -1) data.records.push(rec); else data.records[i] = { ...data.records[i], ...rec };
+      });
+    }
+
+    /** 升級後第一次同步：把目前已登記的本週狀態補成紀錄（每個帳號只做一次） */
+    function backfillRecordsOnce() {
+      if (state.demoMode || !state.session || !state.me) return;
+      const key = REC_INIT_PREFIX + state.me.uid;
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, '1');
+      const op = { upserts: [], deletes: [] };
+      state.data.students.forEach(stu => op.upserts.push(...computeRecordOps(stu).upserts));
+      if (!op.upserts.length) return;
+      applyRecordOp(state.data, op);
+      postRemoteActionRaw('saveRecords', op);
+    }
+
+    function makeDemoRecords(students) {
+      const out = [];
+      const sun = getUpcomingSunday();
+      students.slice(0, 6).forEach((stu, si) => {
+        for (let w = 1; w <= 6; w++) {
+          const d = toISODate(new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() - 7 * w));
+          const kind = (w + si) % 5 === 0 ? 'leave' : ((w + si) % 7 === 0 ? 'reschedule' : 'attend');
+          out.push(normalizeRecord({
+            id: `${stu.id}_w${weekMondayOf(d)}`, studentId: stu.id, type: kind, date: d,
+            teacher: kind === 'attend' ? (w % 3 === 0 ? '代課老師' : '範本老師') : '',
+            progress: kind === 'attend' ? `${Math.max(1, 6 - w)}-${10 + si}` : '',
+            note: kind === 'leave' ? `${formatMMDD(parseLooseDate(d))} 請假` : (kind === 'reschedule' ? `${formatMMDD(parseLooseDate(d))} 改到 14:00` : '')
+          }));
+        }
+        const pd = toISODate(new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() - 21 - si));
+        out.push(normalizeRecord({ id: `${stu.id}_pay_${pd}`, studentId: stu.id, type: 'pay', date: pd, note: '已登到系統' }));
+      });
+      return out;
+    }
+
+    let recordFilter = 'all';
+
+    function openRecordPage(stuId) {
+      const stu = state.data.students.find(s => s.id === stuId);
+      if (!stu) return;
+      document.getElementById('recordStuId').value = stuId;
+      recordFilter = 'all';
+      renderRecordPage();
+      openModal('recordPage');
+      document.querySelector('#recordPage .fs-body').scrollTop = 0;
+    }
+
+    function renderRecordPage() {
+      const stuId = document.getElementById('recordStuId').value;
+      const stu = state.data.students.find(s => s.id === stuId);
+      if (!stu) return;
+      document.getElementById('recordTitle').textContent = stu.name || '未命名';
+      document.getElementById('recordSub').textContent = `上課紀錄 · ${stu.classGroup || '未分班'}${stu.studentId ? ' · #' + stu.studentId : ''}`;
+      const all = (state.data.records || []).filter(r => r.studentId === stuId)
+        .sort((a, b) => b.date.localeCompare(a.date) || a.type.localeCompare(b.type));
+      const count = t => all.filter(r => r.type === t).length;
+      document.getElementById('recordSummary').innerHTML = ['attend', 'leave', 'reschedule', 'pause']
+        .map(t => `<div class="rec-stat ${t}"><b>${count(t)}</b><span>${RECORD_LABELS[t]}</span></div>`).join('');
+      const pays = all.filter(r => r.type === 'pay');
+      document.getElementById('recordPayBar').innerHTML = pays.length
+        ? `<span>最近繳費</span><b>${escapeHtml(formatRecordDate(pays[0].date))} · ${escapeHtml(pays[0].note || '')}</b>`
+        : '<span>最近繳費</span><b>尚無紀錄</b>';
+      document.querySelectorAll('#recordFilterChips [data-rfilter]').forEach(c => c.classList.toggle('active', c.dataset.rfilter === recordFilter));
+
+      const list = all.filter(r => recordFilter === 'all' ? true
+        : recordFilter === 'absent' ? ABSENT_TYPES.includes(r.type) : r.type === recordFilter);
+      const box = document.getElementById('recordList');
+      if (!list.length) {
+        box.innerHTML = `<div class="rec-empty">${all.length ? '這個分類還沒有紀錄' : '還沒有紀錄。之後登記進度、請假、改期、停課或繳費，都會自動記在這裡。'}</div>`;
+        return;
+      }
+      const months = [];
+      list.forEach(r => {
+        const m = r.date.slice(0, 7);
+        let g = months.find(x => x.m === m);
+        if (!g) months.push(g = { m, items: [] });
+        g.items.push(r);
+      });
+      box.innerHTML = months.map(g => `
+        <div class="rec-month">${Number(g.m.slice(0, 4))} 年 ${Number(g.m.slice(5, 7))} 月</div>
+        <div class="rec-list">${g.items.map(renderRecordRow).join('')}</div>
+      `).join('');
+      box.querySelectorAll('[data-rec-del]').forEach(btn => btn.addEventListener('click', () => {
+        const rec = (state.data.records || []).find(r => r.id === btn.dataset.recDel);
+        if (!rec) return;
+        if (!confirm(`刪除 ${formatRecordDate(rec.date)} 的「${RECORD_LABELS[rec.type] || rec.type}」紀錄？`)) return;
+        const op = { upserts: [], deletes: [rec.id] };
+        applyRecordOp(state.data, op);
+        postRemoteActionRaw('saveRecords', op);
+        renderRecordPage();
+        showToast('已刪除紀錄');
+      }));
+    }
+
+    function formatRecordDate(iso) {
+      const d = parseLooseDate(iso);
+      return d ? `${d.getMonth() + 1}/${d.getDate()}` : iso;
+    }
+
+    function renderRecordRow(r) {
+      const d = parseLooseDate(r.date);
+      const wk = d ? '日一二三四五六'[d.getDay()] : '';
+      let detail = '';
+      if (r.type === 'attend') {
+        detail = [r.teacher ? `老師 <b>${escapeHtml(r.teacher)}</b>` : '', r.progress ? `進度 <b>${escapeHtml(formatSafeProgress(r.progress))}</b>` : ''].filter(Boolean).join(' · ');
+      } else if (r.type === 'pay') {
+        detail = escapeHtml(r.note || '');
+      } else if (r.type === 'pause') {
+        detail = '暫時停課';
+      } else {
+        detail = escapeHtml(r.note || '');
+      }
+      return `
+        <div class="rec-row">
+          <div class="rec-date">${d ? `${d.getMonth() + 1}/${d.getDate()}` : escapeHtml(r.date)}<small>週${wk}</small></div>
+          <div class="rec-main">
+            <span class="rec-type ${escapeHtml(r.type)}">${escapeHtml(RECORD_LABELS[r.type] || r.type)}</span>
+            ${detail ? `<span class="rec-detail">${detail}</span>` : ''}
+          </div>
+          <button type="button" class="rec-del" data-rec-del="${escapeHtml(r.id)}" aria-label="刪除這筆紀錄">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          </button>
+        </div>`;
+    }
+
+    async function handleSaveProfile() {
+      const name = document.getElementById('profileName').value.trim();
+      if (!name) return showToast('請輸入老師名字');
+      const btn = document.getElementById('profileSaveBtn');
+      btn.disabled = true;
+      try {
+        const json = await postApi({ action: 'updateProfile', session: state.session, name });
+        if (json && json.authRequired) { handleAuthExpired(json.error); return; }
+        if (!json || !json.ok) throw new Error((json && json.error) || '儲存失敗');
+        setMe({ ...(state.me || {}), ...(json.me || {}), name });
+        showResultCard(true, '已更新老師名字', '之後的上課紀錄會顯示這個名字');
+      } catch (err) {
+        showResultCard(false, '儲存失敗', err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : err.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     /* ==================== 新使用者：選上課時段 ==================== */
@@ -7781,7 +8114,7 @@
       if (mustLogin) showLoginScreen();
       document.getElementById('sundayDateBadge').textContent = getSundayLabel();
       document.getElementById('apiUrlInput').value = state.apiUrl;
-      document.getElementById('appFooter').textContent = `上班備課 ${APP_VERSION} · 更新日期 ${APP_UPDATED}`;
+      document.getElementById('appFooter').textContent = `捲耳貓教室課堂登記系統 ${APP_VERSION} · 更新日期 ${APP_UPDATED}`;
 
       const cached = mustLogin ? null : loadCache();
       state.data = cached
@@ -7805,6 +8138,12 @@
       document.getElementById('slotCustomAddBtn').addEventListener('click', addCustomSlot);
       document.getElementById('slotCustomInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSlot(); } });
       document.getElementById('slotSetupSaveBtn').addEventListener('click', saveSlotSetup);
+      document.getElementById('profileSaveBtn').addEventListener('click', handleSaveProfile);
+      document.getElementById('saRecordBtn').addEventListener('click', () => openRecordPage(document.getElementById('saStuId').value));
+      document.querySelectorAll('#recordFilterChips [data-rfilter]').forEach(c => c.addEventListener('click', () => {
+        recordFilter = c.dataset.rfilter;
+        renderRecordPage();
+      }));
       document.querySelectorAll('#adminFilterChips [data-afilter]').forEach(c => c.addEventListener('click', () => {
         state.adminFilter = c.dataset.afilter;
         renderAdminUsers();
