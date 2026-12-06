@@ -408,8 +408,23 @@
     }
 
     /* 全體學生完整資訊卡片 */
-    .all-stu-card {
+    .all-stu-toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 2px 0 10px;
       background: var(--bg);
+    }
+
+    .all-stu-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin: 8px 4px 0;
+    }
+
+    .all-stu-card {
+      background: var(--card);
+      box-shadow: var(--shadow);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 13px 14px;
@@ -2834,6 +2849,19 @@
         margin-bottom: 16px;
       }
 
+      /* 所有學生頁：學生卡片瀑布流多欄 */
+      #allStudentsBody .all-stu-grid {
+        column-width: 380px;
+        column-gap: 16px;
+      }
+
+      #allStudentsBody .all-stu-card {
+        break-inside: avoid;
+        -webkit-column-break-inside: avoid;
+      }
+
+      .all-stu-toolbar { max-width: 640px; }
+
       .export-attendance-btn,
       #missingLogBar {
         max-width: 640px;
@@ -3250,6 +3278,18 @@
       <div id="progressStudentList"></div>
     </section>
 
+    <!-- 分頁：所有學生 -->
+    <section class="tab-panel" id="tab-students">
+      <div class="all-stu-toolbar">
+        <div class="search-input-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="allStudentsSearch" class="search-input" placeholder="篩選姓名、編號、時段或帳密..." autocomplete="off">
+        </div>
+        <div class="all-stu-sub" id="allStudentsSub">共 0 位學生 · 進度、帳密與備註一覽</div>
+      </div>
+      <div id="allStudentsBody"></div>
+    </section>
+
     <!-- 分頁 3：工作 -->
     <section class="tab-panel" id="tab-work">
       <div class="section-heading" style="margin-top:4px;">
@@ -3355,7 +3395,7 @@
 
   <nav class="bottom-nav-wrap" aria-label="主導覽列">
     <div class="liquid-nav">
-      <button class="nav-item" id="openAllStudentsBtn" aria-label="一鍵查看所有學生完整資訊">
+      <button class="nav-item" id="openAllStudentsBtn" data-tab="students" aria-label="所有學生">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>所有學生</span>
       </button>
@@ -3808,31 +3848,10 @@
     </div>
   </div>
 
-  <!-- Modal 4B：一鍵查看所有學生完整資訊 -->
-  <div class="modal-backdrop" id="allStudentsModal" aria-hidden="true">
-    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="allStudentsTitle" style="max-height:92vh;">
-      <div class="modal-handle"></div>
-      <div class="modal-header" style="margin-bottom:10px;">
-        <div>
-          <h3 class="modal-title" id="allStudentsTitle">所有學生完整資訊</h3>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;" id="allStudentsSub">共 0 位學生 · 進度、帳密與備註一覽</div>
-        </div>
-        <button class="small-icon-btn" data-close-modal="allStudentsModal" aria-label="關閉">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-        </button>
-      </div>
-      <div class="search-input-box" style="margin-bottom:12px;">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="search" id="allStudentsSearch" class="search-input" placeholder="篩選姓名、編號、時段或帳密..." autocomplete="off">
-      </div>
-      <div id="allStudentsBody"></div>
-    </div>
-  </div>
-
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.19.1';
+    const APP_VERSION = 'v1.20.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -5173,6 +5192,7 @@
       renderProgressPage();
       renderWorkSections();
       renderClassManageList();
+      if (state.activeTab === 'students') renderAllStudentsPage();
       document.getElementById('demoBanner').style.display = (state.apiUrl || state.demoMode) ? 'none' : 'flex';
       renderOutboxBar();
       renderDraftCard();
@@ -5656,7 +5676,7 @@
 
     /* ==================== 互動操作 ==================== */
     function switchTab(tabName) {
-      if (!tabName) return; // 「所有學生」不是分頁
+      if (!tabName) return;
       if (tabName === 'progress') tabName = 'prep'; // 課後進度已併入課堂管理
       state.activeTab = tabName;
       document.querySelectorAll('.tab-panel').forEach(p => {
@@ -5665,7 +5685,8 @@
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      const titles = { prep: '課堂管理', progress: '課堂管理', work: '工作工具箱', settings: '系統設定' };
+      const titles = { students: '所有學生', prep: '課堂管理', progress: '課堂管理', work: '工作工具箱', settings: '系統設定' };
+      if (tabName === 'students') renderAllStudentsPage();
       document.getElementById('headerTitle').textContent = titles[tabName] || '課前備課';
       const sunBadge = document.getElementById('sundayDateBadge');
       sunBadge.style.display = (tabName === 'prep' || tabName === 'progress') ? 'inline-flex' : 'none';
@@ -6534,7 +6555,7 @@
     }
 
     /* ==================== Modal 開關 ==================== */
-    function renderAllStudentsModal(query = '') {
+    function renderAllStudentsPage(query = document.getElementById('allStudentsSearch')?.value || '') {
       const q = String(query || '').trim().toLowerCase();
       const body = document.getElementById('allStudentsBody');
       const all = state.data.students;
@@ -6607,11 +6628,11 @@
 
         return `
           <div style="margin-bottom:14px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:4px 4px 7px;margin-bottom:6px;border-bottom:1.5px solid var(--accent);">
+            <div class="all-stu-group-head" style="display:flex;align-items:center;justify-content:space-between;padding:4px 4px 7px;margin-bottom:6px;border-bottom:1.5px solid var(--accent);">
               <span style="font-family:var(--font-serif);font-size:15px;font-weight:700;color:var(--accent);">${escapeHtml(groupName)}</span>
               <span style="font-size:12px;font-weight:600;color:var(--text-secondary);">${groupList.length} 位</span>
             </div>
-            ${cardsHtml}
+            <div class="all-stu-grid">${cardsHtml}</div>
           </div>
         `;
       }).join('');
@@ -6626,13 +6647,11 @@
       });
       body.querySelectorAll('[data-all-memo]').forEach(btn => {
         btn.addEventListener('click', () => {
-          closeModal('allStudentsModal');
           openStudentActionModal(btn.dataset.allMemo, 'memo', false);
         });
       });
       body.querySelectorAll('[data-all-edit]').forEach(btn => {
         btn.addEventListener('click', () => {
-          closeModal('allStudentsModal');
           openStudentActionModal(btn.dataset.allEdit, 'progress', false);
         });
       });
@@ -6713,13 +6732,8 @@
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
-      document.getElementById('openAllStudentsBtn').addEventListener('click', () => {
-        document.getElementById('allStudentsSearch').value = '';
-        renderAllStudentsModal('');
-        openModal('allStudentsModal');
-      });
       document.getElementById('allStudentsSearch').addEventListener('input', (e) => {
-        renderAllStudentsModal(e.target.value);
+        renderAllStudentsPage(e.target.value);
       });
 
       // 快速登記表單事件
@@ -7437,7 +7451,7 @@
       { tab: 'prep', sel: '#studentList .row-quick-btn.att-mode', title: '出缺按鈕：出缺和繳費', text: '登記請假、改期、停課和繳費都在這裡。選改期時會問你改到哪一天、哪個時段。' },
       { tab: 'prep', sel: '.manage-actions', title: '逐一登記與匯出名單', text: '「逐一登記進度」一個一個快速登記；「匯出本週名單」依時段列出上課、請假、要登記的繳費，可一鍵複製。' },
       { tab: 'prep', sel: '#studentList .row-quick-btn.prog-mode', title: '進度按鈕：登記課後進度', text: '上完課按這裡登記進度。會並排顯示上次和這次的進度，同一章自動算寫了幾關；還沒登記的會變紅色、名字前面有「未登」。' },
-      { tab: 'prep', sel: '#openAllStudentsBtn', title: '所有學生', text: '一次看全部學生的完整資料和各平台帳號，可以搜尋、一鍵複製。' },
+      { tab: 'prep', sel: '#openAllStudentsBtn', title: '所有學生', text: '獨立的名冊頁：一次看全部學生的完整資料和各平台帳號，可以搜尋、一鍵複製。' },
       { tab: 'prep', sel: '.nav-item[data-tab="settings"]', title: '設定', text: '在這裡登出、重看教學。管理員也是從這裡進入管理後台。' }
     ];
     let tourIndex = 0;
