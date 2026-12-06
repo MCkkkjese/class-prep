@@ -2809,28 +2809,29 @@
       :root { --side-nav-w: 248px; }
 
       .app-shell {
-        max-width: 1240px;
-        padding-left: 40px;
-        padding-right: 40px;
+        max-width: 1680px;
+        padding-left: 36px;
+        padding-right: 36px;
       }
 
-      /* 時段卡片並排成多欄 */
+      /* 時段卡片改瀑布流：每欄由上往下接著排，卡片長短不同也不會留大片空白 */
       #studentList,
       #progressStudentList {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-        gap: 16px;
-        align-items: start;
+        column-width: 420px;
+        column-gap: 16px;
       }
 
-      #studentList > :not(.class-group-card),
-      #progressStudentList > :not(.class-group-card) {
-        grid-column: 1 / -1;
+      #studentList > *,
+      #progressStudentList > * {
+        break-inside: avoid;
+        -webkit-column-break-inside: avoid;
+        display: block;
+        width: 100%;
       }
 
       #studentList .class-group-card,
       #progressStudentList .class-group-card {
-        margin-bottom: 0;
+        margin-bottom: 16px;
       }
 
       .export-attendance-btn,
@@ -2857,9 +2858,78 @@
       ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
       ::-webkit-scrollbar-track { background: transparent; }
     }
+
+    /* ==================== 登入畫面 ==================== */
+    html.needs-login, html.needs-login body { overflow: hidden; }
+    html.needs-login .app-shell,
+    html.needs-login .bottom-nav-wrap { visibility: hidden; }
+
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+    }
+
+    .login-screen[hidden] { display: none; }
+
+    .login-card {
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 28px 22px 22px;
+      border-radius: 26px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .login-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 2px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--accent);
+      color: var(--bg);
+    }
+
+    .login-title { margin: 0; font-size: 24px; font-weight: 800; }
+    .login-sub { margin: -6px 0 4px; font-size: 14px; color: var(--text-muted); }
+    .login-card .form-input { font-size: 17px; text-align: center; min-height: 50px; }
+    .login-btn { min-height: 50px; font-size: 16px; }
+    .login-error { min-height: 18px; font-size: 13.5px; font-weight: 600; color: var(--danger); }
+    .login-error:empty { min-height: 0; }
+    .login-note { margin: 0; font-size: 12px; color: var(--text-muted); }
+    .login-state-text { margin: 0 0 10px; font-size: 14px; color: var(--text-secondary); }
   </style>
 </head>
 <body>
+  <!-- 登入畫面：連到雲端時一定要先登入（網址是公開的） -->
+  <div class="login-screen" id="loginScreen" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="login-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h1 class="login-title" id="loginTitle">上班備課</h1>
+      <p class="login-sub">請輸入密碼登入</p>
+      <input type="text" name="username" value="上班備課" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+      <input type="password" id="loginPassword" class="form-input" placeholder="密碼" autocomplete="current-password" required>
+      <div class="login-error" id="loginError" role="alert"></div>
+      <button type="submit" class="btn btn-primary login-btn" id="loginBtn">登入</button>
+      <p class="login-note">登入後會在這台裝置保持登入 30 天</p>
+    </form>
+  </div>
+
   <!-- 下拉重整提示 -->
   <div id="ptrIndicator" class="ptr-indicator" aria-hidden="true">
     <div class="ptr-spinner"></div>
@@ -3032,7 +3102,7 @@
 
       <div class="card">
         <button class="accordion-header" id="advancedToggleBtn" aria-expanded="false">
-          <span>進階設定（Google Sheets API 與密碼）</span>
+          <span>進階設定（Google Sheets API）</span>
           <svg class="accordion-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="accordion-body" id="advancedBody">
@@ -3040,15 +3110,19 @@
             <label class="form-label" for="apiUrlInput">Google Apps Script 網頁應用程式網址（/exec）</label>
             <input type="url" id="apiUrlInput" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
           </div>
-          <div class="form-group">
-            <label class="form-label" for="apiTokenInput">API Token 密碼（選填，需與 Code.gs 一致）</label>
-            <input type="password" id="apiTokenInput" class="form-input" placeholder="若未設定 Token 可留空" autocomplete="off">
-          </div>
           <div class="btn-row">
             <button class="btn btn-primary" id="saveApiConfigBtn">儲存並同步</button>
             <button class="btn btn-secondary" id="clearCacheBtn">清除快取</button>
           </div>
         </div>
+      </div>
+
+      <div class="card" id="accountCard">
+        <div class="section-heading" style="margin:0 0 10px;">
+          <h2>登入狀態</h2>
+        </div>
+        <p class="login-state-text" id="loginStateText"></p>
+        <button class="btn btn-secondary" id="logoutBtn" style="width:100%;">登出並清除這台裝置的資料</button>
       </div>
 
       <div class="card">
@@ -3526,7 +3600,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.15.1';
+    const APP_VERSION = 'v1.16.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
@@ -3556,6 +3630,23 @@
     function setCookie(name, value, days = 365) {
       const expires = new Date(Date.now() + days * 864e5).toUTCString();
       document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+    }
+
+    /** 登入憑證專用 Cookie：只限本 App 路徑、只走 HTTPS、不跟著其他網站的連結送出 */
+    function cookieBasePath() {
+      return location.pathname.replace(/[^/]*$/, '') || '/';
+    }
+
+    function setSessionCookie(token, expiresAt) {
+      const maxAge = Math.max(0, Math.floor(((Number(expiresAt) || (Date.now() + 30 * 864e5)) - Date.now()) / 1000));
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `prep_session=${encodeURIComponent(token)}; max-age=${maxAge}; path=${cookieBasePath()}; SameSite=Strict${secure}`;
+    }
+
+    function clearSessionCookie() {
+      const secure = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `prep_session=; max-age=0; path=${cookieBasePath()}; SameSite=Strict${secure}`;
+      document.cookie = 'prep_api_token=; max-age=0; path=/'; // 舊版 Token Cookie 一併清掉
     }
 
     function getCookie(name) {
@@ -3940,7 +4031,7 @@
       saAttendance: 'normal',
       qlAttendance: 'normal',
       apiUrl: getCookie('prep_api_url') || DEFAULT_API_URL,
-      apiToken: getCookie('prep_api_token') || '',
+      session: getCookie('prep_session') || '',
       theme: getCookie('prep_theme') || 'light',
       syncing: false,
       studentFormIsNew: false,
@@ -4558,14 +4649,24 @@
       state.syncing = true;
       const epochAtStart = syncEpoch;
       setSyncStatus('syncing', '正在同步試算表...');
+      if (!state.session) {
+        state.syncing = false;
+        showLoginScreen();
+        return;
+      }
       try {
-        const url = new URL(state.apiUrl);
-        url.searchParams.set('api', '1');
-        if (state.apiToken) url.searchParams.set('token', state.apiToken);
-        url.searchParams.set('_t', String(Date.now()));
-
-        const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+        // 用 POST 讀資料：登入憑證放在內容裡，不會出現在網址上
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'getData', session: state.session })
+        });
         const json = await res.json();
+        if (json && json.authRequired) {
+          handleAuthExpired(json.error);
+          return;
+        }
         if (!json.ok) throw new Error(json.error || '讀取失敗');
 
         // 抓取期間若有變更剛送達後端，這份資料可能少了那筆 → 丟掉，等佇列清空後重抓
@@ -4634,7 +4735,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: op.action,
-            token: state.apiToken,
+            session: state.session,
             payload: op.payload,
             lite: true
           }),
@@ -4650,6 +4751,11 @@
         // 非 JSON（例如 Google 暫時錯誤頁）視為暫時性網路問題，留在佇列重試
         throw new Error(`伺服器暫時無回應（HTTP ${res.status}）`);
       }
+      if (json && json.authRequired) {
+        const err = new Error(json.error || '請重新登入');
+        err.auth = true;
+        throw err;
+      }
       // 新後端回 {saved:true}（或 {ok:true,saved:true}）；舊後端回 {ok:true,data:{...}}；明確拒絕為 ok:false
       if (!json || json.ok === false || !(json.saved || json.ok)) {
         const err = new Error((json && json.error) || '後端拒絕寫入');
@@ -4660,7 +4766,7 @@
     }
 
     async function flushOutbox() {
-      if (outboxFlushing || !state.apiUrl) return;
+      if (outboxFlushing || !state.apiUrl || !state.session) return;
       if (loadOutbox().length === 0) {
         outboxNetworkError = false;
         renderOutboxBar();
@@ -4677,6 +4783,12 @@
           try {
             reply = await sendOpToServer(op);
           } catch (err) {
+            if (err.auth) {
+              // 登入過期：變更留在佇列，重新登入後再送
+              setSyncStatus('error', `${list.length} 筆待上傳（請重新登入）`);
+              handleAuthExpired(err.message);
+              break;
+            }
             if (!err.server) {
               outboxNetworkError = true;
               setSyncStatus('error', `${list.length} 筆待上傳`);
@@ -6713,9 +6825,7 @@
       // 儲存 API 設定（Cookie 365 天）
       document.getElementById('saveApiConfigBtn').addEventListener('click', async () => {
         state.apiUrl = document.getElementById('apiUrlInput').value.trim();
-        state.apiToken = document.getElementById('apiTokenInput').value.trim();
         setCookie('prep_api_url', state.apiUrl, 365);
-        setCookie('prep_api_token', state.apiToken, 365);
         if (state.apiUrl) {
           await fetchRemoteData(false);
         } else {
@@ -6759,18 +6869,116 @@
       });
     }
 
+    /* ==================== 登入 ==================== */
+    function needsLogin() {
+      return Boolean(state.apiUrl) && !state.session;
+    }
+
+    function showLoginScreen(msg) {
+      document.documentElement.classList.add('needs-login');
+      document.getElementById('loginScreen').hidden = false;
+      document.getElementById('loginError').textContent = msg || '';
+      setTimeout(() => document.getElementById('loginPassword').focus(), 50);
+    }
+
+    function hideLoginScreen() {
+      document.documentElement.classList.remove('needs-login');
+      document.getElementById('loginScreen').hidden = true;
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginError').textContent = '';
+    }
+
+    function renderLoginState() {
+      const el = document.getElementById('loginStateText');
+      const card = document.getElementById('accountCard');
+      if (!el || !card) return;
+      card.style.display = state.apiUrl ? '' : 'none';
+      el.textContent = state.session ? '這台裝置已登入（30 天內免重新輸入密碼）' : '尚未登入';
+    }
+
+    /** 後端說登入失效（過期或改過密碼）：清掉憑證、蓋上登入畫面；未上傳的變更保留 */
+    function handleAuthExpired(msg) {
+      state.session = '';
+      clearSessionCookie();
+      setSyncStatus('error', '請重新登入');
+      showLoginScreen(msg && msg !== '請重新登入' ? msg : '登入已過期，請重新輸入密碼');
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const pwEl = document.getElementById('loginPassword');
+      const btn = document.getElementById('loginBtn');
+      const errEl = document.getElementById('loginError');
+      const password = pwEl.value;
+      if (!password) return;
+      btn.disabled = true;
+      btn.textContent = '登入中…';
+      errEl.textContent = '';
+      try {
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'login', password })
+        });
+        const json = await res.json();
+        if (!json || !json.ok || !json.session) throw new Error((json && json.error) || '登入失敗');
+        state.session = json.session;
+        setSessionCookie(json.session, json.expiresAt);
+        hideLoginScreen();
+        renderLoginState();
+        flushOutbox();
+        await fetchRemoteData(true);
+        showResultCard(true, '登入成功');
+      } catch (err) {
+        errEl.textContent = err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : (err.message || '登入失敗');
+        pwEl.select();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '登入';
+      }
+    }
+
+    async function handleLogout() {
+      const pending = loadOutbox().length;
+      const msg = pending
+        ? `還有 ${pending} 筆變更沒上傳，登出會一起刪掉。確定要登出嗎？`
+        : '登出後會清除這台裝置上的學生資料，下次要重新輸入密碼。確定要登出嗎？';
+      if (!confirm(msg)) return;
+      const token = state.session;
+      if (token && state.apiUrl) {
+        fetch(state.apiUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'logout', session: token })
+        }).catch(() => {});
+      }
+      state.session = '';
+      clearSessionCookie();
+      [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
+      setTimeout(() => location.reload(), 300);
+    }
+
     function init() {
       applyTheme(state.theme);
+      // 網址是公開的：連雲端但還沒登入 → 先蓋上登入畫面，也不顯示這台裝置的快取資料
+      const mustLogin = needsLogin();
+      if (mustLogin) showLoginScreen();
       document.getElementById('sundayDateBadge').textContent = getSundayLabel();
       document.getElementById('apiUrlInput').value = state.apiUrl;
-      document.getElementById('apiTokenInput').value = state.apiToken;
       document.getElementById('appFooter').textContent = `上班備課 ${APP_VERSION} · 更新日期 ${APP_UPDATED}`;
 
-      const cached = loadCache();
-      state.data = cached ? reapplyOutbox(normalizeData(cached)) : getDefaultDemoData();
+      const cached = mustLogin ? null : loadCache();
+      state.data = cached
+        ? reapplyOutbox(normalizeData(cached))
+        : (state.apiUrl ? normalizeData({ students: [] }) : getDefaultDemoData());
       renderAll();
+      renderLoginState();
 
       bindEvents();
+      document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      document.getElementById('logoutBtn').addEventListener('click', handleLogout);
       setupPullToRefresh();
 
       // 離線也能開啟：註冊 service worker 快取網頁本身
@@ -6782,10 +6990,10 @@
       // 剛按過「更新到新版」→ 確認版本；需要重試時會自動重新整理，這次就不再檢查
       const retryingUpdate = verifyJustUpdated();
       if (!retryingUpdate) setTimeout(() => checkForUpdate(), VERSION_CHECK_DELAY_MS);
-      if (state.apiUrl) {
+      if (state.apiUrl && !mustLogin) {
         flushOutbox();
         fetchRemoteData(true);
-      } else {
+      } else if (!state.apiUrl) {
         setSyncStatus('local', '本機試用模式');
       }
     }

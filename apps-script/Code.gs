@@ -4,7 +4,7 @@
  * 使用方式：
  * 1. 建立一份新的 Google 試算表，複製網址列中的試算表 ID（/d/ 與 /edit 之間那段字串）。
  * 2. 開啟 https://script.google.com 建立新專案，將本檔案完整貼上。
- * 3. 填入下方的 SPREADSHEET_ID（以及強烈建議設定 API_TOKEN 保護學生聯絡與帳密資料）。
+ * 3. 填入下方的 SPREADSHEET_ID，並到「專案設定 → 指令碼屬性」新增 APP_PASSWORD（登入密碼）。
  * 4. 在上方函式下拉選單選擇 `setupSpreadsheet` 並執行一次，自動建立工作表與表頭。
  * 5. 點選「部署」→「新增部署作業」→ 類型選「網頁應用程式」：
  *    - 執行身分：我 (Me)
@@ -13,7 +13,11 @@
  */
 
 const SPREADSHEET_ID = '17aKZ6zl828jZCuKW45jr7QuWr46CjBTlOW6P_RhuUww';
-const API_TOKEN = ''; // 建議設定一組自訂密碼（例如 'prep2026'），留空則不檢查 Token
+// 登入密碼不寫在程式碼裡（這份程式碼是公開的）：
+// Apps Script 編輯器 → 左側齒輪「專案設定」→ 指令碼屬性 → 新增屬性 APP_PASSWORD
+const SESSION_DAYS = 30;          // 登入後有效天數
+const LOGIN_MAX_FAILS = 5;        // 連續輸錯幾次後暫時鎖定
+const LOGIN_LOCK_SECONDS = 900;   // 鎖定 15 分鐘
 
 const SHEET_STUDENTS = 'Students';
 const SHEET_CLASSES = 'Classes';
@@ -177,8 +181,8 @@ function doGet(e) {
       });
     }
 
-    if (!verifyToken_(params.token)) {
-      return jsonResponse_({ ok: false, error: 'Token 驗證失敗，請確認設定中的密碼是否正確。' });
+    if (!verifySession_(params.session)) {
+      return authRequired_();
     }
 
     const lock = LockService.getScriptLock();
@@ -208,14 +212,25 @@ function doPost(e) {
     const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     const body = JSON.parse(raw);
     const action = body.action || '';
-    const token = body.token || '';
     const payload = body.payload || {};
 
-    if (!verifyToken_(token)) {
-      return jsonResponse_({ ok: false, error: 'Token 驗證失敗，請確認設定中的密碼是否正確。' });
+    if (action === 'login') return handleLogin_(body.password);
+    if (action === 'logout') {
+      deleteSession_(body.session);
+      return jsonResponse_({ ok: true });
+    }
+
+    if (!verifySession_(body.session)) {
+      return authRequired_();
     }
 
     lock.waitLock(15000);
+
+    if (action === 'getData') {
+      applyWeeklyAttendanceReset_();
+      SpreadsheetApp.flush();
+      return jsonResponse_({ ok: true, data: getAllData_() });
+    }
 
     switch (action) {
       case 'upsertStudent':
@@ -668,9 +683,91 @@ function ensureSheet_(ss, name, headers) {
   return sheet;
 }
 
-function verifyToken_(token) {
-  if (!API_TOKEN) return true;
-  return String(token || '') === String(API_TOKEN);
+/* ==================== 登入與 Session ==================== */
+
+function sha256Hex_(text) {
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(text), Utilities.Charset.UTF_8);
+  return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
+}
+
+function getAppPassword_() {
+  return PropertiesService.getScriptProperties().getProperty('APP_PASSWORD') || '';
+}
+
+/** 逐字比對，不因前面字元不同就提早結束 */
+function safeEqual_(a, b) {
+  a = String(a); b = String(b);
+  let diff = a.length ^ b.length;
+  const n = Math.max(a.length, b.length);
+  for (let i = 0; i < n; i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+function authRequired_(msg) {
+  return jsonResponse_({ ok: false, authRequired: true, error: msg || '請重新登入' });
+}
+
+function handleLogin_(password) {
+  const appPassword = getAppPassword_();
+  if (!appPassword) {
+    return jsonResponse_({ ok: false, error: '後端尚未設定登入密碼（指令碼屬性 APP_PASSWORD）' });
+  }
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('login_fails') || 0);
+  if (fails >= LOGIN_MAX_FAILS) {
+    return jsonResponse_({ ok: false, error: '密碼錯太多次，請 15 分鐘後再試' });
+  }
+  Utilities.sleep(400); // 拖慢暴力猜測
+  if (!safeEqual_(password || '', appPassword)) {
+    cache.put('login_fails', String(fails + 1), LOGIN_LOCK_SECONDS);
+    const left = LOGIN_MAX_FAILS - fails - 1;
+    return jsonResponse_({ ok: false, error: left > 0 ? `密碼錯誤（還可以再試 ${left} 次）` : '密碼錯太多次，請 15 分鐘後再試' });
+  }
+  cache.remove('login_fails');
+
+  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  const expiresAt = Date.now() + SESSION_DAYS * 864e5;
+  const props = PropertiesService.getScriptProperties();
+  cleanupSessions_(props);
+  // 只存 token 的雜湊；改密碼後舊的登入全部失效（pw 指紋不符）
+  props.setProperty('sess_' + sha256Hex_(token), JSON.stringify({
+    exp: expiresAt,
+    pw: sha256Hex_(appPassword).slice(0, 16)
+  }));
+  return jsonResponse_({ ok: true, session: token, expiresAt: expiresAt });
+}
+
+function verifySession_(token) {
+  token = String(token || '');
+  if (!token || token.length < 32) return false;
+  const appPassword = getAppPassword_();
+  if (!appPassword) return false;
+  const raw = PropertiesService.getScriptProperties().getProperty('sess_' + sha256Hex_(token));
+  if (!raw) return false;
+  try {
+    const info = JSON.parse(raw);
+    return info.exp > Date.now() && info.pw === sha256Hex_(appPassword).slice(0, 16);
+  } catch (_) {
+    return false;
+  }
+}
+
+function deleteSession_(token) {
+  if (!token) return;
+  PropertiesService.getScriptProperties().deleteProperty('sess_' + sha256Hex_(token));
+}
+
+function cleanupSessions_(props) {
+  const all = props.getProperties();
+  const now = Date.now();
+  Object.keys(all).forEach(function (k) {
+    if (k.indexOf('sess_') !== 0) return;
+    try {
+      if (JSON.parse(all[k]).exp < now) props.deleteProperty(k);
+    } catch (_) {
+      props.deleteProperty(k);
+    }
+  });
 }
 
 function jsonResponse_(obj) {

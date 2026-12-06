@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：上班備課（Class Prep PWA）
-- **目前版本**：`v1.15.1`（`2026-12-06`）
+- **目前版本**：`v1.16.0`（`2026-12-06`）
 - **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
 
 ---
@@ -10,7 +10,7 @@
 ## 核心技術規範（每次修改務必遵守）
 
 1. **Apps Script API 通訊規範**
-   - `doGet(e)`：透過 `?api=1&token=...` 回傳 JSON。
+   - **登入**：密碼存在 Apps Script「指令碼屬性」`APP_PASSWORD`（絕不寫進程式碼）。`doPost` 的 `login` 回傳 session（後端只存 SHA-256 雜湊、30 天、改密碼即全部失效、連錯 5 次鎖 15 分鐘），其餘所有讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料用 `doPost` 的 `getData`（憑證不放網址）；`doGet` 也需 `?api=1&session=...`。
    - `doPost(e)`：前端一律使用 `Content-Type: text/plain;charset=utf-8` 避開 CORS preflight `OPTIONS`。
    - 所有寫入操作必須使用 `LockService.getScriptLock()` + `SpreadsheetApp.flush()`，完成後直接回傳最新完整資料讓前端重繪。
    - **安全原則**：公開倉庫的 `index.html` 絕不可寫死真實學生姓名、電話或帳密；所有真實資料僅存於使用者的私人 Google Sheets。
@@ -23,7 +23,7 @@
    - App 不會自動重新整理：新版由 `checkForUpdate` 偵測後顯示卡片，使用者按「更新到新版」才下載、驗證 `APP_VERSION` 並重整。
    - 後端寫入回應：前端送 `lite:true` 時回 `{ok:true, saved:true}`，未帶參數的舊版前端仍回完整資料；前端兩種都要能接。
    - 更換桌面圖示時，`index.html` 與 `manifest.json` 的圖示網址 `?v=` 要 +1。
-   - 主題（`prep_theme`）、API 網址（`prep_api_url`）、Token（`prep_api_token`）儲存於 Cookie（365 天）。
+   - 主題（`prep_theme`）、API 網址（`prep_api_url`）儲存於 Cookie（365 天）；登入憑證 `prep_session` 存 Cookie（限 App 路徑、`Secure`、`SameSite=Strict`、30 天）。未登入時不顯示本機快取；登出清除快取、待上傳佇列與草稿。
    - 鎖定縮放：`user-scalable=no`、`touch-action: manipulation`、`-webkit-text-size-adjust: 100%`、攔截 `gesturestart`、表單欄位字體 `>= 16px`。
    - iPhone `390px` 優先，禁止水平溢出（`overflow-x: hidden`），所有可點擊元件 `>= 44×44px`，底部預留 `>= 120px` padding 避開 Liquid Glass 導覽列。
    - 圖示一律使用線條 SVG，不用 emoji 作為功能按鈕。
@@ -38,6 +38,7 @@
 ---
 
 ## 版本紀錄
+- **v1.16.0**（2026-12-06）：新增登入（密碼存指令碼屬性 `APP_PASSWORD`、session 雜湊存指令碼屬性、30 天、連錯鎖定、改密碼全部登出）；前端登入畫面、`prep_session` Cookie、設定頁登出並清除本機資料、登入過期時保留待上傳變更並蓋上登入畫面；讀資料改走 `POST getData`；移除舊的 `API_TOKEN`／`prep_api_token`。電腦版時段卡片改為 CSS 多欄瀑布流（`column-width: 420px`，內容最寬 1680px）。Apps Script 已用 clasp 重新部署。
 - **v1.15.1**（2026-12-06）：電腦瀏覽器排版（`min-width: 1100px`：側欄 248px、內容最寬 1240px、課前備課與課後進度的時段卡片以 `auto-fill minmax(400px)` 多欄並排、抽屜 620px）；滑鼠裝置（`hover: hover`）加上游標手指、滑過回饋與細捲軸；按 Esc 關閉最上層視窗（觸發原本的關閉按鈕）。僅前端變更。
 - **v1.15.0**（2026-12-06）：`Students` 表新增 `lastProgress`／`lastProgressAt`（本週第一次登記進度時把原進度存為上次進度，同週再改保留）；逐一登記與學生抽屜進度分頁顯示「上次 → 這次」與同章關卡差（`progressDelta`），課後進度列表附「上次 X · +N 關」；新增 iPad（`min-width: 768px`）左側導覽列排版、抽屜置中卡片、全螢幕頁內容置中。Apps Script 已用 clasp 重新部署（同一個部署 ID）。
 - **v1.14.0**（2026-12-06）：匯出名單改為依時段分列「上課／請假（附日期）／改期／停課／登記繳費」（`buildSlotRosters`，繳費併入各時段並保留「已登記」鈕）；本週改期新增日期＋時段選擇器（`refreshReschedBox`／`applyReschedNote`），自動寫入備註「MM/DD 改到 MM/DD 時段」、重開可讀回，未選時段不可儲存，移除舊的「改到 14:00」快捷標籤；課後進度以 `isAbsentForProgress`（請假／改期／停課）反灰並不計未登、逐一登記也略過，「登進度」鈕保持可按，未登改為名字前紅色膠囊、上方提醒條加大改紅。僅前端變更。
