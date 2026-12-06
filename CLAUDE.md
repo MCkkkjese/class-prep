@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：上班備課（Class Prep PWA）
-- **目前版本**：`v1.17.2`（`2026-12-06`）
+- **目前版本**：`v1.17.3`（`2026-12-06`）
 - **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
 
 ---
@@ -39,6 +39,7 @@
 ---
 
 ## 版本紀錄
+- **v1.17.3**（2026-12-06）：`SHELL_CACHE` 升為 `class-prep-shell-v3`（sw.js 與 index.html 同步），讓卡在 v1.16.0 舊登入畫面的裝置自動換新快取；新版提示卡片 `z-index` 提高到 600，蓋過登入畫面與教學。
 - **v1.17.2**（2026-12-06）：`Code.gs` 最上方新增 `authorizeSetupPage()`，擁有者在編輯器執行一次以授權 `userinfo.email`（網頁應用程式不會自動跳授權視窗）。
 - **v1.17.1**（2026-12-06）：新增管理員帳密設定頁 `<部署網址>?setup=1`（`adminSetupPage_`／`saveAdminSetup`），以 `Session.getActiveUser() === getEffectiveUser()` 限定專案擁有者，匿名一律拒絕；需擁有者授權 `userinfo.email` 權限一次。
 - **v1.17.0**（2026-12-06）：多使用者帳號（Email＋密碼登入、註冊待審核、管理後台通過／拒絕／停用／刪除、每人資料各自工作表）；登入畫面新增註冊分頁與「先進系統看範本」（假資料、不存快取、不送雲端）；第一次登入（每個帳號、範本各一次）顯示 7 步使用教學，設定可重看。管理員帳密改用指令碼屬性 `ADMIN_EMAIL`／`ADMIN_PASSWORD`（取代 `APP_PASSWORD`）。Apps Script 已用 clasp 重新部署。

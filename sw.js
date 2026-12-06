@@ -13,7 +13,7 @@
  * - 頁面導覽一律對應到 index.html 快取鍵，比對時 ignoreSearch。
  * - 快取有就直接回；沒有才走網路並存起來。
  */
-const SHELL_CACHE = 'class-prep-shell-v2';
+const SHELL_CACHE = 'class-prep-shell-v3';
 const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 
 const scopeUrl = new URL(self.registration.scope);

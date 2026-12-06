@@ -2458,7 +2458,7 @@
       position: fixed;
       left: 50%;
       bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
-      z-index: 90;
+      z-index: 600; /* 要蓋過登入畫面（500），登出時也能按「更新到新版」 */
       width: min(374px, calc(100vw - 24px));
       padding: 16px 16px 14px;
       border-radius: 22px;
@@ -3771,7 +3771,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.17.2';
+    const APP_VERSION = 'v1.17.3';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -3781,7 +3781,7 @@
       try { return JSON.parse(localStorage.getItem('class_prep_me') || 'null'); } catch (_) { return null; }
     }
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
-    const SHELL_CACHE = 'class-prep-shell-v2';
+    const SHELL_CACHE = 'class-prep-shell-v3';
     const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
     const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
 
