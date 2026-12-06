@@ -2803,6 +2803,60 @@
         padding-right: max(16px, calc((100% - 680px) / 2));
       }
     }
+
+    /* ==================== 電腦瀏覽器：寬螢幕兩欄 ==================== */
+    @media (min-width: 1100px) {
+      :root { --side-nav-w: 248px; }
+
+      .app-shell {
+        max-width: 1240px;
+        padding-left: 40px;
+        padding-right: 40px;
+      }
+
+      /* 時段卡片並排成多欄 */
+      #studentList,
+      #progressStudentList {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+
+      #studentList > :not(.class-group-card),
+      #progressStudentList > :not(.class-group-card) {
+        grid-column: 1 / -1;
+      }
+
+      #studentList .class-group-card,
+      #progressStudentList .class-group-card {
+        margin-bottom: 0;
+      }
+
+      .export-attendance-btn,
+      #missingLogBar {
+        max-width: 640px;
+      }
+
+      #exportAttendanceBtn { margin-top: 16px; }
+
+      .modal-sheet { max-width: 620px; }
+    }
+
+    /* 有滑鼠的電腦：滑過有回饋、游標變手指 */
+    @media (hover: hover) and (pointer: fine) {
+      button, [role="button"], .filter-chip, label[for] { cursor: pointer; }
+
+      .student-row:hover { background: var(--card-subtle); }
+      .nav-item:hover:not(.active) { background: var(--card-subtle); color: var(--text); }
+      .filter-chip:hover:not(.active) { background: var(--card-subtle); }
+      .row-quick-btn:hover, .export-attendance-btn:hover { filter: brightness(0.96); }
+      .nav-fab:hover { filter: brightness(1.12); }
+
+      ::-webkit-scrollbar { width: 10px; height: 10px; }
+      ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; border: 2px solid transparent; background-clip: padding-box; }
+      ::-webkit-scrollbar-track { background: transparent; }
+    }
   </style>
 </head>
 <body>
@@ -3472,7 +3526,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.15.0';
+    const APP_VERSION = 'v1.15.1';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
@@ -6207,6 +6261,16 @@
       el.setAttribute('aria-hidden', 'true');
       if (!document.querySelector('.fs-page.open')) document.documentElement.classList.remove('fs-open');
     }
+
+    /* 電腦鍵盤：按 Esc 關掉最上層的視窗（走原本的關閉按鈕，草稿等流程照舊） */
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const opened = [...document.querySelectorAll('.modal-backdrop.open, .fs-page.open')];
+      const top = opened[opened.length - 1];
+      if (!top) return;
+      const btn = top.querySelector('[data-close-modal]');
+      if (btn) btn.click(); else closeModal(top.id);
+    });
 
     /* ==================== Pull-to-Refresh 下拉重整 ==================== */
     function setupPullToRefresh() {
