@@ -179,6 +179,9 @@ function setupSpreadsheet() {
 function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
+    if (params.setup === '1') {
+      return adminSetupPage_();
+    }
     if (params.api !== '1') {
       return jsonResponse_({
         ok: true,
@@ -897,6 +900,64 @@ function cleanupSessions_(props) {
       props.deleteProperty(k);
     }
   });
+}
+
+/* ==================== 管理員帳密設定頁（只有專案擁有者能開） ==================== */
+
+/** 開網頁的人＝這個 Apps Script 的擁有者（匿名或其他人一律為空字串，不會相等） */
+function isScriptOwner_() {
+  const active = Session.getActiveUser().getEmail();
+  const owner = Session.getEffectiveUser().getEmail();
+  return Boolean(active && owner && active === owner);
+}
+
+function adminSetupPage_() {
+  if (!isScriptOwner_()) {
+    return HtmlService.createHtmlOutput('<p style="font-family:-apple-system,sans-serif;padding:24px">只有這個專案的擁有者可以開啟設定頁。</p>');
+  }
+  const current = getAdminCreds_();
+  const prefill = current.email || Session.getActiveUser().getEmail();
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:-apple-system,"PingFang TC",sans-serif;background:#F2F2F7;margin:0;padding:24px;display:flex;justify-content:center}
+.card{background:#fff;border-radius:22px;padding:24px;max-width:380px;width:100%;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+h1{font-size:22px;margin:0 0 6px}p{color:#666;font-size:14px;margin:0 0 16px;line-height:1.5}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+input{width:100%;box-sizing:border-box;font-size:17px;padding:12px;border:1px solid #ddd;border-radius:12px}
+button{width:100%;margin-top:18px;min-height:50px;border:0;border-radius:14px;background:#1F2937;color:#fff;font-size:16px;font-weight:700}
+#msg{margin-top:12px;font-weight:700;font-size:14px}
+</style></head><body><div class="card">
+<h1>上班備課・管理員帳密</h1>
+<p>${current.password ? '已經設定過，送出會改成新的帳密（所有裝置的管理員登入會被登出）。' : '還沒設定管理員帳密，設定後就能在 App 登入。'}這一頁只有你看得到。</p>
+<label for="em">管理員 Email</label><input id="em" type="email" value="${prefill.replace(/"/g, '&quot;')}" autocomplete="username">
+<label for="pw">管理員密碼（至少 8 個字）</label><input id="pw" type="password" autocomplete="new-password">
+<label for="pw2">再輸入一次密碼</label><input id="pw2" type="password" autocomplete="new-password">
+<button id="go">儲存</button><div id="msg"></div>
+</div><script>
+document.getElementById('go').onclick = function () {
+  var em = document.getElementById('em').value.trim(), pw = document.getElementById('pw').value, pw2 = document.getElementById('pw2').value, msg = document.getElementById('msg');
+  if (pw.length < 8) { msg.style.color = '#c00'; msg.textContent = '密碼至少要 8 個字'; return; }
+  if (pw !== pw2) { msg.style.color = '#c00'; msg.textContent = '兩次輸入的密碼不一樣'; return; }
+  this.disabled = true; msg.style.color = '#666'; msg.textContent = '儲存中…';
+  var btn = this;
+  google.script.run
+    .withSuccessHandler(function () { msg.style.color = '#15803D'; msg.textContent = '已儲存！現在可以到 App 用這組 Email 和密碼登入了。'; document.getElementById('pw').value = ''; document.getElementById('pw2').value = ''; btn.disabled = false; })
+    .withFailureHandler(function (err) { msg.style.color = '#c00'; msg.textContent = '儲存失敗：' + (err && err.message ? err.message : err); btn.disabled = false; })
+    .saveAdminSetup({ email: em, password: pw });
+};
+</script></body></html>`;
+  return HtmlService.createHtmlOutput(html).setTitle('上班備課・管理員設定');
+}
+
+/** 設定頁按「儲存」時呼叫（再檢查一次是不是擁有者） */
+function saveAdminSetup(form) {
+  if (!isScriptOwner_()) throw new Error('只有專案擁有者可以設定');
+  const email = normEmail_(form && form.email);
+  const password = String((form && form.password) || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('請輸入正確的 Email');
+  if (password.length < 8) throw new Error('密碼至少要 8 個字');
+  PropertiesService.getScriptProperties().setProperties({ ADMIN_EMAIL: email, ADMIN_PASSWORD: password });
+  return true;
 }
 
 /* ==================== 管理後台 ==================== */
