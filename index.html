@@ -2072,7 +2072,7 @@
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
       display: grid;
-      grid-template-columns: 1fr 1fr 72px 1fr 1fr;
+      grid-template-columns: repeat(4, 1fr);
       align-items: center;
       padding: 0 8px;
     }
@@ -2839,7 +2839,7 @@
         max-width: 640px;
       }
 
-      #exportAttendanceBtn { margin-top: 16px; }
+
 
       .modal-sheet { max-width: 620px; }
     }
@@ -3019,6 +3019,40 @@
     .tour-actions { display: flex; align-items: center; gap: 8px; }
     .tour-actions .btn { min-height: 44px; padding: 0 16px; }
     .tour-skip { margin-right: auto; min-height: 44px; font-size: 14px; color: var(--text-muted); }
+
+    /* ==================== 課堂管理（備課＋進度合併） ==================== */
+    .manage-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .manage-actions .export-attendance-btn { margin: 0; }
+
+    .row-btns {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .row-btns .row-quick-btn.icon-only {
+      width: 48px;
+      min-width: 48px;
+      height: 50px;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .row-btns .row-quick-btn.icon-only svg { width: 20px; height: 20px; }
+    .row-btn-label { font-size: 10.5px; font-weight: 700; line-height: 1; }
+
+    .row-quick-btn.prog-mode { color: var(--accent); background: var(--accent-soft); }
+    .row-quick-btn.prog-mode.needs-log { color: #fff; background: var(--danger); }
+
+    @media (max-width: 380px) {
+      .manage-actions { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
@@ -3095,7 +3129,7 @@
     <header class="top-header">
       <div class="header-title-wrap">
         <div class="page-title-row">
-          <h1 class="page-title" id="headerTitle">課前備課</h1>
+          <h1 class="page-title" id="headerTitle">課堂管理</h1>
           <span class="sunday-date-badge" id="sundayDateBadge"></span>
         </div>
         <div class="sync-status" id="syncStatus">
@@ -3156,6 +3190,7 @@
         <div class="filter-chips" id="statusFilterChips">
           <button class="filter-chip active" data-filter="all">全部</button>
           <button class="filter-chip" data-filter="todo">待備課</button>
+          <button class="filter-chip" data-filter="unlogged">本週未登</button>
           <button class="filter-chip" data-filter="note">請假·改期</button>
           <button class="filter-chip" data-filter="done">已備課</button>
         </div>
@@ -3165,37 +3200,20 @@
         </button>
       </div>
 
-      <div id="studentList"></div>
-
-      <button type="button" class="export-attendance-btn" id="exportAttendanceBtn">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span>一鍵匯出本週上課名單</span>
-      </button>
-    </section>
-
-    <!-- 分頁 2：課後進度（上課後登記學生進度與基準對照） -->
-    <section class="tab-panel" id="tab-progress">
-      <div class="filter-row">
-        <div class="filter-chips" id="progressFilterChips">
-          <button class="filter-chip active" data-pfilter="attending">本週上課</button>
-          <button class="filter-chip" data-pfilter="unlogged">本週未登</button>
-          <button class="filter-chip" data-pfilter="all">全部</button>
-          <button class="filter-chip" data-pfilter="absent">請假</button>
-        </div>
-        <button class="reset-prep-btn" id="editBenchmarksBtn" title="查看與編輯各平台一堂課進度基準">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          基準
-        </button>
-      </div>
-
-      <button type="button" class="export-attendance-btn" id="startLogSessionBtn" style="margin:0 0 10px;">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-        <span>逐一登記本週進度</span>
-      </button>
-
       <div id="missingLogBar" class="missing-log-bar" style="display:none;"></div>
 
-      <div id="progressStudentList"></div>
+      <div id="studentList"></div>
+
+      <div class="manage-actions">
+        <button type="button" class="export-attendance-btn" id="startLogSessionBtn">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span>逐一登記進度</span>
+        </button>
+      <button type="button" class="export-attendance-btn" id="exportAttendanceBtn">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>匯出本週名單</span>
+      </button>
+      </div>
 
       <div class="card" style="margin-top:14px;">
         <button class="accordion-header" id="bmToggleBtn" aria-expanded="false">
@@ -3204,8 +3222,15 @@
         </button>
         <div class="accordion-body" id="bmAccordionBody">
           <div class="benchmark-grid" id="benchmarkGrid"></div>
+          <button class="btn btn-secondary" id="editBenchmarksBtn" style="width:100%;margin-top:10px;">編輯基準</button>
         </div>
       </div>
+    </section>
+
+    <!-- 課後進度已併入「課堂管理」；保留隱藏容器給舊的渲染邏輯 -->
+    <section class="tab-panel" id="tab-progress" hidden>
+      <div class="filter-chips" id="progressFilterChips"></div>
+      <div id="progressStudentList"></div>
     </section>
 
     <!-- 分頁 3：工作 -->
@@ -3313,19 +3338,14 @@
 
   <nav class="bottom-nav-wrap" aria-label="主導覽列">
     <div class="liquid-nav">
-      <button class="nav-item active" data-tab="prep" aria-label="課前備課">
+      <button class="nav-item active" data-tab="prep" aria-label="課堂管理">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span>備課</span>
+        <span>管理</span>
       </button>
-      <button class="nav-item" data-tab="progress" aria-label="課後進度">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-        <span>進度</span>
+      <button class="nav-item" id="openAllStudentsBtn" aria-label="一鍵查看所有學生完整資訊">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>所有學生</span>
       </button>
-      <div class="nav-fab-slot">
-        <button class="nav-fab" id="openAllStudentsBtn" aria-label="一鍵查看所有學生完整資訊" title="所有學生完整資訊">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
-      </div>
       <button class="nav-item" data-tab="work" aria-label="工作">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
         <span>工作</span>
@@ -3795,7 +3815,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.18.0';
+    const APP_VERSION = 'v1.19.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -5196,6 +5216,7 @@
       const matchStudent = (s) => {
         if (state.statusFilter === 'todo' && s.isPrepped) return false;
         if (state.statusFilter === 'done' && !s.isPrepped) return false;
+        if (state.statusFilter === 'unlogged' && (isAbsentForProgress(s) || isProgressLoggedThisWeek(s))) return false;
         if (state.statusFilter === 'note' && s.attendance === 'normal' && !s.note.trim()) return false;
         if (q) {
           const hay = [
@@ -5241,6 +5262,13 @@
               const showNote = Boolean(s.note && s.note.trim() && s.note.trim() !== ATTENDANCE_LABELS[s.attendance] && !isLeaveDateOnlyNote(s));
               const showLine2 = Boolean(attLabel || showNote || (s.prepProgress && s.prepProgress.trim()));
               const rowAttClass = s.attendance === 'leave' ? 'row-leave' : (s.attendance === 'pause' ? 'row-pause' : '');
+              const absentP = isAbsentForProgress(s);
+              const loggedWeek = isProgressLoggedThisWeek(s);
+              const needsLog = !absentP && !loggedWeek && isSundayToday();
+              const pLabel = getProgressDateLabel(s);
+              const progDate = loggedWeek && !absentP
+                ? `<span class="date-tag logged-today">✓ ${escapeHtml(pLabel)}</span>`
+                : (s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : '');
               return `
                 <div class="student-row ${s.isPrepped ? 'prepped' : ''} ${rowAttClass}" data-stu-id="${escapeHtml(s.id)}">
                   <button class="prep-check-btn" data-toggle-prep="${escapeHtml(s.id)}" aria-label="${s.isPrepped ? '取消已備課' : '標記已備課'}">
@@ -5250,9 +5278,10 @@
                   </button>
                   <button type="button" class="student-row-main" data-open-action="${escapeHtml(s.id)}">
                     <div class="student-line1">
+                      ${needsLog ? '<span class="unlogged-pill">未登</span>' : ''}
                       <span class="student-name">${escapeHtml(s.name || '未命名')}</span>
                       <span class="student-progress-pill ${s.progress ? '' : 'empty'}">${escapeHtml(s.progress || '未填進度')}</span>
-                      ${s.updatedLabel ? `<span class="date-tag">${escapeHtml(s.updatedLabel)}</span>` : ''}
+                      ${progDate}
                     </div>
                     ${showLine2 ? `
                       <div class="student-line2">
@@ -5262,10 +5291,17 @@
                       </div>
                     ` : ''}
                   </button>
-                  <button type="button" class="row-quick-btn att-mode icon-only" data-open-action="${escapeHtml(s.id)}" aria-label="登記出缺與繳費">
-                    <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>
-                    ${s.payDate && !s.payRegistered ? '<span class="pay-dot" aria-hidden="true"></span>' : ''}
-                  </button>
+                  <div class="row-btns">
+                    <button type="button" class="row-quick-btn icon-only prog-mode ${needsLog ? 'needs-log' : ''}" data-open-progress="${escapeHtml(s.id)}" aria-label="登記學生課後進度">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                      <span class="row-btn-label">進度</span>
+                    </button>
+                    <button type="button" class="row-quick-btn att-mode icon-only" data-open-action="${escapeHtml(s.id)}" aria-label="登記出缺與繳費">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg>
+                      <span class="row-btn-label">出缺</span>
+                      ${s.payDate && !s.payRegistered ? '<span class="pay-dot" aria-hidden="true"></span>' : ''}
+                    </button>
+                  </div>
                 </div>
               `;
             }).join('');
@@ -5325,6 +5361,9 @@
       });
       container.querySelectorAll('[data-open-action]').forEach(btn => {
         btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openAction, 'attendance'));
+      });
+      container.querySelectorAll('[data-open-progress]').forEach(btn => {
+        btn.addEventListener('click', () => openStudentActionModal(btn.dataset.openProgress, 'progress'));
       });
     }
 
@@ -5600,6 +5639,8 @@
 
     /* ==================== 互動操作 ==================== */
     function switchTab(tabName) {
+      if (!tabName) return; // 「所有學生」不是分頁
+      if (tabName === 'progress') tabName = 'prep'; // 課後進度已併入課堂管理
       state.activeTab = tabName;
       document.querySelectorAll('.tab-panel').forEach(p => {
         p.classList.toggle('active', p.id === 'tab-' + tabName);
@@ -5607,7 +5648,7 @@
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      const titles = { prep: '課前備課', progress: '課後進度', work: '工作工具箱', settings: '系統設定' };
+      const titles = { prep: '課堂管理', progress: '課堂管理', work: '工作工具箱', settings: '系統設定' };
       document.getElementById('headerTitle').textContent = titles[tabName] || '課前備課';
       const sunBadge = document.getElementById('sundayDateBadge');
       sunBadge.style.display = (tabName === 'prep' || tabName === 'progress') ? 'inline-flex' : 'none';
@@ -7376,9 +7417,9 @@
     const TOUR_STEPS = [
       { title: '歡迎使用上班備課', text: '花 30 秒看一下重點。之後想再看，可以到「設定 → 重看使用教學」。' },
       { tab: 'prep', sel: '#studentList .class-group-card', title: '依上課時段分組', text: '每個時段一張卡片。學生左邊的圓圈打勾，代表這位已經備好課。' },
-      { tab: 'prep', sel: '#studentList .row-quick-btn', title: '筆記本按鈕：出缺和繳費', text: '登記請假、改期、停課和繳費都在這裡。選改期時會問你改到哪一天、哪個時段。' },
-      { tab: 'prep', sel: '#exportAttendanceBtn', title: '一鍵匯出本週上課名單', text: '依時段列出誰有上課、誰請假、誰要登記繳費，可以一鍵複製去登記教室系統。' },
-      { tab: 'prep', sel: '.nav-item[data-tab="progress"]', title: '課後進度', text: '上完課到這裡登記進度。會並排顯示上次和這次的進度，同一章自動算寫了幾關；還沒登記的會有紅色「未登」。' },
+      { tab: 'prep', sel: '#studentList .row-quick-btn.att-mode', title: '出缺按鈕：出缺和繳費', text: '登記請假、改期、停課和繳費都在這裡。選改期時會問你改到哪一天、哪個時段。' },
+      { tab: 'prep', sel: '.manage-actions', title: '逐一登記與匯出名單', text: '「逐一登記進度」一個一個快速登記；「匯出本週名單」依時段列出上課、請假、要登記的繳費，可一鍵複製。' },
+      { tab: 'prep', sel: '#studentList .row-quick-btn.prog-mode', title: '進度按鈕：登記課後進度', text: '上完課按這裡登記進度。會並排顯示上次和這次的進度，同一章自動算寫了幾關；還沒登記的會變紅色、名字前面有「未登」。' },
       { tab: 'prep', sel: '#openAllStudentsBtn', title: '所有學生', text: '一次看全部學生的完整資料和各平台帳號，可以搜尋、一鍵複製。' },
       { tab: 'prep', sel: '.nav-item[data-tab="settings"]', title: '設定', text: '在這裡登出、重看教學。管理員也是從這裡進入管理後台。' }
     ];

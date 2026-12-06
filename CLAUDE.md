@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：上班備課（Class Prep PWA）
-- **目前版本**：`v1.18.0`（`2026-12-06`）
+- **目前版本**：`v1.19.0`（`2026-12-06`）
 - **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
 
 ---
@@ -39,6 +39,7 @@
 ---
 
 ## 版本紀錄
+- **v1.19.0**（2026-12-06）：課前備課與課後進度合併為「課堂管理」（`tab-prep`）：學生列並排「進度」（`data-open-progress`，未登時變紅）與「出缺」按鈕、名字前「未登」膠囊、篩選新增「本週未登」，未登提醒條、逐一登記、匯出名單與進度基準移到同一頁；`tab-progress` 保留隱藏容器，`switchTab('progress')` 導向管理頁。導覽列改為 4 個一般按鈕（管理／所有學生／工作／設定），移除中央大圓鈕。
 - **v1.18.0**（2026-12-06）：最大管理員（指令碼屬性帳號，`me.isSuper`）可在後台 `adminSetRole` 把已通過使用者設為／取消管理員；一般管理員可審核但不能動其他管理員。新增 `changePassword`（驗證舊密碼、最大管理員直接更新 `ADMIN_PASSWORD`、一般使用者換新鹽與雜湊，其他裝置登入失效、本機換發新 session）與設定頁「修改密碼」。
 - **v1.17.3**（2026-12-06）：`SHELL_CACHE` 升為 `class-prep-shell-v3`（sw.js 與 index.html 同步），讓卡在 v1.16.0 舊登入畫面的裝置自動換新快取；新版提示卡片 `z-index` 提高到 600，蓋過登入畫面與教學。
 - **v1.17.2**（2026-12-06）：`Code.gs` 最上方新增 `authorizeSetupPage()`，擁有者在編輯器執行一次以授權 `userinfo.email`（網頁應用程式不會自動跳授權視窗）。
