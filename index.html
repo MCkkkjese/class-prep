@@ -2911,23 +2911,163 @@
     .login-error:empty { min-height: 0; }
     .login-note { margin: 0; font-size: 12px; color: var(--text-muted); }
     .login-state-text { margin: 0 0 10px; font-size: 14px; color: var(--text-secondary); }
+
+    .login-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--card-subtle);
+    }
+
+    .login-tab {
+      min-height: 44px;
+      border-radius: 11px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .login-tab.active { background: var(--card); color: var(--text); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .login-form { display: flex; flex-direction: column; gap: 10px; }
+    .login-form[hidden] { display: none; }
+    .login-error.ok { color: var(--green); }
+
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    .demo-mode-banner { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); }
+
+    .account-btns { display: flex; flex-direction: column; gap: 8px; }
+    .account-btns .btn { width: 100%; }
+
+    .admin-badge {
+      margin-left: 8px;
+      min-width: 22px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--danger);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .admin-empty { padding: 24px 0; text-align: center; font-size: 14px; color: var(--text-muted); }
+
+    .admin-user {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .admin-user:last-child { border-bottom: none; }
+    .admin-user-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .admin-user-name { font-size: 16px; font-weight: 800; }
+    .admin-user-email { font-size: 13.5px; color: var(--text-secondary); word-break: break-all; }
+    .admin-user-meta { margin-top: 3px; font-size: 12px; color: var(--text-muted); }
+
+    .admin-status { padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 800; }
+    .admin-status.pending { background: var(--amber-soft); color: var(--amber); }
+    .admin-status.approved { background: var(--green-soft); color: var(--green); }
+    .admin-status.rejected, .admin-status.disabled { background: var(--danger-soft); color: var(--danger); }
+
+    .admin-user-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .admin-user-actions button { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 700; border: 1px solid var(--border); background: var(--card); color: var(--text); }
+    .admin-user-actions button.approve { background: var(--green); border-color: var(--green); color: #fff; }
+    .admin-user-actions button.danger { color: var(--danger); border-color: var(--danger); }
+
+    /* ==================== 使用教學 ==================== */
+    .tour-layer { position: fixed; inset: 0; z-index: 400; }
+    .tour-layer[hidden] { display: none; }
+    .tour-layer.centered { background: rgba(0, 0, 0, 0.55); }
+
+    .tour-spot {
+      position: fixed;
+      border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+      outline: 3px solid #fff;
+      transition: all 0.25s ease;
+      pointer-events: none;
+    }
+
+    .tour-layer.centered .tour-spot { display: none; }
+
+    .tour-card {
+      position: fixed;
+      left: 50%;
+      width: min(360px, calc(100vw - 24px));
+      transform: translateX(-50%);
+      padding: 18px 18px 14px;
+      border-radius: 22px;
+      background: var(--card);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.3);
+      transition: top 0.25s ease;
+    }
+
+    .tour-step { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .tour-title { margin: 4px 0 6px; font-size: 18px; font-weight: 800; }
+    .tour-text { margin: 0 0 14px; font-size: 15px; line-height: 1.55; color: var(--text-secondary); }
+    .tour-actions { display: flex; align-items: center; gap: 8px; }
+    .tour-actions .btn { min-height: 44px; padding: 0 16px; }
+    .tour-skip { margin-right: auto; min-height: 44px; font-size: 14px; color: var(--text-muted); }
   </style>
 </head>
 <body>
   <!-- 登入畫面：連到雲端時一定要先登入（網址是公開的） -->
   <div class="login-screen" id="loginScreen" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden>
-    <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="login-card">
       <div class="login-icon" aria-hidden="true">
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
       </div>
       <h1 class="login-title" id="loginTitle">上班備課</h1>
-      <p class="login-sub">請輸入密碼登入</p>
-      <input type="text" name="username" value="上班備課" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
-      <input type="password" id="loginPassword" class="form-input" placeholder="密碼" autocomplete="current-password" required>
-      <div class="login-error" id="loginError" role="alert"></div>
-      <button type="submit" class="btn btn-primary login-btn" id="loginBtn">登入</button>
-      <p class="login-note">登入後會在這台裝置保持登入 30 天</p>
-    </form>
+      <div class="login-tabs" role="tablist">
+        <button type="button" class="login-tab active" data-login-tab="login" role="tab">登入</button>
+        <button type="button" class="login-tab" data-login-tab="register" role="tab">註冊</button>
+      </div>
+
+      <form id="loginForm" class="login-form" autocomplete="on">
+        <input type="email" id="loginEmail" class="form-input" placeholder="Email" autocomplete="username" inputmode="email" required>
+        <input type="password" id="loginPassword" class="form-input" placeholder="密碼" autocomplete="current-password" required>
+        <div class="login-error" id="loginError" role="alert"></div>
+        <button type="submit" class="btn btn-primary login-btn" id="loginBtn">登入</button>
+        <p class="login-note">登入後這台裝置 30 天內不用再輸入密碼</p>
+      </form>
+
+      <form id="registerForm" class="login-form" autocomplete="on" hidden>
+        <input type="text" id="regName" class="form-input" placeholder="姓名" autocomplete="name" maxlength="40" required>
+        <input type="email" id="regEmail" class="form-input" placeholder="Email" autocomplete="username" inputmode="email" required>
+        <input type="password" id="regPassword" class="form-input" placeholder="密碼（至少 8 個字）" autocomplete="new-password" minlength="8" required>
+        <input type="password" id="regPassword2" class="form-input" placeholder="再輸入一次密碼" autocomplete="new-password" minlength="8" required>
+        <div class="login-error" id="registerError" role="alert"></div>
+        <button type="submit" class="btn btn-primary login-btn" id="registerBtn">送出註冊申請</button>
+        <p class="login-note">送出後要等管理員審核通過才能登入</p>
+      </form>
+
+      <div class="login-divider"><span>或</span></div>
+      <button type="button" class="btn btn-secondary login-btn" id="demoEnterBtn">先進系統看範本</button>
+    </div>
+  </div>
+
+  <!-- 第一次使用教學 -->
+  <div class="tour-layer" id="tourLayer" hidden>
+    <div class="tour-spot" id="tourSpot"></div>
+    <div class="tour-card" id="tourCard" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+      <div class="tour-step" id="tourStep"></div>
+      <h3 class="tour-title" id="tourTitle"></h3>
+      <p class="tour-text" id="tourText"></p>
+      <div class="tour-actions">
+        <button type="button" class="tour-skip" id="tourSkipBtn">略過教學</button>
+        <button type="button" class="btn btn-secondary" id="tourPrevBtn">上一步</button>
+        <button type="button" class="btn btn-primary" id="tourNextBtn">下一步</button>
+      </div>
+    </div>
   </div>
 
   <!-- 下拉重整提示 -->
@@ -2984,6 +3124,10 @@
     </div>
 
     <!-- 本機模式提示 -->
+    <div class="demo-banner demo-mode-banner" id="demoModeBanner" style="display:none;">
+      <span>範本模式：這些是假資料，怎麼改都不會儲存</span>
+      <button id="exitDemoBtn">回登入</button>
+    </div>
     <div class="demo-banner" id="demoBanner" style="display:none;">
       <span>尚未連結 Google Sheets，目前為本機試用資料。</span>
       <button id="goApiSetupBtn">前往設定</button>
@@ -3122,7 +3266,11 @@
           <h2>登入狀態</h2>
         </div>
         <p class="login-state-text" id="loginStateText"></p>
-        <button class="btn btn-secondary" id="logoutBtn" style="width:100%;">登出並清除這台裝置的資料</button>
+        <div class="account-btns">
+          <button class="btn btn-primary" id="openAdminBtn" style="display:none;">管理後台<span class="admin-badge" id="adminPendingBadge" hidden></span></button>
+          <button class="btn btn-secondary" id="replayTourBtn">重看使用教學</button>
+          <button class="btn btn-secondary" id="logoutBtn">登出並清除這台裝置的資料</button>
+        </div>
       </div>
 
       <div class="card">
@@ -3556,6 +3704,29 @@
   </div>
 
   <!-- Modal 4：一鍵匯出本週上課名單 -->
+  <div class="modal-backdrop" id="adminModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="adminTitle">管理後台</h3>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">審核註冊申請、停用或刪除帳號</div>
+        </div>
+        <button class="small-icon-btn" data-close-modal="adminModal" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="filter-chips" id="adminFilterChips" style="margin-bottom:12px;">
+        <button class="filter-chip active" data-afilter="pending">待審核</button>
+        <button class="filter-chip" data-afilter="approved">已通過</button>
+        <button class="filter-chip" data-afilter="other">已拒絕／停用</button>
+        <button class="filter-chip" data-afilter="all">全部</button>
+      </div>
+      <div id="adminUserList"><div class="admin-empty">載入中…</div></div>
+      <button class="btn btn-secondary" id="adminRefreshBtn" style="width:100%;margin-top:12px;">重新整理</button>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="exportListModal" aria-hidden="true">
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="exportListTitle">
       <div class="modal-handle"></div>
@@ -3600,9 +3771,15 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.16.0';
+    const APP_VERSION = 'v1.17.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
+    const ME_KEY = 'class_prep_me';
+    const TOUR_KEY_PREFIX = 'class_prep_tour_done_';
+
+    function loadMe() {
+      try { return JSON.parse(localStorage.getItem('class_prep_me') || 'null'); } catch (_) { return null; }
+    }
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
     const SHELL_CACHE = 'class-prep-shell-v2';
     const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
@@ -4032,6 +4209,10 @@
       qlAttendance: 'normal',
       apiUrl: getCookie('prep_api_url') || DEFAULT_API_URL,
       session: getCookie('prep_session') || '',
+      me: loadMe(),
+      demoMode: false,
+      adminFilter: 'pending',
+      adminUsers: [],
       theme: getCookie('prep_theme') || 'light',
       syncing: false,
       studentFormIsNew: false,
@@ -4491,6 +4672,7 @@
     }
 
     function saveCache() {
+      if (state.demoMode) return; // 範本模式的假資料不存
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify(state.data));
       } catch (_) {}
@@ -4640,6 +4822,10 @@
     }
 
     async function fetchRemoteData(silent = false) {
+      if (state.demoMode) {
+        if (!silent) showToast('範本模式不會連到雲端');
+        return;
+      }
       if (!state.apiUrl) {
         setSyncStatus('local', '本機試用模式');
         document.getElementById('demoBanner').style.display = 'flex';
@@ -4649,6 +4835,11 @@
       state.syncing = true;
       const epochAtStart = syncEpoch;
       setSyncStatus('syncing', '正在同步試算表...');
+      if (state.demoMode) {
+        document.getElementById('demoBanner').style.display = 'none';
+        if (!silent) showToast('範本模式不會連到雲端');
+        return;
+      }
       if (!state.session) {
         state.syncing = false;
         showLoginScreen();
@@ -4668,6 +4859,7 @@
           return;
         }
         if (!json.ok) throw new Error(json.error || '讀取失敗');
+        if (json.me) setMe(json.me);
 
         // 抓取期間若有變更剛送達後端，這份資料可能少了那筆 → 丟掉，等佇列清空後重抓
         if (epochAtStart !== syncEpoch) {
@@ -4702,6 +4894,10 @@
      * 呼叫端須先自行把變更套用到 state.data（樂觀更新）。
      */
     function postRemoteAction(action, payload) {
+      if (state.demoMode) {
+        setSyncStatus('local', '範本模式（不會儲存）');
+        return Promise.resolve(true);
+      }
       saveCache();
       if (!state.apiUrl) {
         setSyncStatus('local', '本機模式（已暫存）');
@@ -4916,7 +5112,7 @@
       renderProgressPage();
       renderWorkSections();
       renderClassManageList();
-      document.getElementById('demoBanner').style.display = state.apiUrl ? 'none' : 'flex';
+      document.getElementById('demoBanner').style.display = (state.apiUrl || state.demoMode) ? 'none' : 'flex';
       renderOutboxBar();
       renderDraftCard();
     }
@@ -6892,8 +7088,14 @@
       const el = document.getElementById('loginStateText');
       const card = document.getElementById('accountCard');
       if (!el || !card) return;
-      card.style.display = state.apiUrl ? '' : 'none';
-      el.textContent = state.session ? '這台裝置已登入（30 天內免重新輸入密碼）' : '尚未登入';
+      card.style.display = (state.apiUrl || state.demoMode) ? '' : 'none';
+      const me = state.me;
+      if (state.demoMode) el.textContent = '目前是範本模式（假資料、不會儲存）';
+      else el.textContent = state.session
+        ? `${me ? `${me.name}（${me.email}）` : '已登入'}${me && me.role === 'admin' ? ' · 管理員' : ''}`
+        : '尚未登入';
+      document.getElementById('openAdminBtn').style.display = !state.demoMode && me && me.role === 'admin' && state.session ? '' : 'none';
+      document.getElementById('logoutBtn').textContent = state.demoMode ? '離開範本模式' : '登出並清除這台裝置的資料';
     }
 
     /** 後端說登入失效（過期或改過密碼）：清掉憑證、蓋上登入畫面；未上傳的變更保留 */
@@ -6904,32 +7106,61 @@
       showLoginScreen(msg && msg !== '請重新登入' ? msg : '登入已過期，請重新輸入密碼');
     }
 
+    function setMe(me) {
+      state.me = me || null;
+      if (me) localStorage.setItem(ME_KEY, JSON.stringify(me)); else localStorage.removeItem(ME_KEY);
+      renderLoginState();
+    }
+
+    function switchLoginTab(tab) {
+      document.querySelectorAll('[data-login-tab]').forEach(b => b.classList.toggle('active', b.dataset.loginTab === tab));
+      document.getElementById('loginForm').hidden = tab !== 'login';
+      document.getElementById('registerForm').hidden = tab !== 'register';
+      const focusId = tab === 'login' ? 'loginEmail' : 'regName';
+      setTimeout(() => document.getElementById(focusId).focus(), 30);
+    }
+
+    async function postApi(body) {
+      const res = await fetch(state.apiUrl, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(body)
+      });
+      return res.json();
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
+      const emailEl = document.getElementById('loginEmail');
       const pwEl = document.getElementById('loginPassword');
       const btn = document.getElementById('loginBtn');
       const errEl = document.getElementById('loginError');
+      const email = emailEl.value.trim();
       const password = pwEl.value;
-      if (!password) return;
+      if (!email || !password) return;
       btn.disabled = true;
       btn.textContent = '登入中…';
       errEl.textContent = '';
       try {
-        const res = await fetch(state.apiUrl, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'login', password })
-        });
-        const json = await res.json();
+        const json = await postApi({ action: 'login', email, password });
         if (!json || !json.ok || !json.session) throw new Error((json && json.error) || '登入失敗');
+        // 換了一個帳號登入：上一個人的快取、待上傳與草稿一律清掉，避免資料混到別人身上
+        const prev = loadMe();
+        if (!prev || !json.me || prev.uid !== json.me.uid) {
+          [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
+          state.data = normalizeData({ students: [] });
+          renderAll();
+        }
         state.session = json.session;
         setSessionCookie(json.session, json.expiresAt);
+        setMe(json.me || null);
         hideLoginScreen();
-        renderLoginState();
         flushOutbox();
         await fetchRemoteData(true);
-        showResultCard(true, '登入成功');
+        showResultCard(true, `歡迎，${(json.me && json.me.name) || ''}`);
+        if (json.me && json.me.role === 'admin') adminRequest('adminListUsers').catch(() => {});
+        setTimeout(() => maybeStartTour(), 900);
       } catch (err) {
         errEl.textContent = err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : (err.message || '登入失敗');
         pwEl.select();
@@ -6939,7 +7170,208 @@
       }
     }
 
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim();
+      const password = document.getElementById('regPassword').value;
+      const password2 = document.getElementById('regPassword2').value;
+      const errEl = document.getElementById('registerError');
+      const btn = document.getElementById('registerBtn');
+      errEl.className = 'login-error';
+      if (password.length < 8) { errEl.textContent = '密碼至少要 8 個字'; return; }
+      if (password !== password2) { errEl.textContent = '兩次輸入的密碼不一樣'; return; }
+      btn.disabled = true;
+      btn.textContent = '送出中…';
+      errEl.textContent = '';
+      try {
+        const json = await postApi({ action: 'register', name, email, password });
+        if (!json || !json.ok) throw new Error((json && json.error) || '註冊失敗');
+        document.getElementById('registerForm').reset();
+        switchLoginTab('login');
+        document.getElementById('loginEmail').value = email;
+        const okEl = document.getElementById('loginError');
+        okEl.className = 'login-error ok';
+        okEl.textContent = json.message || '已送出註冊申請，等管理員審核通過後就能登入';
+      } catch (err) {
+        errEl.textContent = err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : (err.message || '註冊失敗');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '送出註冊申請';
+      }
+    }
+
+    /* ==================== 範本模式 ==================== */
+    function enterDemoMode() {
+      state.demoMode = true;
+      state.apiUrl = ''; // 只在這次頁面有效，不改 Cookie
+      hideLoginScreen();
+      state.data = normalizeData(getDefaultDemoData());
+      document.getElementById('demoModeBanner').style.display = 'flex';
+      document.getElementById('demoBanner').style.display = 'none';
+      setSyncStatus('local', '範本模式（不會儲存）');
+      switchTab('prep');
+      renderAll();
+      renderLoginState();
+      setTimeout(() => maybeStartTour(), 500);
+    }
+
+    /* ==================== 管理後台 ==================== */
+    const ADMIN_STATUS_LABELS = { pending: '待審核', approved: '已通過', rejected: '已拒絕', disabled: '已停用' };
+
+    async function adminRequest(action, payload) {
+      const json = await postApi({ action, session: state.session, payload: payload || {} });
+      if (json && json.authRequired) { handleAuthExpired(json.error); throw new Error('請重新登入'); }
+      if (!json || !json.ok) throw new Error((json && json.error) || '操作失敗');
+      state.adminUsers = json.users || [];
+      renderAdminUsers();
+      return json;
+    }
+
+    function renderAdminBadge() {
+      const badge = document.getElementById('adminPendingBadge');
+      const n = state.adminUsers.filter(u => u.status === 'pending').length;
+      badge.hidden = !n;
+      badge.textContent = String(n);
+    }
+
+    function renderAdminUsers() {
+      renderAdminBadge();
+      const box = document.getElementById('adminUserList');
+      const f = state.adminFilter;
+      const list = state.adminUsers.filter(u =>
+        f === 'all' ? true : f === 'other' ? (u.status === 'rejected' || u.status === 'disabled') : u.status === f
+      ).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      document.querySelectorAll('#adminFilterChips [data-afilter]').forEach(c => {
+        const n = c.dataset.afilter === 'pending' ? state.adminUsers.filter(u => u.status === 'pending').length : 0;
+        c.classList.toggle('active', c.dataset.afilter === f);
+        if (c.dataset.afilter === 'pending') c.textContent = n ? `待審核 ${n}` : '待審核';
+      });
+      if (list.length === 0) {
+        box.innerHTML = `<div class="admin-empty">${f === 'pending' ? '目前沒有待審核的註冊申請' : '沒有符合的帳號'}</div>`;
+        return;
+      }
+      box.innerHTML = list.map(u => {
+        const btns = [];
+        if (u.status !== 'approved') btns.push(`<button class="approve" data-admin-act="approved" data-uid="${escapeHtml(u.id)}">${u.status === 'pending' ? '通過' : '啟用'}</button>`);
+        if (u.status === 'pending') btns.push(`<button class="danger" data-admin-act="rejected" data-uid="${escapeHtml(u.id)}">拒絕</button>`);
+        if (u.status === 'approved') btns.push(`<button class="danger" data-admin-act="disabled" data-uid="${escapeHtml(u.id)}">停用</button>`);
+        btns.push(`<button data-admin-act="delete" data-uid="${escapeHtml(u.id)}">刪除帳號</button>`);
+        return `
+          <div class="admin-user">
+            <div class="admin-user-head">
+              <span class="admin-user-name">${escapeHtml(u.name)}</span>
+              <span class="admin-status ${escapeHtml(u.status)}">${escapeHtml(ADMIN_STATUS_LABELS[u.status] || u.status)}</span>
+            </div>
+            <div class="admin-user-email">${escapeHtml(u.email)}</div>
+            <div class="admin-user-meta">申請 ${escapeHtml(u.createdAt || '—')}${u.lastLoginAt ? ` · 最近登入 ${escapeHtml(u.lastLoginAt)}` : ''}</div>
+            <div class="admin-user-actions">${btns.join('')}</div>
+          </div>
+        `;
+      }).join('');
+      box.querySelectorAll('[data-admin-act]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const u = state.adminUsers.find(x => x.id === btn.dataset.uid);
+          const act = btn.dataset.adminAct;
+          if (!u) return;
+          if (act === 'delete' && !confirm(`確定要刪除「${u.name}」的帳號嗎？（他的學生資料工作表會保留在試算表裡）`)) return;
+          if (act === 'disabled' && !confirm(`停用後「${u.name}」會立刻被登出，確定嗎？`)) return;
+          btn.disabled = true;
+          try {
+            if (act === 'delete') await adminRequest('adminDeleteUser', { id: u.id });
+            else await adminRequest('adminSetStatus', { id: u.id, status: act });
+            showToast(act === 'approved' ? `已通過「${u.name}」` : act === 'delete' ? '已刪除帳號' : '已更新');
+          } catch (err) {
+            showResultCard(false, '操作失敗', err.message);
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    async function openAdminPanel() {
+      openModal('adminModal');
+      document.getElementById('adminUserList').innerHTML = '<div class="admin-empty">載入中…</div>';
+      try {
+        await adminRequest('adminListUsers');
+      } catch (err) {
+        document.getElementById('adminUserList').innerHTML = `<div class="admin-empty">${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    /* ==================== 第一次使用教學 ==================== */
+    const TOUR_STEPS = [
+      { title: '歡迎使用上班備課', text: '花 30 秒看一下重點。之後想再看，可以到「設定 → 重看使用教學」。' },
+      { tab: 'prep', sel: '#studentList .class-group-card', title: '依上課時段分組', text: '每個時段一張卡片。學生左邊的圓圈打勾，代表這位已經備好課。' },
+      { tab: 'prep', sel: '#studentList .row-quick-btn', title: '筆記本按鈕：出缺和繳費', text: '登記請假、改期、停課和繳費都在這裡。選改期時會問你改到哪一天、哪個時段。' },
+      { tab: 'prep', sel: '#exportAttendanceBtn', title: '一鍵匯出本週上課名單', text: '依時段列出誰有上課、誰請假、誰要登記繳費，可以一鍵複製去登記教室系統。' },
+      { tab: 'prep', sel: '.nav-item[data-tab="progress"]', title: '課後進度', text: '上完課到這裡登記進度。會並排顯示上次和這次的進度，同一章自動算寫了幾關；還沒登記的會有紅色「未登」。' },
+      { tab: 'prep', sel: '#openAllStudentsBtn', title: '所有學生', text: '一次看全部學生的完整資料和各平台帳號，可以搜尋、一鍵複製。' },
+      { tab: 'prep', sel: '.nav-item[data-tab="settings"]', title: '設定', text: '在這裡登出、重看教學。管理員也是從這裡進入管理後台。' }
+    ];
+    let tourIndex = 0;
+
+    function tourKey() {
+      return TOUR_KEY_PREFIX + (state.demoMode ? 'demo' : ((state.me && state.me.uid) || 'local'));
+    }
+
+    function maybeStartTour() {
+      if (!document.getElementById('loginScreen').hidden) return;
+      if (localStorage.getItem(tourKey())) return;
+      startTour();
+    }
+
+    function startTour() {
+      document.querySelectorAll('.modal-backdrop.open').forEach(m => closeModal(m.id));
+      tourIndex = 0;
+      document.getElementById('tourLayer').hidden = false;
+      showTourStep();
+    }
+
+    function endTour() {
+      document.getElementById('tourLayer').hidden = true;
+      localStorage.setItem(tourKey(), '1');
+    }
+
+    function showTourStep() {
+      const step = TOUR_STEPS[tourIndex];
+      if (!step) return endTour();
+      if (step.tab) switchTab(step.tab);
+      const layer = document.getElementById('tourLayer');
+      const spot = document.getElementById('tourSpot');
+      const card = document.getElementById('tourCard');
+      document.getElementById('tourStep').textContent = `${tourIndex + 1} / ${TOUR_STEPS.length}`;
+      document.getElementById('tourTitle').textContent = step.title;
+      document.getElementById('tourText').textContent = step.text;
+      document.getElementById('tourPrevBtn').style.display = tourIndex === 0 ? 'none' : '';
+      document.getElementById('tourNextBtn').textContent = tourIndex === TOUR_STEPS.length - 1 ? '開始使用' : '下一步';
+
+      const target = step.sel ? [...document.querySelectorAll(step.sel)].find(el => el.offsetParent !== null) : null;
+      if (!target) {
+        layer.classList.add('centered');
+        card.style.top = '50%';
+        card.style.transform = 'translate(-50%, -50%)';
+        return;
+      }
+      layer.classList.remove('centered');
+      target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      requestAnimationFrame(() => {
+        const r = target.getBoundingClientRect();
+        const pad = 6;
+        spot.style.left = `${r.left - pad}px`;
+        spot.style.top = `${r.top - pad}px`;
+        spot.style.width = `${r.width + pad * 2}px`;
+        spot.style.height = `${Math.min(r.height, window.innerHeight * 0.5) + pad * 2}px`;
+        const cardH = card.offsetHeight || 200;
+        const below = r.top + Math.min(r.height, window.innerHeight * 0.5) + pad + 14;
+        const top = below + cardH < window.innerHeight - 10 ? below : Math.max(10, r.top - pad - 14 - cardH);
+        card.style.transform = 'translateX(-50%)';
+        card.style.top = `${top}px`;
+      });
+    }
+
     async function handleLogout() {
+      if (state.demoMode) { location.reload(); return; }
       const pending = loadOutbox().length;
       const msg = pending
         ? `還有 ${pending} 筆變更沒上傳，登出會一起刪掉。確定要登出嗎？`
@@ -6956,7 +7388,7 @@
       }
       state.session = '';
       clearSessionCookie();
-      [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
+      [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY, ME_KEY].forEach(k => localStorage.removeItem(k));
       setTimeout(() => location.reload(), 300);
     }
 
@@ -6978,7 +7410,22 @@
 
       bindEvents();
       document.getElementById('loginForm').addEventListener('submit', handleLogin);
+      document.getElementById('registerForm').addEventListener('submit', handleRegister);
+      document.querySelectorAll('[data-login-tab]').forEach(b => b.addEventListener('click', () => switchLoginTab(b.dataset.loginTab)));
+      document.getElementById('demoEnterBtn').addEventListener('click', enterDemoMode);
+      document.getElementById('exitDemoBtn').addEventListener('click', () => location.reload());
       document.getElementById('logoutBtn').addEventListener('click', handleLogout);
+      document.getElementById('openAdminBtn').addEventListener('click', openAdminPanel);
+      document.getElementById('adminRefreshBtn').addEventListener('click', () => openAdminPanel());
+      document.querySelectorAll('#adminFilterChips [data-afilter]').forEach(c => c.addEventListener('click', () => {
+        state.adminFilter = c.dataset.afilter;
+        renderAdminUsers();
+      }));
+      document.getElementById('replayTourBtn').addEventListener('click', startTour);
+      document.getElementById('tourNextBtn').addEventListener('click', () => { tourIndex++; showTourStep(); });
+      document.getElementById('tourPrevBtn').addEventListener('click', () => { tourIndex = Math.max(0, tourIndex - 1); showTourStep(); });
+      document.getElementById('tourSkipBtn').addEventListener('click', endTour);
+      window.addEventListener('resize', () => { if (!document.getElementById('tourLayer').hidden) showTourStep(); });
       setupPullToRefresh();
 
       // 離線也能開啟：註冊 service worker 快取網頁本身
@@ -6992,7 +7439,10 @@
       if (!retryingUpdate) setTimeout(() => checkForUpdate(), VERSION_CHECK_DELAY_MS);
       if (state.apiUrl && !mustLogin) {
         flushOutbox();
-        fetchRemoteData(true);
+        fetchRemoteData(true).then(() => {
+          maybeStartTour();
+          if (state.me && state.me.role === 'admin') adminRequest('adminListUsers').catch(() => {});
+        });
       } else if (!state.apiUrl) {
         setSyncStatus('local', '本機試用模式');
       }

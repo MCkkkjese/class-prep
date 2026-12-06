@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：上班備課（Class Prep PWA）
-- **目前版本**：`v1.16.0`（`2026-12-06`）
+- **目前版本**：`v1.17.0`（`2026-12-06`）
 - **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
 
 ---
@@ -10,7 +10,8 @@
 ## 核心技術規範（每次修改務必遵守）
 
 1. **Apps Script API 通訊規範**
-   - **登入**：密碼存在 Apps Script「指令碼屬性」`APP_PASSWORD`（絕不寫進程式碼）。`doPost` 的 `login` 回傳 session（後端只存 SHA-256 雜湊、30 天、改密碼即全部失效、連錯 5 次鎖 15 分鐘），其餘所有讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料用 `doPost` 的 `getData`（憑證不放網址）；`doGet` 也需 `?api=1&session=...`。
+   - **帳號與登入**：管理員帳密存 Apps Script「指令碼屬性」`ADMIN_EMAIL`／`ADMIN_PASSWORD`（絕不寫進程式碼或 index.html）。一般使用者存在 `Users` 工作表（密碼加鹽重複 SHA-256），`register` 建立 `pending` 帳號，管理員於 `admin*` 動作審核。`login` 回 session（後端只存雜湊、30 天、改密碼或停用即失效、每個 Email 連錯 5 次鎖 15 分鐘），其餘讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料走 `doPost` 的 `getData`。
+   - **資料隔離**：管理員使用 `Students`／`Classes`／`Config`；其他使用者由 `ensureSheet_` 依 `DATA_SUFFIX_` 自動對應到 `Students_<uid>` 等工作表。前端換帳號登入時清空快取、待上傳與草稿。
    - `doPost(e)`：前端一律使用 `Content-Type: text/plain;charset=utf-8` 避開 CORS preflight `OPTIONS`。
    - 所有寫入操作必須使用 `LockService.getScriptLock()` + `SpreadsheetApp.flush()`，完成後直接回傳最新完整資料讓前端重繪。
    - **安全原則**：公開倉庫的 `index.html` 絕不可寫死真實學生姓名、電話或帳密；所有真實資料僅存於使用者的私人 Google Sheets。
@@ -38,6 +39,7 @@
 ---
 
 ## 版本紀錄
+- **v1.17.0**（2026-12-06）：多使用者帳號（Email＋密碼登入、註冊待審核、管理後台通過／拒絕／停用／刪除、每人資料各自工作表）；登入畫面新增註冊分頁與「先進系統看範本」（假資料、不存快取、不送雲端）；第一次登入（每個帳號、範本各一次）顯示 7 步使用教學，設定可重看。管理員帳密改用指令碼屬性 `ADMIN_EMAIL`／`ADMIN_PASSWORD`（取代 `APP_PASSWORD`）。Apps Script 已用 clasp 重新部署。
 - **v1.16.0**（2026-12-06）：新增登入（密碼存指令碼屬性 `APP_PASSWORD`、session 雜湊存指令碼屬性、30 天、連錯鎖定、改密碼全部登出）；前端登入畫面、`prep_session` Cookie、設定頁登出並清除本機資料、登入過期時保留待上傳變更並蓋上登入畫面；讀資料改走 `POST getData`；移除舊的 `API_TOKEN`／`prep_api_token`。電腦版時段卡片改為 CSS 多欄瀑布流（`column-width: 420px`，內容最寬 1680px）。Apps Script 已用 clasp 重新部署。
 - **v1.15.1**（2026-12-06）：電腦瀏覽器排版（`min-width: 1100px`：側欄 248px、內容最寬 1240px、課前備課與課後進度的時段卡片以 `auto-fill minmax(400px)` 多欄並排、抽屜 620px）；滑鼠裝置（`hover: hover`）加上游標手指、滑過回饋與細捲軸；按 Esc 關閉最上層視窗（觸發原本的關閉按鈕）。僅前端變更。
 - **v1.15.0**（2026-12-06）：`Students` 表新增 `lastProgress`／`lastProgressAt`（本週第一次登記進度時把原進度存為上次進度，同週再改保留）；逐一登記與學生抽屜進度分頁顯示「上次 → 這次」與同章關卡差（`progressDelta`），課後進度列表附「上次 X · +N 關」；新增 iPad（`min-width: 768px`）左側導覽列排版、抽屜置中卡片、全螢幕頁內容置中。Apps Script 已用 clasp 重新部署（同一個部署 ID）。

@@ -4,7 +4,7 @@
  * 使用方式：
  * 1. 建立一份新的 Google 試算表，複製網址列中的試算表 ID（/d/ 與 /edit 之間那段字串）。
  * 2. 開啟 https://script.google.com 建立新專案，將本檔案完整貼上。
- * 3. 填入下方的 SPREADSHEET_ID，並到「專案設定 → 指令碼屬性」新增 APP_PASSWORD（登入密碼）。
+ * 3. 填入下方的 SPREADSHEET_ID，並到「專案設定 → 指令碼屬性」新增 ADMIN_EMAIL 與 ADMIN_PASSWORD（管理員帳密）。
  * 4. 在上方函式下拉選單選擇 `setupSpreadsheet` 並執行一次，自動建立工作表與表頭。
  * 5. 點選「部署」→「新增部署作業」→ 類型選「網頁應用程式」：
  *    - 執行身分：我 (Me)
@@ -13,8 +13,13 @@
  */
 
 const SPREADSHEET_ID = '17aKZ6zl828jZCuKW45jr7QuWr46CjBTlOW6P_RhuUww';
-// 登入密碼不寫在程式碼裡（這份程式碼是公開的）：
-// Apps Script 編輯器 → 左側齒輪「專案設定」→ 指令碼屬性 → 新增屬性 APP_PASSWORD
+// 管理員帳密不寫在程式碼裡（這份程式碼是公開的）：
+// Apps Script 編輯器 → 左側齒輪「專案設定」→ 指令碼屬性 → 新增 ADMIN_EMAIL 與 ADMIN_PASSWORD
+// 管理員使用原本的 Students／Classes／Config 工作表；其他使用者各自有一組 Students_u_xxx 等工作表。
+const SHEET_USERS = 'Users';
+const USER_HEADERS = ['id', 'email', 'name', 'salt', 'hash', 'status', 'role', 'createdAt', 'reviewedAt', 'lastLoginAt'];
+const HASH_ROUNDS = 400;          // 密碼雜湊重複次數（拖慢暴力破解）
+const MAX_PENDING_SIGNUPS = 30;   // 待審核上限，避免被灌爆
 const SESSION_DAYS = 30;          // 登入後有效天數
 const LOGIN_MAX_FAILS = 5;        // 連續輸錯幾次後暫時鎖定
 const LOGIN_LOCK_SECONDS = 900;   // 鎖定 15 分鐘
@@ -181,9 +186,11 @@ function doGet(e) {
       });
     }
 
-    if (!verifySession_(params.session)) {
+    const me = verifySession_(params.session);
+    if (!me) {
       return authRequired_();
     }
+    DATA_SUFFIX_ = me.suffix;
 
     const lock = LockService.getScriptLock();
     if (lock.tryLock(10000)) {
@@ -214,22 +221,30 @@ function doPost(e) {
     const action = body.action || '';
     const payload = body.payload || {};
 
-    if (action === 'login') return handleLogin_(body.password);
+    if (action === 'login') return handleLogin_(body.email, body.password);
+    if (action === 'register') return handleRegister_(body);
     if (action === 'logout') {
       deleteSession_(body.session);
       return jsonResponse_({ ok: true });
     }
 
-    if (!verifySession_(body.session)) {
+    const me = verifySession_(body.session);
+    if (!me) {
       return authRequired_();
     }
+    DATA_SUFFIX_ = me.suffix;
 
     lock.waitLock(15000);
 
     if (action === 'getData') {
       applyWeeklyAttendanceReset_();
       SpreadsheetApp.flush();
-      return jsonResponse_({ ok: true, data: getAllData_() });
+      return jsonResponse_({ ok: true, data: getAllData_(), me: publicMe_(me) });
+    }
+
+    if (action.indexOf('admin') === 0) {
+      if (me.role !== 'admin') return jsonResponse_({ ok: false, error: '只有管理員可以使用後台' });
+      return handleAdmin_(action, payload);
     }
 
     switch (action) {
@@ -664,7 +679,13 @@ function getSpreadsheet_() {
   return SpreadsheetApp.openById(SPREADSHEET_ID);
 }
 
+// 目前請求是哪位使用者的資料（管理員為空字串＝原本的工作表）
+let DATA_SUFFIX_ = '';
+
 function ensureSheet_(ss, name, headers) {
+  if (DATA_SUFFIX_ && (name === SHEET_STUDENTS || name === SHEET_CLASSES || name === SHEET_CONFIG)) {
+    name = name + DATA_SUFFIX_;
+  }
   let sheet = ss.getSheetByName(name);
   if (!sheet) {
     sheet = ss.insertSheet(name);
@@ -683,15 +704,17 @@ function ensureSheet_(ss, name, headers) {
   return sheet;
 }
 
-/* ==================== 登入與 Session ==================== */
+/* ==================== 帳號、登入與 Session ==================== */
 
 function sha256Hex_(text) {
   const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(text), Utilities.Charset.UTF_8);
   return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
 }
 
-function getAppPassword_() {
-  return PropertiesService.getScriptProperties().getProperty('APP_PASSWORD') || '';
+function hashPassword_(password, salt) {
+  let h = sha256Hex_(salt + ':' + password);
+  for (let i = 0; i < HASH_ROUNDS; i++) h = sha256Hex_(h + salt);
+  return h;
 }
 
 /** 逐字比對，不因前面字元不同就提早結束 */
@@ -703,53 +726,159 @@ function safeEqual_(a, b) {
   return diff === 0;
 }
 
+function normEmail_(email) {
+  return String(email || '').trim().toLowerCase();
+}
+
+function getAdminCreds_() {
+  const props = PropertiesService.getScriptProperties();
+  return {
+    email: normEmail_(props.getProperty('ADMIN_EMAIL')),
+    password: props.getProperty('ADMIN_PASSWORD') || ''
+  };
+}
+
 function authRequired_(msg) {
   return jsonResponse_({ ok: false, authRequired: true, error: msg || '請重新登入' });
 }
 
-function handleLogin_(password) {
-  const appPassword = getAppPassword_();
-  if (!appPassword) {
-    return jsonResponse_({ ok: false, error: '後端尚未設定登入密碼（指令碼屬性 APP_PASSWORD）' });
-  }
+function getUsersSheet_() {
+  const saved = DATA_SUFFIX_;
+  DATA_SUFFIX_ = '';
+  const sheet = ensureSheet_(getSpreadsheet_(), SHEET_USERS, USER_HEADERS);
+  DATA_SUFFIX_ = saved;
+  return sheet;
+}
+
+function readUsers_() {
+  const sheet = getUsersSheet_();
+  const last = sheet.getLastRow();
+  if (last < 2) return [];
+  return sheet.getRange(2, 1, last - 1, USER_HEADERS.length).getValues().map(function (r, i) {
+    return {
+      row: i + 2,
+      id: String(r[0]), email: normEmail_(r[1]), name: String(r[2] || ''),
+      salt: String(r[3] || ''), hash: String(r[4] || ''),
+      status: String(r[5] || 'pending'), role: String(r[6] || 'user'),
+      createdAt: String(r[7] || ''), reviewedAt: String(r[8] || ''), lastLoginAt: String(r[9] || '')
+    };
+  }).filter(function (u) { return u.id; });
+}
+
+function nowText_() {
+  return Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');
+}
+
+/** 失敗次數：每個 Email 各自計算，另有全站上限，避免有人亂試把大家都鎖住 */
+function loginLocked_(email) {
   const cache = CacheService.getScriptCache();
-  const fails = Number(cache.get('login_fails') || 0);
-  if (fails >= LOGIN_MAX_FAILS) {
-    return jsonResponse_({ ok: false, error: '密碼錯太多次，請 15 分鐘後再試' });
+  return Number(cache.get('fail_' + sha256Hex_(email)) || 0) >= LOGIN_MAX_FAILS
+    || Number(cache.get('fail_all') || 0) >= LOGIN_MAX_FAILS * 6;
+}
+
+function recordLoginFail_(email) {
+  const cache = CacheService.getScriptCache();
+  const key = 'fail_' + sha256Hex_(email);
+  const n = Number(cache.get(key) || 0) + 1;
+  cache.put(key, String(n), LOGIN_LOCK_SECONDS);
+  cache.put('fail_all', String(Number(cache.get('fail_all') || 0) + 1), LOGIN_LOCK_SECONDS);
+  return LOGIN_MAX_FAILS - n;
+}
+
+function handleLogin_(email, password) {
+  email = normEmail_(email);
+  password = String(password || '');
+  if (!email || !password) return jsonResponse_({ ok: false, error: '請輸入 Email 和密碼' });
+  if (loginLocked_(email)) return jsonResponse_({ ok: false, error: '密碼錯太多次，請 15 分鐘後再試' });
+  Utilities.sleep(300);
+
+  const admin = getAdminCreds_();
+  let me = null;
+  if (admin.email && admin.password && email === admin.email) {
+    if (safeEqual_(password, admin.password)) {
+      me = { uid: 'admin', email: admin.email, name: '管理員', role: 'admin', pwv: sha256Hex_('admin:' + admin.password).slice(0, 16) };
+    }
+  } else {
+    const user = readUsers_().filter(function (u) { return u.email === email; })[0];
+    if (user && safeEqual_(hashPassword_(password, user.salt), user.hash)) {
+      if (user.status === 'pending') return jsonResponse_({ ok: false, error: '帳號還在等待管理員審核' });
+      if (user.status === 'rejected') return jsonResponse_({ ok: false, error: '註冊申請未通過，請聯絡管理員' });
+      if (user.status !== 'approved') return jsonResponse_({ ok: false, error: '帳號已停用，請聯絡管理員' });
+      me = { uid: user.id, email: user.email, name: user.name, role: user.role === 'admin' ? 'admin' : 'user', pwv: user.hash.slice(0, 16) };
+      getUsersSheet_().getRange(user.row, 10).setValue(nowText_());
+    }
   }
-  Utilities.sleep(400); // 拖慢暴力猜測
-  if (!safeEqual_(password || '', appPassword)) {
-    cache.put('login_fails', String(fails + 1), LOGIN_LOCK_SECONDS);
-    const left = LOGIN_MAX_FAILS - fails - 1;
-    return jsonResponse_({ ok: false, error: left > 0 ? `密碼錯誤（還可以再試 ${left} 次）` : '密碼錯太多次，請 15 分鐘後再試' });
+
+  if (!me) {
+    const left = recordLoginFail_(email);
+    return jsonResponse_({ ok: false, error: left > 0 ? `Email 或密碼錯誤（還可以再試 ${left} 次）` : '密碼錯太多次，請 15 分鐘後再試' });
   }
-  cache.remove('login_fails');
+  CacheService.getScriptCache().remove('fail_' + sha256Hex_(email));
 
   const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
   const expiresAt = Date.now() + SESSION_DAYS * 864e5;
   const props = PropertiesService.getScriptProperties();
   cleanupSessions_(props);
-  // 只存 token 的雜湊；改密碼後舊的登入全部失效（pw 指紋不符）
-  props.setProperty('sess_' + sha256Hex_(token), JSON.stringify({
-    exp: expiresAt,
-    pw: sha256Hex_(appPassword).slice(0, 16)
-  }));
-  return jsonResponse_({ ok: true, session: token, expiresAt: expiresAt });
+  props.setProperty('sess_' + sha256Hex_(token), JSON.stringify({ exp: expiresAt, uid: me.uid, pwv: me.pwv }));
+  return jsonResponse_({ ok: true, session: token, expiresAt: expiresAt, me: publicMe_(me) });
 }
 
+function handleRegister_(body) {
+  const email = normEmail_(body.email);
+  const name = String(body.name || '').trim().slice(0, 40);
+  const password = String(body.password || '');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResponse_({ ok: false, error: '請輸入正確的 Email' });
+  if (!name) return jsonResponse_({ ok: false, error: '請輸入姓名' });
+  if (password.length < 8) return jsonResponse_({ ok: false, error: '密碼至少要 8 個字' });
+
+  const cache = CacheService.getScriptCache();
+  const recent = Number(cache.get('signup_count') || 0);
+  if (recent >= 10) return jsonResponse_({ ok: false, error: '註冊申請太頻繁，請稍後再試' });
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const admin = getAdminCreds_();
+    const users = readUsers_();
+    if (email === admin.email || users.some(function (u) { return u.email === email; })) {
+      return jsonResponse_({ ok: false, error: '這個 Email 已經註冊過了' });
+    }
+    if (users.filter(function (u) { return u.status === 'pending'; }).length >= MAX_PENDING_SIGNUPS) {
+      return jsonResponse_({ ok: false, error: '目前待審核的申請太多，請稍後再試' });
+    }
+    const salt = Utilities.getUuid().replace(/-/g, '');
+    const id = 'u' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    getUsersSheet_().appendRow([id, email, name, salt, hashPassword_(password, salt), 'pending', 'user', nowText_(), '', '']);
+    cache.put('signup_count', String(recent + 1), 3600);
+    return jsonResponse_({ ok: true, message: '已送出註冊申請，管理員審核通過後就可以登入' });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 驗證登入：回傳 { uid, email, name, role, suffix }，失效回 null */
 function verifySession_(token) {
   token = String(token || '');
-  if (!token || token.length < 32) return false;
-  const appPassword = getAppPassword_();
-  if (!appPassword) return false;
+  if (!token || token.length < 32) return null;
   const raw = PropertiesService.getScriptProperties().getProperty('sess_' + sha256Hex_(token));
-  if (!raw) return false;
-  try {
-    const info = JSON.parse(raw);
-    return info.exp > Date.now() && info.pw === sha256Hex_(appPassword).slice(0, 16);
-  } catch (_) {
-    return false;
+  if (!raw) return null;
+  let info;
+  try { info = JSON.parse(raw); } catch (_) { return null; }
+  if (!info || info.exp < Date.now()) return null;
+
+  if (info.uid === 'admin') {
+    const admin = getAdminCreds_();
+    if (!admin.password || info.pwv !== sha256Hex_('admin:' + admin.password).slice(0, 16)) return null;
+    return { uid: 'admin', email: admin.email, name: '管理員', role: 'admin', suffix: '' };
   }
+  const user = readUsers_().filter(function (u) { return u.id === info.uid; })[0];
+  // 停用、刪除或改過密碼 → 舊的登入立刻失效
+  if (!user || user.status !== 'approved' || info.pwv !== user.hash.slice(0, 16)) return null;
+  return { uid: user.id, email: user.email, name: user.name, role: user.role === 'admin' ? 'admin' : 'user', suffix: '_' + user.id };
+}
+
+function publicMe_(me) {
+  return { uid: me.uid, email: me.email, name: me.name, role: me.role };
 }
 
 function deleteSession_(token) {
@@ -768,6 +897,35 @@ function cleanupSessions_(props) {
       props.deleteProperty(k);
     }
   });
+}
+
+/* ==================== 管理後台 ==================== */
+
+function handleAdmin_(action, payload) {
+  const sheet = getUsersSheet_();
+  const users = readUsers_();
+  const target = payload && payload.id ? users.filter(function (u) { return u.id === String(payload.id); })[0] : null;
+
+  if (action === 'adminSetStatus') {
+    const status = String(payload.status || '');
+    if (['approved', 'rejected', 'disabled', 'pending'].indexOf(status) === -1) {
+      return jsonResponse_({ ok: false, error: '不支援的狀態' });
+    }
+    if (!target) return jsonResponse_({ ok: false, error: '找不到這個使用者' });
+    sheet.getRange(target.row, 6).setValue(status);
+    sheet.getRange(target.row, 9).setValue(nowText_());
+  } else if (action === 'adminDeleteUser') {
+    if (!target) return jsonResponse_({ ok: false, error: '找不到這個使用者' });
+    sheet.deleteRow(target.row);
+  } else if (action !== 'adminListUsers') {
+    return jsonResponse_({ ok: false, error: '未知的後台操作：' + action });
+  }
+
+  SpreadsheetApp.flush();
+  const list = readUsers_().map(function (u) {
+    return { id: u.id, email: u.email, name: u.name, status: u.status, role: u.role, createdAt: u.createdAt, reviewedAt: u.reviewedAt, lastLoginAt: u.lastLoginAt };
+  });
+  return jsonResponse_({ ok: true, users: list });
 }
 
 function jsonResponse_(obj) {
