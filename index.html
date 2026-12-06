@@ -2982,6 +2982,8 @@
     .admin-user-actions button { min-height: 44px; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 700; border: 1px solid var(--border); background: var(--card); color: var(--text); }
     .admin-user-actions button.approve { background: var(--green); border-color: var(--green); color: #fff; }
     .admin-user-actions button.danger { color: var(--danger); border-color: var(--danger); }
+    .admin-user-actions button.promote { color: var(--accent); border-color: var(--accent); }
+    .admin-status.role { background: var(--accent); color: var(--bg); }
 
     /* ==================== 使用教學 ==================== */
     .tour-layer { position: fixed; inset: 0; z-index: 400; }
@@ -3268,6 +3270,7 @@
         <p class="login-state-text" id="loginStateText"></p>
         <div class="account-btns">
           <button class="btn btn-primary" id="openAdminBtn" style="display:none;">管理後台<span class="admin-badge" id="adminPendingBadge" hidden></span></button>
+          <button class="btn btn-secondary" id="changePwBtn">修改密碼</button>
           <button class="btn btn-secondary" id="replayTourBtn">重看使用教學</button>
           <button class="btn btn-secondary" id="logoutBtn">登出並清除這台裝置的資料</button>
         </div>
@@ -3704,6 +3707,27 @@
   </div>
 
   <!-- Modal 4：一鍵匯出本週上課名單 -->
+  <div class="modal-backdrop" id="changePwModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="changePwTitle">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3 class="modal-title" id="changePwTitle">修改密碼</h3>
+        <button class="small-icon-btn" data-close-modal="changePwModal" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="changePwForm" class="login-form" autocomplete="on">
+        <input type="text" name="username" id="changePwUser" autocomplete="username" hidden aria-hidden="true" tabindex="-1">
+        <input type="password" id="cpOld" class="form-input" placeholder="目前的密碼" autocomplete="current-password" required>
+        <input type="password" id="cpNew" class="form-input" placeholder="新密碼（至少 8 個字）" autocomplete="new-password" minlength="8" required>
+        <input type="password" id="cpNew2" class="form-input" placeholder="再輸入一次新密碼" autocomplete="new-password" minlength="8" required>
+        <div class="login-error" id="cpError" role="alert"></div>
+        <button type="submit" class="btn btn-primary login-btn" id="cpSubmitBtn">更新密碼</button>
+        <p class="login-note">改完後其他裝置要用新密碼重新登入，這台會保持登入</p>
+      </form>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="adminModal" aria-hidden="true">
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
       <div class="modal-handle"></div>
@@ -3771,7 +3795,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.17.3';
+    const APP_VERSION = 'v1.18.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -7092,9 +7116,10 @@
       const me = state.me;
       if (state.demoMode) el.textContent = '目前是範本模式（假資料、不會儲存）';
       else el.textContent = state.session
-        ? `${me ? `${me.name}（${me.email}）` : '已登入'}${me && me.role === 'admin' ? ' · 管理員' : ''}`
+        ? `${me ? `${me.name}（${me.email}）` : '已登入'}${me && me.isSuper ? ' · 最大管理員' : (me && me.role === 'admin' ? ' · 管理員' : '')}`
         : '尚未登入';
       document.getElementById('openAdminBtn').style.display = !state.demoMode && me && me.role === 'admin' && state.session ? '' : 'none';
+      document.getElementById('changePwBtn').style.display = !state.demoMode && state.session ? '' : 'none';
       document.getElementById('logoutBtn').textContent = state.demoMode ? '離開範本模式' : '登出並清除這台裝置的資料';
     }
 
@@ -7251,17 +7276,25 @@
         box.innerHTML = `<div class="admin-empty">${f === 'pending' ? '目前沒有待審核的註冊申請' : '沒有符合的帳號'}</div>`;
         return;
       }
+      const isSuper = Boolean(state.me && state.me.isSuper);
       box.innerHTML = list.map(u => {
         const btns = [];
         if (u.status !== 'approved') btns.push(`<button class="approve" data-admin-act="approved" data-uid="${escapeHtml(u.id)}">${u.status === 'pending' ? '通過' : '啟用'}</button>`);
         if (u.status === 'pending') btns.push(`<button class="danger" data-admin-act="rejected" data-uid="${escapeHtml(u.id)}">拒絕</button>`);
         if (u.status === 'approved') btns.push(`<button class="danger" data-admin-act="disabled" data-uid="${escapeHtml(u.id)}">停用</button>`);
+        if (isSuper && u.status === 'approved') {
+          btns.push(u.role === 'admin'
+            ? `<button data-admin-act="role-user" data-uid="${escapeHtml(u.id)}">取消管理員</button>`
+            : `<button class="promote" data-admin-act="role-admin" data-uid="${escapeHtml(u.id)}">設為管理員</button>`);
+        }
         btns.push(`<button data-admin-act="delete" data-uid="${escapeHtml(u.id)}">刪除帳號</button>`);
+        if (u.role === 'admin' && !isSuper) btns.length = 0;
         return `
           <div class="admin-user">
             <div class="admin-user-head">
               <span class="admin-user-name">${escapeHtml(u.name)}</span>
               <span class="admin-status ${escapeHtml(u.status)}">${escapeHtml(ADMIN_STATUS_LABELS[u.status] || u.status)}</span>
+              ${u.role === 'admin' ? '<span class="admin-status role">管理員</span>' : ''}
             </div>
             <div class="admin-user-email">${escapeHtml(u.email)}</div>
             <div class="admin-user-meta">申請 ${escapeHtml(u.createdAt || '—')}${u.lastLoginAt ? ` · 最近登入 ${escapeHtml(u.lastLoginAt)}` : ''}</div>
@@ -7276,17 +7309,57 @@
           if (!u) return;
           if (act === 'delete' && !confirm(`確定要刪除「${u.name}」的帳號嗎？（他的學生資料工作表會保留在試算表裡）`)) return;
           if (act === 'disabled' && !confirm(`停用後「${u.name}」會立刻被登出，確定嗎？`)) return;
+          if (act === 'role-admin' && !confirm(`把「${u.name}」設為管理員？他可以審核註冊、停用一般帳號（不能動其他管理員）。`)) return;
           btn.disabled = true;
           try {
             if (act === 'delete') await adminRequest('adminDeleteUser', { id: u.id });
+            else if (act === 'role-admin' || act === 'role-user') await adminRequest('adminSetRole', { id: u.id, role: act === 'role-admin' ? 'admin' : 'user' });
             else await adminRequest('adminSetStatus', { id: u.id, status: act });
-            showToast(act === 'approved' ? `已通過「${u.name}」` : act === 'delete' ? '已刪除帳號' : '已更新');
+            showToast(act === 'approved' ? `已通過「${u.name}」`
+              : act === 'delete' ? '已刪除帳號'
+              : act === 'role-admin' ? `「${u.name}」已設為管理員`
+              : act === 'role-user' ? `已取消「${u.name}」的管理員` : '已更新');
           } catch (err) {
             showResultCard(false, '操作失敗', err.message);
             btn.disabled = false;
           }
         });
       });
+    }
+
+    function openChangePassword() {
+      document.getElementById('changePwForm').reset();
+      document.getElementById('changePwUser').value = (state.me && state.me.email) || '';
+      document.getElementById('cpError').textContent = '';
+      openModal('changePwModal');
+      setTimeout(() => document.getElementById('cpOld').focus(), 50);
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const oldPassword = document.getElementById('cpOld').value;
+      const newPassword = document.getElementById('cpNew').value;
+      const errEl = document.getElementById('cpError');
+      const btn = document.getElementById('cpSubmitBtn');
+      if (newPassword.length < 8) { errEl.textContent = '新密碼至少要 8 個字'; return; }
+      if (newPassword !== document.getElementById('cpNew2').value) { errEl.textContent = '兩次輸入的新密碼不一樣'; return; }
+      btn.disabled = true;
+      btn.textContent = '更新中…';
+      errEl.textContent = '';
+      try {
+        const json = await postApi({ action: 'changePassword', session: state.session, oldPassword, newPassword });
+        if (json && json.authRequired) { closeModal('changePwModal'); handleAuthExpired(json.error); return; }
+        if (!json || !json.ok || !json.session) throw new Error((json && json.error) || '修改失敗');
+        state.session = json.session;
+        setSessionCookie(json.session, json.expiresAt);
+        closeModal('changePwModal');
+        showResultCard(true, '密碼已更新');
+      } catch (err) {
+        errEl.textContent = err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : (err.message || '修改失敗');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '更新密碼';
+      }
     }
 
     async function openAdminPanel() {
@@ -7422,6 +7495,8 @@
         renderAdminUsers();
       }));
       document.getElementById('replayTourBtn').addEventListener('click', startTour);
+      document.getElementById('changePwBtn').addEventListener('click', openChangePassword);
+      document.getElementById('changePwForm').addEventListener('submit', handleChangePassword);
       document.getElementById('tourNextBtn').addEventListener('click', () => { tourIndex++; showTourStep(); });
       document.getElementById('tourPrevBtn').addEventListener('click', () => { tourIndex = Math.max(0, tourIndex - 1); showTourStep(); });
       document.getElementById('tourSkipBtn').addEventListener('click', endTour);

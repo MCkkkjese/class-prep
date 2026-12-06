@@ -254,9 +254,13 @@ function doPost(e) {
       return jsonResponse_({ ok: true, data: getAllData_(), me: publicMe_(me) });
     }
 
+    if (action === 'changePassword') {
+      return handleChangePassword_(me, body.oldPassword, body.newPassword, body.session);
+    }
+
     if (action.indexOf('admin') === 0) {
       if (me.role !== 'admin') return jsonResponse_({ ok: false, error: '只有管理員可以使用後台' });
-      return handleAdmin_(action, payload);
+      return handleAdmin_(action, payload, me);
     }
 
     switch (action) {
@@ -881,7 +885,7 @@ function verifySession_(token) {
   if (info.uid === 'admin') {
     const admin = getAdminCreds_();
     if (!admin.password || info.pwv !== sha256Hex_('admin:' + admin.password).slice(0, 16)) return null;
-    return { uid: 'admin', email: admin.email, name: '管理員', role: 'admin', suffix: '' };
+    return { uid: 'admin', email: admin.email, name: '管理員', role: 'admin', isSuper: true, suffix: '' };
   }
   const user = readUsers_().filter(function (u) { return u.id === info.uid; })[0];
   // 停用、刪除或改過密碼 → 舊的登入立刻失效
@@ -890,7 +894,48 @@ function verifySession_(token) {
 }
 
 function publicMe_(me) {
-  return { uid: me.uid, email: me.email, name: me.name, role: me.role };
+  return { uid: me.uid, email: me.email, name: me.name, role: me.role, isSuper: Boolean(me.isSuper || me.uid === 'admin') };
+}
+
+function issueSession_(me) {
+  const token = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  const expiresAt = Date.now() + SESSION_DAYS * 864e5;
+  const props = PropertiesService.getScriptProperties();
+  cleanupSessions_(props);
+  props.setProperty('sess_' + sha256Hex_(token), JSON.stringify({ exp: expiresAt, uid: me.uid, pwv: me.pwv }));
+  return { session: token, expiresAt: expiresAt };
+}
+
+/** 自己改密碼：舊密碼對了才改；其他裝置的登入會失效，這台換發新的登入憑證 */
+function handleChangePassword_(me, oldPassword, newPassword, currentToken) {
+  oldPassword = String(oldPassword || '');
+  newPassword = String(newPassword || '');
+  if (newPassword.length < 8) return jsonResponse_({ ok: false, error: '新密碼至少要 8 個字' });
+  if (loginLocked_(me.email)) return jsonResponse_({ ok: false, error: '密碼錯太多次，請 15 分鐘後再試' });
+
+  let pwv;
+  if (me.uid === 'admin') {
+    const admin = getAdminCreds_();
+    if (!safeEqual_(oldPassword, admin.password)) {
+      recordLoginFail_(me.email);
+      return jsonResponse_({ ok: false, error: '目前的密碼不對' });
+    }
+    PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD', newPassword);
+    pwv = sha256Hex_('admin:' + newPassword).slice(0, 16);
+  } else {
+    const user = readUsers_().filter(function (u) { return u.id === me.uid; })[0];
+    if (!user || !safeEqual_(hashPassword_(oldPassword, user.salt), user.hash)) {
+      recordLoginFail_(me.email);
+      return jsonResponse_({ ok: false, error: '目前的密碼不對' });
+    }
+    const salt = Utilities.getUuid().replace(/-/g, '');
+    const hash = hashPassword_(newPassword, salt);
+    getUsersSheet_().getRange(user.row, 4, 1, 2).setValues([[salt, hash]]);
+    pwv = hash.slice(0, 16);
+  }
+  deleteSession_(currentToken);
+  const sess = issueSession_({ uid: me.uid, pwv: pwv });
+  return jsonResponse_({ ok: true, session: sess.session, expiresAt: sess.expiresAt });
 }
 
 function deleteSession_(token) {
@@ -971,10 +1016,16 @@ function saveAdminSetup(form) {
 
 /* ==================== 管理後台 ==================== */
 
-function handleAdmin_(action, payload) {
+function handleAdmin_(action, payload, me) {
   const sheet = getUsersSheet_();
   const users = readUsers_();
   const target = payload && payload.id ? users.filter(function (u) { return u.id === String(payload.id); })[0] : null;
+  const isSuper = Boolean(me && me.isSuper);
+
+  // 一般管理員不能動其他管理員；只有最大管理員可以
+  if (target && target.role === 'admin' && !isSuper && action !== 'adminListUsers') {
+    return jsonResponse_({ ok: false, error: '只有最大管理員可以變更其他管理員' });
+  }
 
   if (action === 'adminSetStatus') {
     const status = String(payload.status || '');
@@ -984,6 +1035,12 @@ function handleAdmin_(action, payload) {
     if (!target) return jsonResponse_({ ok: false, error: '找不到這個使用者' });
     sheet.getRange(target.row, 6).setValue(status);
     sheet.getRange(target.row, 9).setValue(nowText_());
+  } else if (action === 'adminSetRole') {
+    if (!isSuper) return jsonResponse_({ ok: false, error: '只有最大管理員可以新增或取消管理員' });
+    if (!target) return jsonResponse_({ ok: false, error: '找不到這個使用者' });
+    const role = payload.role === 'admin' ? 'admin' : 'user';
+    if (role === 'admin' && target.status !== 'approved') return jsonResponse_({ ok: false, error: '請先通過註冊，再設為管理員' });
+    sheet.getRange(target.row, 7).setValue(role);
   } else if (action === 'adminDeleteUser') {
     if (!target) return jsonResponse_({ ok: false, error: '找不到這個使用者' });
     sheet.deleteRow(target.row);
