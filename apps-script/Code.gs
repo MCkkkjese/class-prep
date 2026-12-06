@@ -144,6 +144,15 @@ const DEFAULT_WORK_SECTIONS = [
 ];
 
 /**
+ * 第一次使用「管理員帳密設定頁」前，在編輯器選這個函式按「執行」一次，
+ * 讓 Google 授權本程式讀取「現在是誰在開設定頁」（用來確認是擁有者本人）。
+ */
+function authorizeSetupPage() {
+  const me = Session.getEffectiveUser().getEmail();
+  Logger.log('授權完成：' + me + '。現在可以打開設定頁 ?setup=1 了。');
+}
+
+/**
  * 首次初始化試算表：建立 Students、Classes、Config 工作表與預設資料
  */
 function setupSpreadsheet() {
