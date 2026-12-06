@@ -3053,6 +3053,23 @@
     @media (max-width: 380px) {
       .manage-actions { grid-template-columns: 1fr; }
     }
+
+    /* iPad／電腦側欄：「所有學生」維持最上方的深色大按鈕 */
+    @media (min-width: 768px) {
+      #openAllStudentsBtn {
+        margin-bottom: 10px;
+        background: var(--accent);
+        color: var(--bg);
+        font-weight: 700;
+        box-shadow: 0 6px 16px rgba(17, 24, 39, 0.18);
+      }
+
+      #openAllStudentsBtn svg { stroke-width: 2.2; }
+    }
+
+    @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+      #openAllStudentsBtn:hover { background: var(--accent); color: var(--bg); filter: brightness(1.12); }
+    }
   </style>
 </head>
 <body>
@@ -3338,13 +3355,13 @@
 
   <nav class="bottom-nav-wrap" aria-label="主導覽列">
     <div class="liquid-nav">
-      <button class="nav-item active" data-tab="prep" aria-label="課堂管理">
-        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-        <span>管理</span>
-      </button>
       <button class="nav-item" id="openAllStudentsBtn" aria-label="一鍵查看所有學生完整資訊">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span>所有學生</span>
+      </button>
+      <button class="nav-item active" data-tab="prep" aria-label="課堂管理">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>管理</span>
       </button>
       <button class="nav-item" data-tab="work" aria-label="工作">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
@@ -3815,7 +3832,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.19.0';
+    const APP_VERSION = 'v1.19.1';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
