@@ -1085,6 +1085,67 @@
       color: var(--green);
     }
 
+    .progress-badge-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .progress-last-hint {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .progress-compare {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: var(--card-subtle);
+    }
+
+    .progress-compare:empty { display: none; }
+
+    .pc-cell {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .pc-k {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .pc-v {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text);
+      word-break: break-all;
+    }
+
+    .pc-v.empty { color: var(--text-muted); font-weight: 600; }
+    .pc-arrow { font-size: 18px; color: var(--text-muted); }
+
+    .pc-delta {
+      margin-left: auto;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      background: var(--card);
+      color: var(--text-secondary);
+    }
+
+    .pc-delta.up { background: var(--green-soft); color: var(--green); }
+    .pc-delta.down { background: var(--danger-soft); color: var(--danger); }
+
     .resched-box {
       margin: 10px 0 12px;
       padding: 12px;
@@ -2628,6 +2689,120 @@
       font-size: 14px;
       font-weight: 600;
     }
+
+    /* ==================== iPad：導覽列改到左側 ==================== */
+    @media (min-width: 768px) {
+      :root { --side-nav-w: 216px; }
+
+      body {
+        padding-left: var(--side-nav-w);
+      }
+
+      .app-shell {
+        max-width: 760px;
+        padding: calc(env(safe-area-inset-top, 0px) + 20px) 28px calc(env(safe-area-inset-bottom, 0px) + 48px);
+      }
+
+      .bottom-nav-wrap {
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--side-nav-w);
+        transform: none;
+        -webkit-transform: none;
+        will-change: auto;
+      }
+
+      .liquid-nav {
+        height: 100%;
+        border-radius: 0;
+        border-width: 0 1px 0 0;
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        padding: calc(env(safe-area-inset-top, 0px) + 24px) 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+      }
+
+      .liquid-nav::before {
+        content: '上班備課';
+        order: -2;
+        display: block;
+        padding: 0 12px 14px;
+        font-size: 22px;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      .nav-item {
+        height: 50px;
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 0 14px;
+        border-radius: 14px;
+        font-size: 16px;
+      }
+
+      .nav-item:active { transform: scale(0.97); }
+
+      /* 「所有學生」大圓鈕改成側欄最上方的主要按鈕 */
+      .nav-fab-slot {
+        order: -1;
+        margin-bottom: 10px;
+      }
+
+      .nav-fab {
+        width: 100%;
+        height: 50px;
+        border-radius: 14px;
+        transform: none;
+        border: none;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 0 14px;
+        box-shadow: 0 6px 16px rgba(17, 24, 39, 0.18);
+      }
+
+      .nav-fab::after {
+        content: '所有學生';
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      .nav-fab svg { width: 22px; height: 22px; }
+      .nav-fab:active { transform: scale(0.97); }
+
+      .draft-pill,
+      .update-card,
+      .update-card.show {
+        left: calc(50% + var(--side-nav-w) / 2);
+      }
+
+      .draft-pill { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+      .update-card { bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); }
+      body.has-draft-pill .update-card { bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); }
+
+      /* 抽屜改成置中卡片 */
+      .modal-backdrop {
+        align-items: center;
+        padding: 24px;
+      }
+
+      .modal-sheet {
+        max-width: 560px;
+        max-height: 86vh;
+        border-radius: 26px;
+      }
+
+      /* 全螢幕登記頁：內容置中不拉太寬 */
+      .fs-body,
+      .fs-footer {
+        padding-left: max(16px, calc((100% - 680px) / 2));
+        padding-right: max(16px, calc((100% - 680px) / 2));
+      }
+    }
   </style>
 </head>
 <body>
@@ -2909,6 +3084,7 @@
         </div>
         <div class="form-group">
           <label class="form-label" for="qlProgress">學生進度</label>
+          <div class="progress-compare" id="qlProgressCompare"></div>
           <input type="text" id="qlProgress" class="form-input" placeholder="例：特技14-2、codemonkey 15-1">
         </div>
         <div class="form-group">
@@ -3070,6 +3246,7 @@
         <div class="seg-panel active" id="saPanel-progress">
           <div class="form-group">
             <label class="form-label" for="saProgress">目前進度</label>
+            <div class="progress-compare" id="saProgressCompare"></div>
             <input type="text" id="saProgress" class="form-input" placeholder="例：特技14-2、codemonkey 15-1">
           </div>
           <div class="form-group">
@@ -3295,7 +3472,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.14.0';
+    const APP_VERSION = 'v1.15.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
@@ -3833,12 +4010,38 @@
         out.attendanceFor = '';
       }
       const progressChanged = String((prev && prev.progress) || '') !== String(out.progress || '');
+      out.lastProgress = (prev && prev.lastProgress) || '';
+      out.lastProgressAt = (prev && prev.lastProgressAt) || '';
       if (isProgressLog || (progressChanged && out.progress)) {
+        // 本週第一次登記 → 把原本的進度存成「上次進度」；同一週內再改則保留原本的上次進度
+        if (prev && !isProgressLoggedThisWeek(prev)) {
+          out.lastProgress = prev.progress || '';
+          out.lastProgressAt = prev.progressAt || '';
+        }
         out.progressAt = toISODate(new Date());
       } else {
         out.progressAt = (prev && prev.progressAt) || '';
       }
       return out;
+    }
+
+    /** 上次／這次進度：本週已登記 → 上次＝存下的上次進度；還沒登 → 上次＝目前的進度 */
+    function getProgressCompare(s) {
+      if (isProgressLoggedThisWeek(s)) {
+        return { last: s.lastProgress || '', lastAt: s.lastProgressAt || '', current: s.progress || '', loggedThisWeek: true };
+      }
+      return { last: s.progress || '', lastAt: s.progressAt || '', current: '', loggedThisWeek: false };
+    }
+
+    /** 進度像「15-3」→「15-8」同一章時，算出多寫了幾關 */
+    function progressDelta(last, current) {
+      const a = String(last || '').match(/(\d+)\s*-\s*(\d+)\s*$/);
+      const b = String(current || '').match(/(\d+)\s*-\s*(\d+)\s*$/);
+      if (!a || !b) return null;
+      const prefixA = String(last).slice(0, a.index).trim();
+      const prefixB = String(current).slice(0, b.index).trim();
+      if (prefixA !== prefixB || a[1] !== b[1]) return null;
+      return Number(b[2]) - Number(a[2]);
     }
 
     /* ==================== 出缺備註自動帶入 ==================== */
@@ -4353,7 +4556,11 @@
       list.push({
         opId: genId(),
         action: action,
-        payload: JSON.parse(JSON.stringify(payload || {})),
+        payload: JSON.parse(JSON.stringify(
+          action === 'upsertStudent' && payload && payload.lastProgress
+            ? { ...payload, lastProgress: protectSheetText(payload.lastProgress) }
+            : (payload || {})
+        )),
         queuedAt: Date.now()
       });
       saveOutbox(list);
@@ -4503,6 +4710,8 @@
         updatedAt: String((s && s.updatedAt) || ''),
         updatedLabel: formatSafeDateLabel(s && s.updatedLabel),
         progressAt: String((s && s.progressAt) || ''),
+        lastProgress: formatSafeProgress(s && s.lastProgress),
+        lastProgressAt: String((s && s.lastProgressAt) || ''),
         attendanceFor: String((s && s.attendanceFor) || ''),
         payDate: String((s && s.payDate) || ''),
         payRegistered: Boolean(s && (s.payRegistered === true || String(s.payRegistered).toUpperCase() === 'TRUE')),
@@ -4851,8 +5060,14 @@
                       ${attLabel ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLabel)}</span>` : ''}
                       ${dateHtml}
                     </div>
-                    <div>
+                    <div class="progress-badge-line">
                       <span class="progress-focus-badge ${s.progress ? '' : 'empty'}">${escapeHtml(s.progress || '尚未登記進度')}</span>
+                      ${(() => {
+                        const cmp = getProgressCompare(s);
+                        if (!cmp.loggedThisWeek || !cmp.last) return '';
+                        const dl = progressDelta(cmp.last, cmp.current);
+                        return `<span class="progress-last-hint">上次 ${escapeHtml(cmp.last)}${dl !== null ? ` · ${dl > 0 ? '+' : ''}${dl} 關` : ''}</span>`;
+                      })()}
                     </div>
                     ${s.note && s.attendance === 'reschedule' ? `
                       <div class="student-line2">
@@ -5117,6 +5332,31 @@
       return { date: parseNoteDate(m[1]), slot: m[2].trim() };
     }
 
+    /* ==================== 上次 vs 這次進度 ==================== */
+    function renderProgressCompare(pf, stu) {
+      const el = document.getElementById(pf + 'ProgressCompare');
+      if (!el) return;
+      if (!stu) { el.innerHTML = ''; return; }
+      const cmp = getProgressCompare(stu);
+      const now = document.getElementById(pf + 'Progress').value.trim();
+      const lastDate = parseLooseDate(cmp.lastAt);
+      const delta = progressDelta(cmp.last, now);
+      const deltaHtml = delta === null ? ''
+        : `<span class="pc-delta ${delta > 0 ? 'up' : (delta < 0 ? 'down' : '')}">${delta > 0 ? '+' : ''}${delta} 關</span>`;
+      el.innerHTML = `
+        <div class="pc-cell">
+          <span class="pc-k">上次${lastDate ? ` ${escapeHtml(formatMMDD(lastDate))}` : ''}</span>
+          <span class="pc-v ${cmp.last ? '' : 'empty'}">${escapeHtml(cmp.last || '尚無紀錄')}</span>
+        </div>
+        <span class="pc-arrow" aria-hidden="true">→</span>
+        <div class="pc-cell">
+          <span class="pc-k">這次</span>
+          <span class="pc-v ${now ? '' : 'empty'}">${escapeHtml(now || '—')}</span>
+        </div>
+        ${deltaHtml}
+      `;
+    }
+
     function refreshReschedBox(pf, att) {
       const boxEl = document.getElementById(pf + 'ReschedBox');
       if (!boxEl) return;
@@ -5160,6 +5400,7 @@
         sw.classList.toggle('on', Boolean(stu.isPrepped));
         sw.setAttribute('aria-checked', String(Boolean(stu.isPrepped)));
       }
+      renderProgressCompare('ql', stu);
       renderQuickLogHeader();
       document.getElementById('quickLogForm').scrollTop = 0;
     }
@@ -5300,6 +5541,7 @@
 
       // 分頁 1：進度
       document.getElementById('saProgress').value = stu.progress || '';
+      renderProgressCompare('sa', stu);
       document.getElementById('saPrepProgress').value = stu.prepProgress || '';
       const sw = document.getElementById('saPreppedSwitch');
       sw.classList.toggle('on', Boolean(stu.isPrepped));
@@ -5562,6 +5804,7 @@
       const sw = document.getElementById('qlPreppedSwitch');
       sw.classList.toggle('on', Boolean(f.isPrepped));
       sw.setAttribute('aria-checked', String(Boolean(f.isPrepped)));
+      renderProgressCompare('ql', state.data.students.find(x => x.id === f.studentId));
     }
 
     /* ----- 共用 ----- */
@@ -5718,6 +5961,8 @@
         const merged = { attendance: 'normal', ...(prev || {}), ...payload };
         const stamped = stampStudentDates(prev, merged, false);
         payload.progressAt = stamped.progressAt;
+        payload.lastProgress = stamped.lastProgress;
+        payload.lastProgressAt = stamped.lastProgressAt;
         payload.attendanceFor = stamped.attendanceFor;
       }
 
@@ -6093,6 +6338,12 @@
         });
       });
       document.getElementById('saPayRecordBtn').addEventListener('click', handleRecordPayment);
+      ['sa', 'ql'].forEach(pf => {
+        document.getElementById(pf + 'Progress').addEventListener('input', () => {
+          const stuId = document.getElementById(pf === 'sa' ? 'saStuId' : 'qlStudent').value;
+          renderProgressCompare(pf, state.data.students.find(x => x.id === stuId));
+        });
+      });
       ['sa', 'ql'].forEach(pf => {
         ['ReschedDate', 'ReschedSlot'].forEach(suffix => {
           document.getElementById(pf + suffix).addEventListener('change', () => {

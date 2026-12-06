@@ -42,7 +42,9 @@ const STUDENT_HEADERS = [
   'progressAt',     // 最近一次登記課後進度日期 yyyy-MM-dd（每週結算用）
   'attendanceFor',  // 請假／改期適用日期 yyyy-MM-dd（過了該週自動恢復正常出席）
   'payDate',        // 最近一次繳費日期 yyyy-MM-dd
-  'payRegistered'   // 該筆繳費是否已登到教室系統
+  'payRegistered',  // 該筆繳費是否已登到教室系統
+  'lastProgress',   // 上次（上一週）登記的進度，方便計算寫了幾關
+  'lastProgressAt'  // 上次進度的登記日期 yyyy-MM-dd
 ];
 
 const CLASS_HEADERS = ['id', 'name', 'sortOrder'];
@@ -301,7 +303,9 @@ function getAllData_() {
         progressAt: toIsoDateCell_(r[19]),
         attendanceFor: toIsoDateCell_(r[20]),
         payDate: toIsoDateCell_(r[21]),
-        payRegistered: r[22] === true || String(r[22]).toUpperCase() === 'TRUE'
+        payRegistered: r[22] === true || String(r[22]).toUpperCase() === 'TRUE',
+        lastProgress: String(r[23] || ''),
+        lastProgressAt: toIsoDateCell_(r[24])
       });
     }
   }
@@ -386,7 +390,9 @@ function upsertStudent_(payload) {
     String(payload.progressAt || ''),
     String(payload.attendanceFor || ''),
     String(payload.payDate || ''),
-    Boolean(payload.payRegistered)
+    Boolean(payload.payRegistered),
+    String(payload.lastProgress || ''),
+    String(payload.lastProgressAt || '')
   ];
 
   const lastRow = sheet.getLastRow();
@@ -396,7 +402,7 @@ function upsertStudent_(payload) {
       if (String(ids[i][0]) === id) {
         if (!rowData[18]) rowData[18] = i + 1;
         // 舊版前端沒有帶的新欄位（進度日、請假適用日、繳費）→ 保留試算表原值，避免被洗掉
-        const keepIfMissing = { progressAt: 19, attendanceFor: 20, payDate: 21, payRegistered: 22 };
+        const keepIfMissing = { progressAt: 19, attendanceFor: 20, payDate: 21, payRegistered: 22, lastProgress: 23, lastProgressAt: 24 };
         const missing = Object.keys(keepIfMissing).filter(function (k) { return payload[k] === undefined; });
         if (missing.length) {
           const existing = sheet.getRange(i + 2, 1, 1, STUDENT_HEADERS.length).getValues()[0];
