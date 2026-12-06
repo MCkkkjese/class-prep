@@ -3013,6 +3013,31 @@
     .admin-user-actions button.promote { color: var(--accent); border-color: var(--accent); }
     .admin-status.role { background: var(--accent); color: var(--bg); }
 
+    .admin-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+    .admin-toolbar .search-input-box { flex: 1; margin: 0; }
+    .admin-toolbar .btn { flex: 0 0 auto; padding: 0 16px; min-height: 44px; }
+    .admin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .admin-stat { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 10px; text-align: center; }
+    .admin-stat b { display: block; font-size: 20px; font-weight: 800; color: var(--text); }
+    .admin-stat span { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .admin-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--text-secondary); }
+    .admin-check input { width: 20px; height: 20px; }
+
+    /* 新使用者：選上課時段 */
+    .slot-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .slot-day { grid-column: 1 / -1; font-size: 13px; font-weight: 800; color: var(--text-secondary); margin: 8px 2px 0; }
+    .slot-opt {
+      min-height: 48px; border-radius: 14px; border: 1.5px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 15px; font-weight: 700;
+      font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .slot-opt.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+    .slot-custom-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .slot-custom-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 6px 0 12px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; font-weight: 700; }
+    .slot-custom-chip button { min-width: 32px; min-height: 32px; border: 0; background: none; color: var(--text-muted); font-size: 18px; }
+
+    .work-shared-note { font-size: 12.5px; color: var(--text-secondary); margin: -4px 4px 12px; display: flex; align-items: center; gap: 6px; }
+
     /* ==================== 使用教學 ==================== */
     .tour-layer { position: fixed; inset: 0; z-index: 400; }
     .tour-layer[hidden] { display: none; }
@@ -3127,8 +3152,8 @@
         <input type="password" id="regPassword" class="form-input" placeholder="密碼（至少 8 個字）" autocomplete="new-password" minlength="8" required>
         <input type="password" id="regPassword2" class="form-input" placeholder="再輸入一次密碼" autocomplete="new-password" minlength="8" required>
         <div class="login-error" id="registerError" role="alert"></div>
-        <button type="submit" class="btn btn-primary login-btn" id="registerBtn">送出註冊申請</button>
-        <p class="login-note">送出後要等管理員審核通過才能登入</p>
+        <button type="submit" class="btn btn-primary login-btn" id="registerBtn">註冊並開始使用</button>
+        <p class="login-note">註冊完就能直接使用，資料只有你自己看得到</p>
       </form>
 
       <div class="login-divider"><span>或</span></div>
@@ -3298,6 +3323,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
           新增項目
         </button>
+      </div>
+      <div class="work-shared-note">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        這一頁所有老師共用，你改的內容大家都看得到
       </div>
       <div id="workSectionsList"></div>
     </section>
@@ -3805,23 +3834,77 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="adminEditModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="adminEditTitle">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3 class="modal-title" id="adminEditTitle">編輯帳號</h3>
+        <button class="small-icon-btn" data-close-modal="adminEditModal" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <form id="adminEditForm" class="login-form" autocomplete="off">
+        <input type="hidden" id="aeId">
+        <label class="form-label" for="aeName">姓名</label>
+        <input type="text" id="aeName" class="form-input" maxlength="40" required>
+        <label class="form-label" for="aeEmail">Email</label>
+        <input type="email" id="aeEmail" class="form-input" inputmode="email" required>
+        <label class="form-label" for="aePassword" id="aePasswordLabel">重設密碼（留空就不改）</label>
+        <input type="password" id="aePassword" class="form-input" autocomplete="new-password" minlength="8" placeholder="至少 8 個字">
+        <div class="login-error" id="aeError" role="alert"></div>
+        <button type="submit" class="btn btn-primary login-btn" id="aeSubmitBtn">儲存</button>
+        <p class="login-note" id="aeNote">重設密碼後，他所有裝置都要用新密碼重新登入</p>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="slotSetupModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="slotSetupTitle" style="max-height:92vh;">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="slotSetupTitle">選擇你的上課時段</h3>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">點選你有上課的時段，可以多選；之後到「設定 → 時段與班級管理」隨時能改</div>
+        </div>
+      </div>
+      <div class="slot-grid" id="slotPresetGrid"></div>
+      <div class="slot-day">其他時段（自己輸入）</div>
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <input type="text" id="slotCustomInput" class="form-input" placeholder="如：週五 17:30-19:00" style="flex:1;">
+        <button type="button" class="btn btn-secondary" id="slotCustomAddBtn" style="flex:0 0 auto;padding:0 16px;">加入</button>
+      </div>
+      <div class="slot-custom-list" id="slotCustomList"></div>
+      <div class="login-error" id="slotSetupError" role="alert" style="margin-top:10px;"></div>
+      <button type="button" class="btn btn-primary login-btn" id="slotSetupSaveBtn" style="width:100%;margin-top:8px;">完成</button>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="adminModal" aria-hidden="true">
     <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
       <div class="modal-handle"></div>
       <div class="modal-header">
         <div>
           <h3 class="modal-title" id="adminTitle">管理後台</h3>
-          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">審核註冊申請、停用或刪除帳號</div>
+          <div style="font-size:12.5px;color:var(--text-secondary);margin-top:2px;">管理所有人的帳號：新增、改資料、重設密碼、停用、刪除</div>
         </div>
         <button class="small-icon-btn" data-close-modal="adminModal" aria-label="關閉">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
+      <div class="admin-stats" id="adminStats"></div>
+      <div class="admin-toolbar">
+        <div class="search-input-box">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="adminSearch" class="search-input" placeholder="搜尋姓名或 Email" autocomplete="off">
+        </div>
+        <button class="btn btn-primary" id="adminCreateBtn">新增帳號</button>
+      </div>
       <div class="filter-chips" id="adminFilterChips" style="margin-bottom:12px;">
-        <button class="filter-chip active" data-afilter="pending">待審核</button>
-        <button class="filter-chip" data-afilter="approved">已通過</button>
-        <button class="filter-chip" data-afilter="other">已拒絕／停用</button>
-        <button class="filter-chip" data-afilter="all">全部</button>
+        <button class="filter-chip active" data-afilter="all">全部</button>
+        <button class="filter-chip" data-afilter="approved">使用中</button>
+        <button class="filter-chip" data-afilter="admin">管理員</button>
+        <button class="filter-chip" data-afilter="other">停用</button>
+        <button class="filter-chip" data-afilter="pending">待審核</button>
       </div>
       <div id="adminUserList"><div class="admin-empty">載入中…</div></div>
       <button class="btn btn-secondary" id="adminRefreshBtn" style="width:100%;margin-top:12px;">重新整理</button>
@@ -3851,7 +3934,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.20.0';
+    const APP_VERSION = 'v1.21.0';
     const APP_UPDATED = '2026-12-06';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -4291,7 +4374,8 @@
       session: getCookie('prep_session') || '',
       me: loadMe(),
       demoMode: false,
-      adminFilter: 'pending',
+      adminFilter: 'all',
+      adminQuery: '',
       adminUsers: [],
       theme: getCookie('prep_theme') || 'light',
       syncing: false,
@@ -4877,6 +4961,16 @@
           if (p.benchmarks !== undefined) data.benchmarks = p.benchmarks;
           if (p.workSections !== undefined) data.workSections = p.workSections;
           break;
+        case 'editWorkItem': {
+          const sec = (data.workSections || []).find(x => x.id === p.secId);
+          if (!sec) break;
+          sec.items = sec.items || [];
+          const idx = p.oldLabel == null ? -1 : sec.items.findIndex(it => String(it.label) === String(p.oldLabel));
+          if (p.op === 'delete') { if (idx !== -1) sec.items.splice(idx, 1); }
+          else if (idx !== -1) sec.items[idx] = { ...p.item };
+          else sec.items.push({ ...p.item });
+          break;
+        }
       }
     }
 
@@ -5176,6 +5270,7 @@
         students: Array.isArray(raw && raw.students) ? raw.students.map(normalizeStudent).map(applyWeeklyAttendanceReset) : [],
         benchmarks: Array.isArray(raw && raw.benchmarks) && raw.benchmarks.length ? raw.benchmarks : def.benchmarks,
         workSections: Array.isArray(raw && raw.workSections) && raw.workSections.length ? raw.workSections : def.workSections,
+        needsSetup: Boolean(raw && raw.needsSetup),
         syncedAt: (raw && raw.syncedAt) || ''
       };
     }
@@ -7066,24 +7161,28 @@
           value: document.getElementById('workItemValue').value.trim()
         };
         if (!item.label) return showToast('請輸入項目名稱');
+        const sec = state.data.workSections[secIdx];
+        const oldLabel = iIdxVal !== '' ? sec.items[Number(iIdxVal)].label : null;
         if (iIdxVal !== '') {
-          state.data.workSections[secIdx].items[Number(iIdxVal)] = item;
+          sec.items[Number(iIdxVal)] = item;
         } else {
-          state.data.workSections[secIdx].items.push(item);
+          sec.items.push(item);
         }
         closeModal('workItemModal');
         renderAll();
-        await postRemoteAction('saveConfig', { workSections: state.data.workSections });
+        await postRemoteAction('editWorkItem', { op: 'save', secId: sec.id, oldLabel, item });
         showToast('已儲存工作項目');
       });
       document.getElementById('deleteWorkItemBtn').addEventListener('click', async () => {
         const sIdx = Number(document.getElementById('workSecIdx').value);
         const iIdx = Number(document.getElementById('workItemIdx').value);
-        if (!confirm('確定要刪除此工作項目嗎？')) return;
-        state.data.workSections[sIdx].items.splice(iIdx, 1);
+        if (!confirm('確定要刪除此工作項目嗎？所有老師都會看不到這一項。')) return;
+        const sec = state.data.workSections[sIdx];
+        const oldLabel = sec.items[iIdx].label;
+        sec.items.splice(iIdx, 1);
         closeModal('workItemModal');
         renderAll();
-        await postRemoteAction('saveConfig', { workSections: state.data.workSections });
+        await postRemoteAction('editWorkItem', { op: 'delete', secId: sec.id, oldLabel });
         showToast('已刪除工作項目');
       });
 
@@ -7242,22 +7341,7 @@
       try {
         const json = await postApi({ action: 'login', email, password });
         if (!json || !json.ok || !json.session) throw new Error((json && json.error) || '登入失敗');
-        // 換了一個帳號登入：上一個人的快取、待上傳與草稿一律清掉，避免資料混到別人身上
-        const prev = loadMe();
-        if (!prev || !json.me || prev.uid !== json.me.uid) {
-          [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
-          state.data = normalizeData({ students: [] });
-          renderAll();
-        }
-        state.session = json.session;
-        setSessionCookie(json.session, json.expiresAt);
-        setMe(json.me || null);
-        hideLoginScreen();
-        flushOutbox();
-        await fetchRemoteData(true);
-        showResultCard(true, `歡迎，${(json.me && json.me.name) || ''}`);
-        if (json.me && json.me.role === 'admin') adminRequest('adminListUsers').catch(() => {});
-        setTimeout(() => maybeStartTour(), 900);
+        await completeLogin(json);
       } catch (err) {
         errEl.textContent = err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : (err.message || '登入失敗');
         pwEl.select();
@@ -7265,6 +7349,25 @@
         btn.disabled = false;
         btn.textContent = '登入';
       }
+    }
+
+    async function completeLogin(json) {
+      // 換了一個帳號登入：上一個人的快取、待上傳與草稿一律清掉，避免資料混到別人身上
+      const prev = loadMe();
+      if (!prev || !json.me || prev.uid !== json.me.uid) {
+        [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY].forEach(k => localStorage.removeItem(k));
+        state.data = normalizeData({ students: [] });
+        renderAll();
+      }
+      state.session = json.session;
+      setSessionCookie(json.session, json.expiresAt);
+      setMe(json.me || null);
+      hideLoginScreen();
+      flushOutbox();
+      await fetchRemoteData(true);
+      showResultCard(true, `歡迎，${(json.me && json.me.name) || ''}`);
+      if (json.me && json.me.role === 'admin') adminRequest('adminListUsers').catch(() => {});
+      setTimeout(() => maybeStartTour(), 900);
     }
 
     async function handleRegister(e) {
@@ -7285,16 +7388,21 @@
         const json = await postApi({ action: 'register', name, email, password });
         if (!json || !json.ok) throw new Error((json && json.error) || '註冊失敗');
         document.getElementById('registerForm').reset();
-        switchLoginTab('login');
-        document.getElementById('loginEmail').value = email;
-        const okEl = document.getElementById('loginError');
-        okEl.className = 'login-error ok';
-        okEl.textContent = json.message || '已送出註冊申請，等管理員審核通過後就能登入';
+        if (json.session) {
+          await completeLogin(json);
+        } else {
+          // 舊版後端：註冊後還要等審核
+          switchLoginTab('login');
+          document.getElementById('loginEmail').value = email;
+          const okEl = document.getElementById('loginError');
+          okEl.className = 'login-error ok';
+          okEl.textContent = json.message || '已送出註冊申請，等管理員審核通過後就能登入';
+        }
       } catch (err) {
         errEl.textContent = err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : (err.message || '註冊失敗');
       } finally {
         btn.disabled = false;
-        btn.textContent = '送出註冊申請';
+        btn.textContent = '註冊並開始使用';
       }
     }
 
@@ -7336,31 +7444,48 @@
       renderAdminBadge();
       const box = document.getElementById('adminUserList');
       const f = state.adminFilter;
-      const list = state.adminUsers.filter(u =>
-        f === 'all' ? true : f === 'other' ? (u.status === 'rejected' || u.status === 'disabled') : u.status === f
-      ).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      const q = String(state.adminQuery || '').trim().toLowerCase();
+      const users = state.adminUsers;
+      const stats = document.getElementById('adminStats');
+      stats.innerHTML = `
+        <div class="admin-stat"><b>${users.length}</b><span>全部帳號</span></div>
+        <div class="admin-stat"><b>${users.filter(u => u.status === 'approved').length}</b><span>使用中</span></div>
+        <div class="admin-stat"><b>${users.reduce((n, u) => n + (Number(u.studentCount) || 0), 0)}</b><span>學生總數</span></div>`;
+      const list = users.filter(u =>
+        f === 'all' ? true
+          : f === 'admin' ? u.role === 'admin'
+          : f === 'other' ? (u.status === 'rejected' || u.status === 'disabled')
+          : u.status === f
+      ).filter(u => !q || `${u.name} ${u.email}`.toLowerCase().includes(q))
+        .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       document.querySelectorAll('#adminFilterChips [data-afilter]').forEach(c => {
-        const n = c.dataset.afilter === 'pending' ? state.adminUsers.filter(u => u.status === 'pending').length : 0;
         c.classList.toggle('active', c.dataset.afilter === f);
-        if (c.dataset.afilter === 'pending') c.textContent = n ? `待審核 ${n}` : '待審核';
+        if (c.dataset.afilter === 'pending') {
+          const n = users.filter(u => u.status === 'pending').length;
+          c.textContent = n ? `待審核 ${n}` : '待審核';
+          c.hidden = !n && f !== 'pending';
+        }
       });
       if (list.length === 0) {
-        box.innerHTML = `<div class="admin-empty">${f === 'pending' ? '目前沒有待審核的註冊申請' : '沒有符合的帳號'}</div>`;
+        box.innerHTML = `<div class="admin-empty">${q ? '找不到符合的帳號' : '這裡沒有帳號'}</div>`;
         return;
       }
       const isSuper = Boolean(state.me && state.me.isSuper);
       box.innerHTML = list.map(u => {
         const btns = [];
-        if (u.status !== 'approved') btns.push(`<button class="approve" data-admin-act="approved" data-uid="${escapeHtml(u.id)}">${u.status === 'pending' ? '通過' : '啟用'}</button>`);
-        if (u.status === 'pending') btns.push(`<button class="danger" data-admin-act="rejected" data-uid="${escapeHtml(u.id)}">拒絕</button>`);
-        if (u.status === 'approved') btns.push(`<button class="danger" data-admin-act="disabled" data-uid="${escapeHtml(u.id)}">停用</button>`);
-        if (isSuper && u.status === 'approved') {
-          btns.push(u.role === 'admin'
-            ? `<button data-admin-act="role-user" data-uid="${escapeHtml(u.id)}">取消管理員</button>`
-            : `<button class="promote" data-admin-act="role-admin" data-uid="${escapeHtml(u.id)}">設為管理員</button>`);
+        const locked = u.role === 'admin' && !isSuper;
+        if (!locked) {
+          btns.push(`<button data-admin-act="edit" data-uid="${escapeHtml(u.id)}">編輯／重設密碼</button>`);
+          if (u.status !== 'approved') btns.push(`<button class="approve" data-admin-act="approved" data-uid="${escapeHtml(u.id)}">${u.status === 'pending' ? '通過' : '啟用'}</button>`);
+          if (u.status === 'pending') btns.push(`<button class="danger" data-admin-act="rejected" data-uid="${escapeHtml(u.id)}">拒絕</button>`);
+          if (u.status === 'approved') btns.push(`<button class="danger" data-admin-act="disabled" data-uid="${escapeHtml(u.id)}">停用</button>`);
+          if (isSuper && u.status === 'approved') {
+            btns.push(u.role === 'admin'
+              ? `<button data-admin-act="role-user" data-uid="${escapeHtml(u.id)}">取消管理員</button>`
+              : `<button class="promote" data-admin-act="role-admin" data-uid="${escapeHtml(u.id)}">設為管理員</button>`);
+          }
+          btns.push(`<button class="danger" data-admin-act="delete" data-uid="${escapeHtml(u.id)}">刪除</button>`);
         }
-        btns.push(`<button data-admin-act="delete" data-uid="${escapeHtml(u.id)}">刪除帳號</button>`);
-        if (u.role === 'admin' && !isSuper) btns.length = 0;
         return `
           <div class="admin-user">
             <div class="admin-user-head">
@@ -7369,8 +7494,8 @@
               ${u.role === 'admin' ? '<span class="admin-status role">管理員</span>' : ''}
             </div>
             <div class="admin-user-email">${escapeHtml(u.email)}</div>
-            <div class="admin-user-meta">申請 ${escapeHtml(u.createdAt || '—')}${u.lastLoginAt ? ` · 最近登入 ${escapeHtml(u.lastLoginAt)}` : ''}</div>
-            <div class="admin-user-actions">${btns.join('')}</div>
+            <div class="admin-user-meta">學生 ${Number(u.studentCount) || 0} 位 · 註冊 ${escapeHtml(u.createdAt || '—')} · 最近登入 ${escapeHtml(u.lastLoginAt || '還沒登入過')}</div>
+            ${btns.length ? `<div class="admin-user-actions">${btns.join('')}</div>` : '<div class="admin-user-meta">其他管理員只有最大管理員能修改</div>'}
           </div>
         `;
       }).join('');
@@ -7379,16 +7504,21 @@
           const u = state.adminUsers.find(x => x.id === btn.dataset.uid);
           const act = btn.dataset.adminAct;
           if (!u) return;
-          if (act === 'delete' && !confirm(`確定要刪除「${u.name}」的帳號嗎？（他的學生資料工作表會保留在試算表裡）`)) return;
-          if (act === 'disabled' && !confirm(`停用後「${u.name}」會立刻被登出，確定嗎？`)) return;
-          if (act === 'role-admin' && !confirm(`把「${u.name}」設為管理員？他可以審核註冊、停用一般帳號（不能動其他管理員）。`)) return;
+          if (act === 'edit') return openAdminEdit(u);
+          let deleteData = false;
+          if (act === 'delete') {
+            if (!confirm(`確定要刪除「${u.name}」的帳號嗎？刪除後他就不能登入。`)) return;
+            deleteData = confirm(`要連同「${u.name}」的學生資料（${Number(u.studentCount) || 0} 位學生）一起刪除嗎？\n\n按「確定」＝一起刪除，無法復原\n按「取消」＝只刪帳號，資料留在試算表`);
+          }
+          if (act === 'disabled' && !confirm(`停用後「${u.name}」會立刻被登出、不能再登入，確定嗎？`)) return;
+          if (act === 'role-admin' && !confirm(`把「${u.name}」設為管理員？他可以管理一般帳號（不能動其他管理員）。`)) return;
           btn.disabled = true;
           try {
-            if (act === 'delete') await adminRequest('adminDeleteUser', { id: u.id });
+            if (act === 'delete') await adminRequest('adminDeleteUser', { id: u.id, deleteData });
             else if (act === 'role-admin' || act === 'role-user') await adminRequest('adminSetRole', { id: u.id, role: act === 'role-admin' ? 'admin' : 'user' });
             else await adminRequest('adminSetStatus', { id: u.id, status: act });
-            showToast(act === 'approved' ? `已通過「${u.name}」`
-              : act === 'delete' ? '已刪除帳號'
+            showToast(act === 'approved' ? `已啟用「${u.name}」`
+              : act === 'delete' ? (deleteData ? '已刪除帳號和學生資料' : '已刪除帳號')
               : act === 'role-admin' ? `「${u.name}」已設為管理員`
               : act === 'role-user' ? `已取消「${u.name}」的管理員` : '已更新');
           } catch (err) {
@@ -7397,6 +7527,46 @@
           }
         });
       });
+    }
+
+    function openAdminEdit(u) {
+      const isNew = !u;
+      document.getElementById('adminEditForm').reset();
+      document.getElementById('aeId').value = isNew ? '' : u.id;
+      document.getElementById('aeName').value = isNew ? '' : u.name;
+      document.getElementById('aeEmail').value = isNew ? '' : u.email;
+      document.getElementById('adminEditTitle').textContent = isNew ? '新增帳號' : `編輯「${u.name}」`;
+      document.getElementById('aePasswordLabel').textContent = isNew ? '密碼' : '重設密碼（留空就不改）';
+      document.getElementById('aePassword').required = isNew;
+      document.getElementById('aeNote').textContent = isNew ? '建立後可以直接用這組 Email 和密碼登入，記得把密碼告訴對方' : '重設密碼後，他所有裝置都要用新密碼重新登入';
+      document.getElementById('aeError').textContent = '';
+      openModal('adminEditModal');
+      setTimeout(() => document.getElementById('aeName').focus(), 50);
+    }
+
+    async function handleAdminEdit(e) {
+      e.preventDefault();
+      const id = document.getElementById('aeId').value;
+      const name = document.getElementById('aeName').value.trim();
+      const email = document.getElementById('aeEmail').value.trim();
+      const password = document.getElementById('aePassword').value;
+      const errEl = document.getElementById('aeError');
+      const btn = document.getElementById('aeSubmitBtn');
+      if (password && password.length < 8) { errEl.textContent = '密碼至少要 8 個字'; return; }
+      btn.disabled = true;
+      btn.textContent = '儲存中…';
+      errEl.textContent = '';
+      try {
+        if (id) await adminRequest('adminUpdateUser', { id, name, email, password });
+        else await adminRequest('adminCreateUser', { name, email, password });
+        closeModal('adminEditModal');
+        showToast(id ? (password ? '已更新資料並重設密碼' : '已更新資料') : `已建立「${name}」的帳號`);
+      } catch (err) {
+        errEl.textContent = err.message || '儲存失敗';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '儲存';
+      }
     }
 
     function openChangePassword() {
@@ -7452,7 +7622,9 @@
       { tab: 'prep', sel: '.manage-actions', title: '逐一登記與匯出名單', text: '「逐一登記進度」一個一個快速登記；「匯出本週名單」依時段列出上課、請假、要登記的繳費，可一鍵複製。' },
       { tab: 'prep', sel: '#studentList .row-quick-btn.prog-mode', title: '進度按鈕：登記課後進度', text: '上完課按這裡登記進度。會並排顯示上次和這次的進度，同一章自動算寫了幾關；還沒登記的會變紅色、名字前面有「未登」。' },
       { tab: 'prep', sel: '#openAllStudentsBtn', title: '所有學生', text: '獨立的名冊頁：一次看全部學生的完整資料和各平台帳號，可以搜尋、一鍵複製。' },
-      { tab: 'prep', sel: '.nav-item[data-tab="settings"]', title: '設定', text: '在這裡登出、重看教學。管理員也是從這裡進入管理後台。' }
+      { tab: 'work', sel: '#workSectionsList', title: '工作頁：全體老師共用', text: 'Zoom、平台代碼、表單連結都放這裡。這一頁所有老師共用，你新增或修改的內容大家都看得到。' },
+      { tab: 'settings', sel: '#classManageList', title: '上課時段在這裡改', text: '想新增、改名或刪除上課時段，到「設定 → 時段與班級管理」。改名時學生會自動跟著搬過去。' },
+      { tab: 'prep', sel: '.nav-item[data-tab="settings"]', title: '設定', text: '在這裡登出、改密碼、重看教學。管理員也是從這裡進入管理後台。' }
     ];
     let tourIndex = 0;
 
@@ -7462,8 +7634,73 @@
 
     function maybeStartTour() {
       if (!document.getElementById('loginScreen').hidden) return;
+      if (!state.demoMode && state.data.needsSetup && state.session) return openSlotSetup();
       if (localStorage.getItem(tourKey())) return;
       startTour();
+    }
+
+    /* ==================== 新使用者：選上課時段 ==================== */
+    const PRESET_SLOT_TIMES = ['09:00-10:20', '10:30-11:50', '14:00-15:20', '15:30-16:50'];
+    const PRESET_SLOT_DAYS = ['週六', '週日'];
+    let slotPicked = new Set();
+    let slotCustom = [];
+
+    function openSlotSetup() {
+      slotPicked = new Set();
+      slotCustom = [];
+      const grid = document.getElementById('slotPresetGrid');
+      grid.innerHTML = PRESET_SLOT_DAYS.map(day => `
+        <div class="slot-day">${day}</div>
+        ${PRESET_SLOT_TIMES.map(t => `<button type="button" class="slot-opt" data-slot="${day} ${t}">${t}</button>`).join('')}
+      `).join('');
+      grid.querySelectorAll('[data-slot]').forEach(b => b.addEventListener('click', () => {
+        const v = b.dataset.slot;
+        if (slotPicked.has(v)) slotPicked.delete(v); else slotPicked.add(v);
+        b.classList.toggle('on', slotPicked.has(v));
+        document.getElementById('slotSetupError').textContent = '';
+      }));
+      renderCustomSlots();
+      document.getElementById('slotSetupError').textContent = '';
+      openModal('slotSetupModal');
+    }
+
+    function renderCustomSlots() {
+      const box = document.getElementById('slotCustomList');
+      box.innerHTML = slotCustom.map((v, i) => `<span class="slot-custom-chip">${escapeHtml(v)}<button type="button" data-slot-del="${i}" aria-label="移除">×</button></span>`).join('');
+      box.querySelectorAll('[data-slot-del]').forEach(b => b.addEventListener('click', () => {
+        slotCustom.splice(Number(b.dataset.slotDel), 1);
+        renderCustomSlots();
+      }));
+    }
+
+    function addCustomSlot() {
+      const input = document.getElementById('slotCustomInput');
+      const v = input.value.trim().replace(/\s+/g, ' ').slice(0, 30);
+      if (!v) return;
+      if (!slotCustom.includes(v) && !slotPicked.has(v)) slotCustom.push(v);
+      input.value = '';
+      renderCustomSlots();
+    }
+
+    async function saveSlotSetup() {
+      addCustomSlot();
+      const ordered = [];
+      PRESET_SLOT_DAYS.forEach(day => PRESET_SLOT_TIMES.forEach(t => { if (slotPicked.has(`${day} ${t}`)) ordered.push(`${day} ${t}`); }));
+      const names = [...ordered, ...slotCustom];
+      if (names.length === 0) {
+        document.getElementById('slotSetupError').textContent = '至少選一個時段（之後還能改）';
+        return;
+      }
+      names.push('代課');
+      const classes = names.map((name, i) => ({ id: 'cls_' + Date.now().toString(36) + '_' + i, name, sortOrder: i + 1 }));
+      state.data.classes = classes;
+      state.data.needsSetup = false;
+      closeModal('slotSetupModal');
+      renderAll();
+      saveCache();
+      await postRemoteAction('saveClasses', { classes, renameMap: {} });
+      showResultCard(true, '已設定上課時段', '之後到「設定 → 時段與班級管理」可以隨時修改');
+      setTimeout(() => { if (!localStorage.getItem(tourKey())) startTour(); }, 1200);
     }
 
     function startTour() {
@@ -7562,6 +7799,12 @@
       document.getElementById('logoutBtn').addEventListener('click', handleLogout);
       document.getElementById('openAdminBtn').addEventListener('click', openAdminPanel);
       document.getElementById('adminRefreshBtn').addEventListener('click', () => openAdminPanel());
+      document.getElementById('adminCreateBtn').addEventListener('click', () => openAdminEdit(null));
+      document.getElementById('adminEditForm').addEventListener('submit', handleAdminEdit);
+      document.getElementById('adminSearch').addEventListener('input', (e) => { state.adminQuery = e.target.value; renderAdminUsers(); });
+      document.getElementById('slotCustomAddBtn').addEventListener('click', addCustomSlot);
+      document.getElementById('slotCustomInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSlot(); } });
+      document.getElementById('slotSetupSaveBtn').addEventListener('click', saveSlotSetup);
       document.querySelectorAll('#adminFilterChips [data-afilter]').forEach(c => c.addEventListener('click', () => {
         state.adminFilter = c.dataset.afilter;
         renderAdminUsers();

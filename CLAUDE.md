@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：上班備課（Class Prep PWA）
-- **目前版本**：`v1.20.0`（`2026-12-06`）
+- **目前版本**：`v1.21.0`（`2026-12-06`）
 - **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
 
 ---
@@ -10,8 +10,8 @@
 ## 核心技術規範（每次修改務必遵守）
 
 1. **Apps Script API 通訊規範**
-   - **帳號與登入**：管理員帳密存 Apps Script「指令碼屬性」`ADMIN_EMAIL`／`ADMIN_PASSWORD`（絕不寫進程式碼或 index.html）。一般使用者存在 `Users` 工作表（密碼加鹽重複 SHA-256），`register` 建立 `pending` 帳號，管理員於 `admin*` 動作審核。`login` 回 session（後端只存雜湊、30 天、改密碼或停用即失效、每個 Email 連錯 5 次鎖 15 分鐘），其餘讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料走 `doPost` 的 `getData`。
-   - **資料隔離**：管理員使用 `Students`／`Classes`／`Config`；其他使用者由 `ensureSheet_` 依 `DATA_SUFFIX_` 自動對應到 `Students_<uid>` 等工作表。前端換帳號登入時清空快取、待上傳與草稿。
+   - **帳號與登入**：管理員帳密存 Apps Script「指令碼屬性」`ADMIN_EMAIL`／`ADMIN_PASSWORD`（絕不寫進程式碼或 index.html）。一般使用者存在 `Users` 工作表（密碼加鹽重複 SHA-256），`register` 直接建立 `approved` 帳號並回傳 session（自動登入，每小時 10 筆、總數上限 `MAX_USERS`）；管理員用 `admin*` 動作管理（`adminCreateUser`／`adminUpdateUser` 可改姓名、Email、重設密碼／`adminSetStatus`／`adminSetRole`／`adminDeleteUser` 可帶 `deleteData`）。`login` 回 session（後端只存雜湊、30 天、改密碼或停用即失效、每個 Email 連錯 5 次鎖 15 分鐘），其餘讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料走 `doPost` 的 `getData`。
+   - **資料隔離**：管理員使用 `Students`／`Classes`／`Config`；其他使用者由 `ensureSheet_` 依 `DATA_SUFFIX_` 自動對應到 `Students_<uid>` 等工作表。前端換帳號登入時清空快取、待上傳與草稿。一般使用者 `Classes_<uid>` 為空時 `getData` 回 `needsSetup:true`，前端跳出 `slotSetupModal` 選時段。**工作頁資料全體共用**：存在不加後綴的 `SharedConfig` 表（第一次讀取以管理員 `Config` 為起點），前端改單一項目用 `editWorkItem`（以分類 id＋舊名稱比對，不覆蓋別人的修改）。
    - `doPost(e)`：前端一律使用 `Content-Type: text/plain;charset=utf-8` 避開 CORS preflight `OPTIONS`。
    - 所有寫入操作必須使用 `LockService.getScriptLock()` + `SpreadsheetApp.flush()`，完成後直接回傳最新完整資料讓前端重繪。
    - **安全原則**：公開倉庫的 `index.html` 絕不可寫死真實學生姓名、電話或帳密；所有真實資料僅存於使用者的私人 Google Sheets。
@@ -39,6 +39,7 @@
 ---
 
 ## 版本紀錄
+- **v1.21.0**（2026-12-06）：註冊後直接開通並自動登入；新使用者第一次進入選上課時段（六日 09:00-10:20／10:30-11:50／14:00-15:20／15:30-16:50，可自訂，自動加「代課」）；工作頁改為全體共用（`SharedConfig` 表、`editWorkItem`）；管理後台新增統計、搜尋、新增帳號、編輯姓名／Email／重設密碼、學生數、刪除時可連同資料；教學新增「工作頁共用」與「時段在設定改」兩步。Apps Script 已用 clasp 重新部署。
 - **v1.20.0**（2026-12-06）：「所有學生」由上滑抽屜 `allStudentsModal` 改為獨立分頁 `tab-students`（`#openAllStudentsBtn` 帶 `data-tab="students"`，`renderAllStudentsPage` 於切到該頁與 `renderAll` 時重繪）；搜尋列 sticky、`min-width: 1100px` 時各時段內卡片以 `.all-stu-grid` 多欄排列。
 - **v1.19.1**（2026-12-06）：導覽列順序改為 所有學生／管理／工作／設定；`min-width: 768px` 時 `#openAllStudentsBtn` 為側欄最上方深色大按鈕；預設分頁維持課堂管理。
 - **v1.19.0**（2026-12-06）：課前備課與課後進度合併為「課堂管理」（`tab-prep`）：學生列並排「進度」（`data-open-progress`，未登時變紅）與「出缺」按鈕、名字前「未登」膠囊、篩選新增「本週未登」，未登提醒條、逐一登記、匯出名單與進度基準移到同一頁；`tab-progress` 保留隱藏容器，`switchTab('progress')` 導向管理頁。導覽列改為 4 個一般按鈕（管理／所有學生／工作／設定），移除中央大圓鈕。

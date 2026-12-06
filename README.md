@@ -3,7 +3,7 @@
 專為程式教學老師打造的單頁式手機備課與課後進度管理 Web App，採用 **Google Sheets + 獨立型 Google Apps Script + GitHub Pages** 零月費架構，資料完全掌握在個人 Google 帳號，不綁定任何第三方平台。
 
 - **線上網址**：https://mckkkjese.github.io/class-prep/
-- **目前版本**：`v1.20.0`（更新日期：`2026-12-06`）
+- **目前版本**：`v1.21.0`（更新日期：`2026-12-06`）
 - **介面風格**：iOS 原生中性商務灰白（`#F2F2F7` + 純白卡片 + 深炭黑強調色，支援純黑深色模式）、iOS 原生系統字體（SF Pro / 蘋方繁體），搭配底部懸浮 **Liquid Glass 膠囊導覽列**（依 iPhone 16 Pro 比例調校並鎖定 iPad 定位不漂移）。
 
 ---

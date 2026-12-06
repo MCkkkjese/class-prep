@@ -19,7 +19,8 @@ const SPREADSHEET_ID = '17aKZ6zl828jZCuKW45jr7QuWr46CjBTlOW6P_RhuUww';
 const SHEET_USERS = 'Users';
 const USER_HEADERS = ['id', 'email', 'name', 'salt', 'hash', 'status', 'role', 'createdAt', 'reviewedAt', 'lastLoginAt'];
 const HASH_ROUNDS = 400;          // 密碼雜湊重複次數（拖慢暴力破解）
-const MAX_PENDING_SIGNUPS = 30;   // 待審核上限，避免被灌爆
+const MAX_USERS = 300;            // 帳號總數上限，避免被灌爆
+const SHEET_SHARED = 'SharedConfig'; // 全體老師共用的設定（工作頁資料）
 const SESSION_DAYS = 30;          // 登入後有效天數
 const LOGIN_MAX_FAILS = 5;        // 連續輸錯幾次後暫時鎖定
 const LOGIN_LOCK_SECONDS = 900;   // 鎖定 15 分鐘
@@ -285,6 +286,9 @@ function doPost(e) {
       case 'batchImport':
         batchImport_(payload);
         break;
+      case 'editWorkItem':
+        editWorkItem_(payload);
+        break;
       default:
         return jsonResponse_({ ok: false, error: '未知的操作類型：' + action });
     }
@@ -371,6 +375,8 @@ function getAllData_() {
       });
     }
   }
+  // 一般使用者還沒選過上課時段 → 前端跳出時段選擇
+  const needsSetup = classes.length === 0 && Boolean(DATA_SUFFIX_);
   if (classes.length === 0) {
     classes = DEFAULT_CLASSES;
   } else {
@@ -389,16 +395,17 @@ function getAllData_() {
       if (!val) continue;
       try {
         if (key === 'benchmarks') benchmarks = JSON.parse(val);
-        if (key === 'workSections') workSections = JSON.parse(val);
       } catch (_) {}
     }
   }
+  workSections = readSharedWork_() || workSections;
 
   return {
     students: students,
     classes: classes,
     benchmarks: benchmarks,
     workSections: workSections,
+    needsSetup: needsSetup,
     syncedAt: new Date().toISOString()
   };
 }
@@ -585,8 +592,8 @@ function saveConfig_(payload) {
   if (payload.benchmarks !== undefined) {
     map['benchmarks'] = JSON.stringify(payload.benchmarks);
   }
-  if (payload.workSections !== undefined) {
-    map['workSections'] = JSON.stringify(payload.workSections);
+  if (payload.workSections !== undefined && Array.isArray(payload.workSections)) {
+    writeSharedWork_(payload.workSections);
   }
 
   const out = Object.keys(map).map(k => [k, map[k]]);
@@ -596,6 +603,82 @@ function saveConfig_(payload) {
   if (out.length > 0) {
     sheet.getRange(2, 1, out.length, 2).setValues(out);
   }
+}
+
+/* ==================== 工作頁：全體老師共用 ==================== */
+
+function getSharedSheet_() {
+  const saved = DATA_SUFFIX_;
+  DATA_SUFFIX_ = '';
+  const sheet = ensureSheet_(getSpreadsheet_(), SHEET_SHARED, CONFIG_HEADERS);
+  DATA_SUFFIX_ = saved;
+  return sheet;
+}
+
+/** 讀共用工作資料；第一次用時以最大管理員原本 Config 裡的工作資料為起點 */
+function readSharedWork_() {
+  const sheet = getSharedSheet_();
+  const last = sheet.getLastRow();
+  if (last > 1) {
+    const rows = sheet.getRange(2, 1, last - 1, 2).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === 'workSections' && rows[i][1]) {
+        try { return JSON.parse(String(rows[i][1])); } catch (_) {}
+      }
+    }
+  }
+  const adminCfg = getSpreadsheet_().getSheetByName(SHEET_CONFIG);
+  if (adminCfg && adminCfg.getLastRow() > 1) {
+    const rows = adminCfg.getRange(2, 1, adminCfg.getLastRow() - 1, 2).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === 'workSections' && rows[i][1]) {
+        try { return JSON.parse(String(rows[i][1])); } catch (_) {}
+      }
+    }
+  }
+  return null;
+}
+
+function writeSharedWork_(sections) {
+  const sheet = getSharedSheet_();
+  const last = sheet.getLastRow();
+  if (last > 1) {
+    const rows = sheet.getRange(2, 1, last - 1, 1).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][0]) === 'workSections') {
+        sheet.getRange(i + 2, 2).setValue(JSON.stringify(sections));
+        return;
+      }
+    }
+  }
+  sheet.appendRow(['workSections', JSON.stringify(sections)]);
+}
+
+/**
+ * 單一項目新增／修改／刪除：以最新的共用資料為準再改，
+ * 不會把別的老師剛加的項目蓋掉。
+ * payload: { op: 'save'|'delete', secId, oldLabel, item: {label, type, value} }
+ */
+function editWorkItem_(payload) {
+  const sections = readSharedWork_() || JSON.parse(JSON.stringify(DEFAULT_WORK_SECTIONS));
+  const sec = sections.filter(function (x) { return x.id === String(payload.secId || ''); })[0];
+  if (!sec) throw new Error('找不到這個工作分類，請重新整理後再試');
+  if (!Array.isArray(sec.items)) sec.items = [];
+  const oldLabel = payload.oldLabel === undefined || payload.oldLabel === null ? null : String(payload.oldLabel);
+  const idx = oldLabel === null ? -1 : sec.items.map(function (it) { return String(it.label); }).indexOf(oldLabel);
+  if (payload.op === 'delete') {
+    if (idx !== -1) sec.items.splice(idx, 1);
+  } else {
+    const it = payload.item || {};
+    const item = {
+      label: String(it.label || '').trim().slice(0, 80),
+      type: ['copy', 'link', 'text'].indexOf(it.type) === -1 ? 'text' : it.type,
+      value: String(it.value || '').slice(0, 2000)
+    };
+    if (!item.label) throw new Error('請輸入項目名稱');
+    if (idx !== -1) sec.items[idx] = item; else sec.items.push(item);
+  }
+  writeSharedWork_(sections);
 }
 
 function batchImport_(payload) {
@@ -849,7 +932,7 @@ function handleRegister_(body) {
 
   const cache = CacheService.getScriptCache();
   const recent = Number(cache.get('signup_count') || 0);
-  if (recent >= 10) return jsonResponse_({ ok: false, error: '註冊申請太頻繁，請稍後再試' });
+  if (recent >= 10) return jsonResponse_({ ok: false, error: '註冊太頻繁，請稍後再試' });
 
   const lock = LockService.getScriptLock();
   lock.waitLock(15000);
@@ -859,14 +942,19 @@ function handleRegister_(body) {
     if (email === admin.email || users.some(function (u) { return u.email === email; })) {
       return jsonResponse_({ ok: false, error: '這個 Email 已經註冊過了' });
     }
-    if (users.filter(function (u) { return u.status === 'pending'; }).length >= MAX_PENDING_SIGNUPS) {
-      return jsonResponse_({ ok: false, error: '目前待審核的申請太多，請稍後再試' });
+    if (users.length >= MAX_USERS) {
+      return jsonResponse_({ ok: false, error: '帳號數量已達上限，請聯絡管理員' });
     }
     const salt = Utilities.getUuid().replace(/-/g, '');
+    const hash = hashPassword_(password, salt);
     const id = 'u' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
-    getUsersSheet_().appendRow([id, email, name, salt, hashPassword_(password, salt), 'pending', 'user', nowText_(), '', '']);
+    const now = nowText_();
+    // 註冊完直接開通並登入（管理員可在後台停用）
+    getUsersSheet_().appendRow([id, email, name, salt, hash, 'approved', 'user', now, now, now]);
     cache.put('signup_count', String(recent + 1), 3600);
-    return jsonResponse_({ ok: true, message: '已送出註冊申請，管理員審核通過後就可以登入' });
+    const me = { uid: id, email: email, name: name, role: 'user', pwv: hash.slice(0, 16) };
+    const sess = issueSession_(me);
+    return jsonResponse_({ ok: true, session: sess.session, expiresAt: sess.expiresAt, me: publicMe_(me), isNew: true });
   } finally {
     lock.releaseLock();
   }
@@ -1044,13 +1132,48 @@ function handleAdmin_(action, payload, me) {
   } else if (action === 'adminDeleteUser') {
     if (!target) return jsonResponse_({ ok: false, error: '找不到這個使用者' });
     sheet.deleteRow(target.row);
+    if (payload.deleteData) {
+      const ss = getSpreadsheet_();
+      [SHEET_STUDENTS, SHEET_CLASSES, SHEET_CONFIG].forEach(function (n) {
+        const sh = ss.getSheetByName(n + '_' + target.id);
+        if (sh) ss.deleteSheet(sh);
+      });
+    }
+  } else if (action === 'adminCreateUser' || action === 'adminUpdateUser') {
+    const email = normEmail_(payload.email);
+    const name = String(payload.name || '').trim().slice(0, 40);
+    const password = String(payload.password || '');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResponse_({ ok: false, error: '請輸入正確的 Email' });
+    if (!name) return jsonResponse_({ ok: false, error: '請輸入姓名' });
+    if (password && password.length < 8) return jsonResponse_({ ok: false, error: '密碼至少要 8 個字' });
+    const admin = getAdminCreds_();
+    const clash = email === admin.email || users.some(function (u) { return u.email === email && (!target || u.id !== target.id); });
+    if (clash) return jsonResponse_({ ok: false, error: '這個 Email 已經有人用了' });
+    if (action === 'adminCreateUser') {
+      if (!password) return jsonResponse_({ ok: false, error: '請設定密碼' });
+      if (users.length >= MAX_USERS) return jsonResponse_({ ok: false, error: '帳號數量已達上限' });
+      const salt = Utilities.getUuid().replace(/-/g, '');
+      const id = 'u' + Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+      sheet.appendRow([id, email, name, salt, hashPassword_(password, salt), 'approved', 'user', nowText_(), nowText_(), '']);
+    } else {
+      if (!target) return jsonResponse_({ ok: false, error: '找不到這個使用者' });
+      sheet.getRange(target.row, 2, 1, 2).setValues([[email, name]]);
+      if (password) {
+        // 重設密碼：換新鹽與雜湊，他所有裝置的登入立刻失效
+        const salt = Utilities.getUuid().replace(/-/g, '');
+        sheet.getRange(target.row, 4, 1, 2).setValues([[salt, hashPassword_(password, salt)]]);
+      }
+    }
   } else if (action !== 'adminListUsers') {
     return jsonResponse_({ ok: false, error: '未知的後台操作：' + action });
   }
 
   SpreadsheetApp.flush();
+  const ss = getSpreadsheet_();
   const list = readUsers_().map(function (u) {
-    return { id: u.id, email: u.email, name: u.name, status: u.status, role: u.role, createdAt: u.createdAt, reviewedAt: u.reviewedAt, lastLoginAt: u.lastLoginAt };
+    const stuSheet = ss.getSheetByName(SHEET_STUDENTS + '_' + u.id);
+    const studentCount = stuSheet ? Math.max(0, stuSheet.getLastRow() - 1) : 0;
+    return { id: u.id, email: u.email, name: u.name, status: u.status, role: u.role, createdAt: u.createdAt, reviewedAt: u.reviewedAt, lastLoginAt: u.lastLoginAt, studentCount: studentCount };
   });
   return jsonResponse_({ ok: true, users: list });
 }
