@@ -4271,7 +4271,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.24.0';
+    const APP_VERSION = 'v1.24.1';
     const APP_UPDATED = '2026-12-08';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -8586,17 +8586,27 @@
         return;
       }
       layer.classList.remove('centered');
-      target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      // 目標比半個螢幕高（例如很長的工作清單）→ 對齊上方，只框住看得到的上半部；
+      // 教學卡片的位置一定夾在螢幕內，按鈕永遠按得到
+      const vh = window.innerHeight;
+      const tall = target.offsetHeight > vh * 0.45;
+      try { target.scrollIntoView({ block: tall ? 'start' : 'center' }); } catch (_) { target.scrollIntoView(); }
+      if (tall) window.scrollBy(0, -16);
       requestAnimationFrame(() => {
         const r = target.getBoundingClientRect();
         const pad = 6;
+        const visTop = Math.max(r.top, 8);
+        const visBottom = Math.min(r.bottom, visTop + vh * 0.45, vh - 8);
+        const spotH = Math.max(0, visBottom - visTop);
         spot.style.left = `${r.left - pad}px`;
-        spot.style.top = `${r.top - pad}px`;
+        spot.style.top = `${visTop - pad}px`;
         spot.style.width = `${r.width + pad * 2}px`;
-        spot.style.height = `${Math.min(r.height, window.innerHeight * 0.5) + pad * 2}px`;
-        const cardH = card.offsetHeight || 200;
-        const below = r.top + Math.min(r.height, window.innerHeight * 0.5) + pad + 14;
-        const top = below + cardH < window.innerHeight - 10 ? below : Math.max(10, r.top - pad - 14 - cardH);
+        spot.style.height = `${spotH + pad * 2}px`;
+        const cardH = card.offsetHeight || 220;
+        const below = visTop + spotH + pad + 14;
+        const above = visTop - pad - 14 - cardH;
+        let top = below + cardH <= vh - 10 ? below : above >= 10 ? above : vh - cardH - 10;
+        top = Math.min(Math.max(10, top), Math.max(10, vh - cardH - 10));
         card.style.transform = 'translateX(-50%)';
         card.style.top = `${top}px`;
       });

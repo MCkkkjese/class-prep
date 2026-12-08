@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：捲耳貓教室課堂登記系統（Class Prep PWA，資料夾與倉庫名稱仍為「上班備課」／`class-prep`）
-- **目前版本**：`v1.24.0`（`2026-12-08`）
+- **目前版本**：`v1.24.1`（`2026-12-08`）
 - **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel `https://class-prep-psi.vercel.app/`，Vercel 連 GitHub 自動部署）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
 
 ---
@@ -44,6 +44,7 @@
 ---
 
 ## 版本紀錄
+- **v1.24.1**（2026-12-08）：修正使用教學遇到比半個螢幕高的目標（工作清單）時卡片被算到螢幕外而卡住：`showTourStep` 改為高目標對齊上方、只框可見範圍，卡片位置一律夾在螢幕內，`scrollIntoView` 不再用 `behavior:'instant'`。
 - **v1.24.0**（2026-12-08）：全面 Liquid Glass：固定彩色光斑背景（`body::before`）、卡片半透明＋斜向光澤＋亮邊、浮動元件霧面模糊、按鈕與選取中膠囊玻璃化、輸入框聚焦光圈、`prefers-reduced-transparency` 改回不透明；新增 `--on-accent` 取代 `color: var(--bg)`；修正電腦版紀錄頁 `.fs-body` 內距把內容擠窄。
 - **v1.23.1**（2026-12-08）：登入帳密錯誤時提示「系統已換新，第一次請先註冊」（舊 Apps Script 帳號不會搬到 Supabase）。
 - **v1.23.0**（2026-12-08）：後端改為 Supabase（`sbApi` 連線層、Auth、RLS、Edge Functions `register`／`admin`、`vendor/supabase.js` 加入 `SHELL_FILES`、`SHELL_CACHE` 升 v4），移除 API 網址設定；Google 試算表資料已匯入並在最大管理員註冊時自動歸戶（Email 雜湊存 `app_private.settings`）。新增 Vercel 部署。
