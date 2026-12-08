@@ -3,7 +3,7 @@
 給程式教學老師用的手機／平板／電腦課堂登記 Web App：課前備課、出缺與繳費、課後進度、每位學生的上課紀錄，多位老師各自註冊使用。採用 **Supabase（資料庫＋登入＋Edge Functions）＋純靜態前端（GitHub Pages／Vercel）** 零月費架構。
 
 - **線上網址**：https://mckkkjese.github.io/class-prep/
-- **Vercel**：連結 GitHub 倉庫後每次 push 自動部署（設定見下方部署步驟）
+- **Vercel**：https://class-prep-psi.vercel.app/ （連結 GitHub，每次 push 自動部署）
 - **目前版本**：`v1.23.0`（更新日期：`2026-12-08`）
 - **介面風格**：iOS 中性灰白（`#F2F2F7` + 白色卡片 + 深炭黑強調色，支援純黑深色模式），手機為底部 Liquid Glass 導覽列，iPad／電腦為左側導覽列。
 

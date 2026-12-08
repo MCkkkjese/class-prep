@@ -3,7 +3,7 @@
 ## 專案概述
 - **專案名稱**：捲耳貓教室課堂登記系統（Class Prep PWA，資料夾與倉庫名稱仍為「上班備課」／`class-prep`）
 - **目前版本**：`v1.23.0`（`2026-12-08`）
-- **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
+- **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel `https://class-prep-psi.vercel.app/`，Vercel 連 GitHub 自動部署）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
 
 ---
 
