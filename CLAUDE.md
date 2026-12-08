@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：捲耳貓教室課堂登記系統（Class Prep PWA，資料夾與倉庫名稱仍為「上班備課」／`class-prep`）
-- **目前版本**：`v1.24.1`（`2026-12-08`）
+- **目前版本**：`v1.24.2`（`2026-12-08`）
 - **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel `https://class-prep-psi.vercel.app/`，Vercel 連 GitHub 自動部署）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
 
 ---
@@ -32,7 +32,7 @@
    - 鎖定縮放：`user-scalable=no`、`touch-action: manipulation`、`-webkit-text-size-adjust: 100%`、攔截 `gesturestart`、表單欄位字體 `>= 16px`。
    - iPhone `390px` 優先，禁止水平溢出（`overflow-x: hidden`），所有可點擊元件 `>= 44×44px`，底部預留 `>= 120px` padding 避開 Liquid Glass 導覽列。
    - 圖示一律使用線條 SVG，不用 emoji 作為功能按鈕。
-   - **Liquid Glass**：樣式集中在 `<style>` 最後的「Liquid Glass 全面樣式」區塊（`--lg-*` 變數）。`--bg`／`--card` 現在是半透明，**文字顏色不可再用 `var(--bg)`**，深色底上的字用 `var(--on-accent)`。一般卡片只用半透明＋亮邊，`backdrop-filter` 只加在浮動元件（導覽列、視窗、頂部列、提示卡片），避免手機捲動卡頓；新增浮動元件時記得加入該區塊。
+   - **Liquid Glass（只用在元件）**：這是工作用的專業風格，**背景與內容卡片維持原本灰白／純黑、不加彩色背景、不改 `--bg`／`--card`**。玻璃樣式集中在 `<style>` 最後的「Liquid Glass 元件」區塊（`--lg-*` 變數），只套在導覽列／側欄、按鈕、選取中的分頁膠囊、彈出視窗、頂部列、提示卡片；`backdrop-filter` 只給浮動元件。深色底上的字用 `var(--on-accent)`。
 
 3. **版本更新與同步規則**
    - 每次修改程式碼並準備 push 時，必須同步更新以下 4 處：
@@ -44,6 +44,7 @@
 ---
 
 ## 版本紀錄
+- **v1.24.2**（2026-12-08）：依使用者要求撤回彩色背景與半透明內容卡片，背景與卡片恢復原本商務灰白／純黑；液態玻璃改為只用在元件（導覽列、按鈕、分頁膠囊、視窗、頂部列、提示卡片）。
 - **v1.24.1**（2026-12-08）：修正使用教學遇到比半個螢幕高的目標（工作清單）時卡片被算到螢幕外而卡住：`showTourStep` 改為高目標對齊上方、只框可見範圍，卡片位置一律夾在螢幕內，`scrollIntoView` 不再用 `behavior:'instant'`。
 - **v1.24.0**（2026-12-08）：全面 Liquid Glass：固定彩色光斑背景（`body::before`）、卡片半透明＋斜向光澤＋亮邊、浮動元件霧面模糊、按鈕與選取中膠囊玻璃化、輸入框聚焦光圈、`prefers-reduced-transparency` 改回不透明；新增 `--on-accent` 取代 `color: var(--bg)`；修正電腦版紀錄頁 `.fs-body` 內距把內容擠窄。
 - **v1.23.1**（2026-12-08）：登入帳密錯誤時提示「系統已換新，第一次請先註冊」（舊 Apps Script 帳號不會搬到 Supabase）。
