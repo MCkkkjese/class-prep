@@ -2,14 +2,18 @@
 
 ## 專案概述
 - **專案名稱**：捲耳貓教室課堂登記系統（Class Prep PWA，資料夾與倉庫名稱仍為「上班備課」／`class-prep`）
-- **目前版本**：`v1.22.0`（`2026-12-06`）
-- **架構**：Google Sheets + Standalone Google Apps Script (`apps-script/Code.gs`) + 純靜態單頁 `index.html`（部署於 GitHub Pages）
+- **目前版本**：`v1.23.0`（`2026-12-08`）
+- **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
 
 ---
 
 ## 核心技術規範（每次修改務必遵守）
 
-1. **Apps Script API 通訊規範**
+1. **後端通訊規範（Supabase）**
+   - **連線層**：前端所有讀寫都經過 `sbApi(body)`，它接受舊 Apps Script 的 `{action, payload}` 並回傳相同格式（`{ok, data, me, users, authRequired, error}`）；網路錯誤直接丟出（佇列重試），後端拒絕回 `{ok:false}`，登入失效回 `authRequired`。新增動作要在 `sbWrite` 加對應。
+   - **登入**：Supabase Auth，session 存 localStorage `class_prep_sb_auth`；`state.session` 只是 `'sb'` 標記。註冊走 Edge Function `register`（建立已確認帳號，每小時 10 筆、總數 300）後立即 `signInWithPassword`；管理後台走 Edge Function `admin`（service role、檢查呼叫者 role）。停用＝`profiles.status='disabled'`＋Auth ban。
+   - **資料表**：`students(owner,id,data jsonb)`、`records`、`user_config(classes,benchmarks)`、`shared_config(workSections)`、`profiles(role user/admin/super)`；RLS 以 `owner = auth.uid() and is_active()` 隔離。`records` 觸發器在 `attend` 時以登入者 `profiles.name` 填老師名字。資料表權限需明確 `grant` 給 `authenticated`／`service_role`（此專案不會自動授權）。
+   - 以下為舊 Apps Script 規範（保留參考）：
    - **帳號與登入**：管理員帳密存 Apps Script「指令碼屬性」`ADMIN_EMAIL`／`ADMIN_PASSWORD`（絕不寫進程式碼或 index.html）。一般使用者存在 `Users` 工作表（密碼加鹽重複 SHA-256），`register` 直接建立 `approved` 帳號並回傳 session（自動登入，每小時 10 筆、總數上限 `MAX_USERS`）；管理員用 `admin*` 動作管理（`adminCreateUser`／`adminUpdateUser` 可改姓名、Email、重設密碼／`adminSetStatus`／`adminSetRole`／`adminDeleteUser` 可帶 `deleteData`）。`login` 回 session（後端只存雜湊、30 天、改密碼或停用即失效、每個 Email 連錯 5 次鎖 15 分鐘），其餘讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料走 `doPost` 的 `getData`。
    - **資料隔離**：管理員使用 `Students`／`Classes`／`Config`；其他使用者由 `ensureSheet_` 依 `DATA_SUFFIX_` 自動對應到 `Students_<uid>` 等工作表。前端換帳號登入時清空快取、待上傳與草稿。一般使用者 `Classes_<uid>` 為空時 `getData` 回 `needsSetup:true`，前端跳出 `slotSetupModal` 選時段。**工作頁資料全體共用**：存在不加後綴的 `SharedConfig` 表（第一次讀取以管理員 `Config` 為起點），前端改單一項目用 `editWorkItem`（以分類 id＋舊名稱比對，不覆蓋別人的修改）。**上課紀錄**存在各自的 `Records`（`Records_<uid>`）表：前端 `postRemoteAction` 在 `upsertStudent`／`batchImport` 時以 `computeRecordOps` 算出本週（含之後）應有的紀錄，另送 `saveRecords {upserts, deletes}`；每週一筆上課狀態（id `<stuId>_w<週一>`），繳費每日期一筆（`<stuId>_pay_<日期>`），本週以前的紀錄不動；`attend` 的老師名字由後端用登入者名字寫入。老師名字以 `updateProfile` 修改（最大管理員存指令碼屬性 `ADMIN_NAME`）。
    - `doPost(e)`：前端一律使用 `Content-Type: text/plain;charset=utf-8` 避開 CORS preflight `OPTIONS`。
@@ -24,7 +28,7 @@
    - App 不會自動重新整理：新版由 `checkForUpdate` 偵測後顯示卡片，使用者按「更新到新版」才下載、驗證 `APP_VERSION` 並重整。
    - 後端寫入回應：前端送 `lite:true` 時回 `{ok:true, saved:true}`，未帶參數的舊版前端仍回完整資料；前端兩種都要能接。
    - 更換桌面圖示時，`index.html` 與 `manifest.json` 的圖示網址 `?v=` 要 +1。
-   - 主題（`prep_theme`）、API 網址（`prep_api_url`）儲存於 Cookie（365 天）；登入憑證 `prep_session` 存 Cookie（限 App 路徑、`Secure`、`SameSite=Strict`、30 天）。未登入時不顯示本機快取；登出清除快取、待上傳佇列與草稿。
+   - 主題（`prep_theme`）儲存於 Cookie（365 天）；登入狀態由 Supabase 存 localStorage `class_prep_sb_auth`（舊的 `prep_session`／`prep_api_url` Cookie 會自動清掉）。未登入時不顯示本機快取；登出清除快取、待上傳佇列與草稿。
    - 鎖定縮放：`user-scalable=no`、`touch-action: manipulation`、`-webkit-text-size-adjust: 100%`、攔截 `gesturestart`、表單欄位字體 `>= 16px`。
    - iPhone `390px` 優先，禁止水平溢出（`overflow-x: hidden`），所有可點擊元件 `>= 44×44px`，底部預留 `>= 120px` padding 避開 Liquid Glass 導覽列。
    - 圖示一律使用線條 SVG，不用 emoji 作為功能按鈕。
@@ -39,6 +43,7 @@
 ---
 
 ## 版本紀錄
+- **v1.23.0**（2026-12-08）：後端改為 Supabase（`sbApi` 連線層、Auth、RLS、Edge Functions `register`／`admin`、`vendor/supabase.js` 加入 `SHELL_FILES`、`SHELL_CACHE` 升 v4），移除 API 網址設定；Google 試算表資料已匯入並在最大管理員註冊時自動歸戶（Email 雜湊存 `app_private.settings`）。新增 Vercel 部署。
 - **v1.22.0**（2026-12-06）：App 改名「捲耳貓教室課堂登記系統」（title、manifest、登入畫面、側欄、頁尾；主畫面短名「捲耳貓教室」）；新增學生上課紀錄獨立頁 `recordPage`（學生出缺視窗與所有學生卡片進入，統計、篩選、依月份、可刪單筆）與 `Records` 表、`saveRecords`、`updateProfile`；註冊欄位改為「老師名字」，設定頁可改；README 全面改寫為現況。Apps Script 已用 clasp 重新部署。
 - **v1.21.0**（2026-12-06）：註冊後直接開通並自動登入；新使用者第一次進入選上課時段（六日 09:00-10:20／10:30-11:50／14:00-15:20／15:30-16:50，可自訂，自動加「代課」）；工作頁改為全體共用（`SharedConfig` 表、`editWorkItem`）；管理後台新增統計、搜尋、新增帳號、編輯姓名／Email／重設密碼、學生數、刪除時可連同資料；教學新增「工作頁共用」與「時段在設定改」兩步。Apps Script 已用 clasp 重新部署。
 - **v1.20.0**（2026-12-06）：「所有學生」由上滑抽屜 `allStudentsModal` 改為獨立分頁 `tab-students`（`#openAllStudentsBtn` 帶 `data-tab="students"`，`renderAllStudentsPage` 於切到該頁與 `renderAll` 時重繪）；搜尋列 sticky、`min-width: 1100px` 時各時段內卡片以 `.all-stu-grid` 多欄排列。

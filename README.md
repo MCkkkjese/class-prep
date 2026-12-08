@@ -1,9 +1,10 @@
 # 捲耳貓教室課堂登記系統（Class Prep PWA）
 
-給程式教學老師用的手機／平板／電腦課堂登記 Web App：課前備課、出缺與繳費、課後進度、每位學生的上課紀錄，多位老師各自註冊使用。採用 **Google Sheets + 獨立型 Google Apps Script + GitHub Pages** 零月費架構，資料存在自己的 Google 試算表。
+給程式教學老師用的手機／平板／電腦課堂登記 Web App：課前備課、出缺與繳費、課後進度、每位學生的上課紀錄，多位老師各自註冊使用。採用 **Supabase（資料庫＋登入＋Edge Functions）＋純靜態前端（GitHub Pages／Vercel）** 零月費架構。
 
 - **線上網址**：https://mckkkjese.github.io/class-prep/
-- **目前版本**：`v1.22.0`（更新日期：`2026-12-06`）
+- **Vercel**：連結 GitHub 倉庫後每次 push 自動部署（設定見下方部署步驟）
+- **目前版本**：`v1.23.0`（更新日期：`2026-12-08`）
 - **介面風格**：iOS 中性灰白（`#F2F2F7` + 白色卡片 + 深炭黑強調色，支援純黑深色模式），手機為底部 Liquid Glass 導覽列，iPad／電腦為左側導覽列。
 
 ---
@@ -11,10 +12,10 @@
 ## 核心功能
 
 ### 1. 帳號與多位老師
-- **Email ＋密碼登入**，登入後 30 天內這台裝置不用再輸入密碼（憑證存在限定路徑的安全 Cookie）。
+- **Email ＋密碼登入**（Supabase Auth），登入後這台裝置不用再輸入密碼，按登出才需要重新登入。
 - **註冊即可使用**：註冊時填「老師名字」，送出後直接登入；老師名字之後可在「設定 → 登入狀態」修改，上課紀錄會顯示這個名字。
 - **第一次登入選上課時段**：週六／週日的 `09:00-10:20`、`10:30-11:50`、`14:00-15:20`、`15:30-16:50` 可多選，也能自己輸入；之後到「設定 → 時段與班級管理」修改。
-- **資料各自分開**：每位老師的學生、時段、上課紀錄存在自己的工作表，彼此看不到；只有「工作」頁是所有老師共用。
+- **資料各自分開**：每位老師的學生、時段、上課紀錄以資料列權限（RLS）隔離，彼此看不到；只有「工作」頁是所有老師共用。
 - **管理後台**（管理員）：帳號統計、搜尋、新增帳號、改名字／Email、重設密碼、停用、刪除（可選擇連同學生資料）、設定管理員。
 - **先進系統看範本**：不用登入，用假資料看看怎麼操作；第一次使用有步驟教學，設定頁可重看。
 
@@ -55,8 +56,10 @@ class-prep/
 ├── manifest.json           # PWA 設定檔
 ├── apple-touch-icon.png    # 180×180 iOS 主畫面圖示（深炭灰漸層底）
 ├── icon-192.png / icon-512.png  # PWA 圖示
+├── vendor/supabase.js      # supabase-js UMD（本機快取，離線也能開）
+├── supabase/functions/     # Edge Functions：register（註冊）、admin（管理後台）
 ├── apps-script/
-│   └── Code.gs             # 獨立型 Google Apps Script 後端 API 備份
+│   └── Code.gs             # 舊版 Google Apps Script 後端（v1.22.0 以前，已停用）
 ├── README.md               # 專案功能與部署說明
 └── CLAUDE.md               # 開發維護規範與版本紀錄
 ```
@@ -65,17 +68,14 @@ class-prep/
 
 ## 部署步驟
 
-### 1. 建立 Google 試算表與 Apps Script API
-1. 在個人 Google Drive 建立一份新試算表，複製網址列中的 `SPREADSHEET_ID`（`/d/` 與 `/edit` 之間）。
-2. 前往 [Google Apps Script](https://script.google.com) 建立獨立新專案，貼上 [apps-script/Code.gs](apps-script/Code.gs) 全部程式碼並填入 `SPREADSHEET_ID`（之後可用 `clasp push` ＋ `clasp deploy -i <部署 ID>` 更新同一個網址）。
-3. 執行一次 `setupSpreadsheet` 函式建立工作表；其餘工作表（`Users`、`Records`、`SharedConfig`、各老師的 `Students_<id>` 等）會在使用時自動建立。
-4. 在編輯器執行一次 `authorizeSetupPage` 授權，再開 `<部署網址>?setup=1` 設定最大管理員的 Email 與密碼（存在指令碼屬性，不寫進程式碼）。
-5. 點選「部署 → 新增部署作業 → 網頁應用程式」：
-   - **執行身分**：我（Me）
-   - **誰可以存取**：所有人（Anyone）
-6. 複製部署產生的 `/exec` 網址。
+### 1. Supabase 後端
+1. 建立 Supabase 專案，資料表：`profiles`、`students`、`records`、`user_config`、`shared_config`，全部開啟 RLS（只能讀寫自己的資料、停用帳號一律擋下；`shared_config` 所有啟用中的老師共用）。
+2. RPC：`patch_student`、`reset_class_prep`、`save_classes`、`edit_work_item`（只開放給登入者）；`admin_student_counts`、`admin_sign_out_user`（只給 service role）。
+3. `auth.users` 觸發器 `handle_new_user` 自動建立 `profiles`；最大管理員由 `app_private.settings` 裡的 Email 雜湊判定（不寫進倉庫）。
+4. 部署 Edge Functions：`supabase/functions/register`（不驗 JWT）與 `supabase/functions/admin`（驗 JWT，只限管理員）。
+5. 把專案網址與 publishable key 填進 `index.html` 的 `SUPABASE_URL`／`SUPABASE_KEY`（這兩個本來就是公開給瀏覽器用的）。
 
-### 2. 部署前端至 GitHub Pages
-1. 將本資料夾推送至 GitHub 倉庫，並至 **Settings → Pages** 選擇 `main` 分支根目錄部署。
-2. 用 iPhone / iPad Safari 開啟網頁，點選「分享 → 加入主畫面」即可作為全螢幕 PWA 使用。
-3. 於 App 內的 **設定 → 進階設定** 確認 `/exec` API 網址，登入後即同步雲端試算表。
+### 2. 前端
+- **GitHub Pages**：Settings → Pages 選 `main` 分支根目錄。
+- **Vercel**：在 Vercel 匯入 GitHub 倉庫 `class-prep`（Framework 選 Other、不需要 build 指令），之後每次 push 自動部署。
+- 用 iPhone / iPad Safari 開啟網頁，點選「分享 → 加入主畫面」即可作為全螢幕 PWA 使用。

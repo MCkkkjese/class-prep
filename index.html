@@ -3179,7 +3179,7 @@
         <input type="password" id="loginPassword" class="form-input" placeholder="密碼" autocomplete="current-password" required>
         <div class="login-error" id="loginError" role="alert"></div>
         <button type="submit" class="btn btn-primary login-btn" id="loginBtn">登入</button>
-        <p class="login-note">登入後這台裝置 30 天內不用再輸入密碼</p>
+        <p class="login-note">登入後這台裝置不用再輸入密碼，按登出才需要重新登入</p>
       </form>
 
       <form id="registerForm" class="login-form" autocomplete="on" hidden>
@@ -3395,17 +3395,13 @@
 
       <div class="card">
         <button class="accordion-header" id="advancedToggleBtn" aria-expanded="false">
-          <span>進階設定（Google Sheets API）</span>
+          <span>進階設定（資料與快取）</span>
           <svg class="accordion-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="accordion-body" id="advancedBody">
-          <div class="form-group">
-            <label class="form-label" for="apiUrlInput">Google Apps Script 網頁應用程式網址（/exec）</label>
-            <input type="url" id="apiUrlInput" class="form-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
-          </div>
+          <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:var(--text-secondary);">資料存在雲端資料庫（Supabase），每位老師各自一份。清除快取只會清掉這台裝置暫存的資料，雲端不受影響。</p>
           <div class="btn-row">
-            <button class="btn btn-primary" id="saveApiConfigBtn">儲存並同步</button>
-            <button class="btn btn-secondary" id="clearCacheBtn">清除快取</button>
+            <button class="btn btn-secondary" id="clearCacheBtn">清除快取並重新同步</button>
           </div>
         </div>
       </div>
@@ -4006,11 +4002,12 @@
     </div>
   </div>
 
+  <script src="vendor/supabase.js"></script>
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.22.0';
-    const APP_UPDATED = '2026-12-06';
+    const APP_VERSION = 'v1.23.0';
+    const APP_UPDATED = '2026-12-08';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
     const TOUR_KEY_PREFIX = 'class_prep_tour_done_';
@@ -4019,9 +4016,299 @@
       try { return JSON.parse(localStorage.getItem('class_prep_me') || 'null'); } catch (_) { return null; }
     }
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
-    const SHELL_CACHE = 'class-prep-shell-v3';
-    const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
-    const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxcWHnrSQZ8vb5xL3QeCNaMyk874vr7f4FHs-LxLUJuWHXCI3B9GMhChVubp8fFBoNe/exec';
+    const SHELL_CACHE = 'class-prep-shell-v4';
+    const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'vendor/supabase.js'];
+    // 雲端資料庫：Supabase（網址與 publishable key 本來就是公開給瀏覽器用的，資料靠登入＋資料列權限保護）
+    const SUPABASE_URL = 'https://flcyzvncyqufofxlgzhg.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_Z3qNo1zWXplQmEe6Xu-4AA_0LoZl3In';
+    const SB_AUTH_KEY = 'class_prep_sb_auth';
+
+    /* ==================== Supabase 連線層 ====================
+     * sbApi(body) 接受原本送給 Apps Script 的 {action, payload, ...}，
+     * 回傳一樣格式的 JSON（{ok, data, me, users, authRequired, error}），其他程式不用改。
+     * 連不上網路 → 直接丟出錯誤（待上傳佇列會留著重試）；
+     * 後端拒絕 → {ok:false, error}；登入失效 → {ok:false, authRequired:true}。
+     */
+    let sbClient = null;
+    function sb() {
+      if (!sbClient) {
+        if (!window.supabase || !window.supabase.createClient) throw new Error('Failed to fetch');
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: { storageKey: SB_AUTH_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
+      }
+      return sbClient;
+    }
+
+    function hasSbSession() {
+      try { return Boolean(localStorage.getItem(SB_AUTH_KEY)); } catch (_) { return false; }
+    }
+
+    class SbAuthError extends Error {}
+    class SbServerError extends Error {}
+
+    function sbNetworkLike(msg) {
+      return /fetch|network|load failed|timeout|abort|offline/i.test(String(msg || ''));
+    }
+
+    /** 檢查 Supabase 回應：有錯就依種類丟出，沒錯回傳 data */
+    function sbCheck(res) {
+      if (!res || !res.error) return res ? res.data : null;
+      const e = res.error;
+      const msg = String(e.message || '');
+      if (res.status === 401 || /jwt|token/i.test(msg)) throw new SbAuthError('登入已過期，請重新登入');
+      if (res.status === 403 || e.code === '42501') throw new SbAuthError('帳號已停用或登入已失效，請重新登入');
+      if (!res.status || sbNetworkLike(msg)) throw new Error('Failed to fetch');
+      throw new SbServerError(msg || '伺服器拒絕寫入');
+    }
+
+    async function sbSessionUser() {
+      const { data, error } = await sb().auth.getSession();
+      if (error && sbNetworkLike(error.message)) throw new Error('Failed to fetch');
+      const user = data && data.session && data.session.user;
+      if (!user) throw new SbAuthError('登入已過期，請重新登入');
+      return user;
+    }
+
+    function sbTaipeiNow() {
+      const t = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' }); // 2026-12-08 15:04:05
+      return { full: t.slice(0, 19), minute: t.slice(0, 16), label: t.slice(5, 7) + '/' + t.slice(8, 10), date: t.slice(0, 10) };
+    }
+
+    function sbPlain(v) {
+      return String(v == null ? '' : v).replace(/^'/, '');
+    }
+
+    function sbStudentRow(uid, p, now) {
+      const data = { ...p };
+      data.id = String(p.id || genId());
+      ['classGroup', 'name', 'studentId', 'attendance', 'note', 'accountInfo', 'progressAt', 'attendanceFor', 'payDate', 'lastProgressAt',
+        'acctTyping', 'acctNitro', 'acctCodeOrg', 'acctScratch', 'acctCodeMonkey', 'acctSnakify'].forEach(k => { data[k] = String(p[k] == null ? '' : p[k]); });
+      data.name = data.name.trim();
+      data.attendance = data.attendance || 'normal';
+      data.progress = sbPlain(p.progress);
+      data.prepProgress = sbPlain(p.prepProgress);
+      data.lastProgress = sbPlain(p.lastProgress);
+      data.isPrepped = Boolean(p.isPrepped);
+      data.payRegistered = Boolean(p.payRegistered);
+      data.sortOrder = Number(p.sortOrder) || 0;
+      data.updatedAt = now.full;
+      data.updatedLabel = now.label;
+      return { owner: uid, id: data.id, data, sort_order: data.sortOrder, updated_at: new Date().toISOString() };
+    }
+
+    async function sbSelectAll(build) {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = sbCheck(await build().range(from, from + 999));
+        out.push(...(rows || []));
+        if (!rows || rows.length < 1000) break;
+      }
+      return out;
+    }
+
+    function sbMe(user, prof) {
+      const role = prof && prof.role;
+      return {
+        uid: user.id,
+        email: (prof && prof.email) || user.email || '',
+        name: (prof && prof.name) || '',
+        role: role === 'admin' || role === 'super' ? 'admin' : 'user',
+        isSuper: role === 'super'
+      };
+    }
+
+    async function sbProfile(user) {
+      const prof = sbCheck(await sb().from('profiles').select('*').eq('id', user.id).maybeSingle());
+      if (!prof || prof.status !== 'approved') {
+        await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+        throw new SbAuthError('帳號已停用，請聯絡管理員');
+      }
+      return prof;
+    }
+
+    async function sbGetData() {
+      const user = await sbSessionUser();
+      const uid = user.id;
+      const [prof, students, cfg, shared, records] = await Promise.all([
+        sbProfile(user),
+        sbSelectAll(() => sb().from('students').select('data, sort_order').eq('owner', uid).order('sort_order').order('id')),
+        sb().from('user_config').select('classes, benchmarks').eq('owner', uid).maybeSingle().then(sbCheck),
+        sb().from('shared_config').select('value').eq('key', 'workSections').maybeSingle().then(sbCheck),
+        sbSelectAll(() => sb().from('records').select('id, student_id, type, date, teacher, progress, note, updated_at').eq('owner', uid).order('date').order('id'))
+      ]);
+      const classes = (cfg && Array.isArray(cfg.classes)) ? cfg.classes.slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)) : [];
+      return {
+        ok: true,
+        me: sbMe(user, prof),
+        data: {
+          students: students.map(r => ({ ...(r.data || {}), sortOrder: r.sort_order })),
+          classes,
+          benchmarks: (cfg && cfg.benchmarks) || [],
+          workSections: (shared && shared.value) || [],
+          records: records.map(r => ({
+            id: r.id, studentId: r.student_id, type: r.type, date: r.date || '', teacher: r.teacher || '',
+            progress: r.progress || '', note: r.note || '',
+            updatedAt: r.updated_at ? new Date(r.updated_at).toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' }).slice(0, 16) : ''
+          })),
+          needsSetup: classes.length === 0,
+          syncedAt: new Date().toISOString()
+        }
+      };
+    }
+
+    async function sbWrite(action, p) {
+      p = p || {};
+      const user = await sbSessionUser();
+      const uid = user.id;
+      const now = sbTaipeiNow();
+      const db = sb();
+      switch (action) {
+        case 'upsertStudent':
+          sbCheck(await db.from('students').upsert(sbStudentRow(uid, p, now), { onConflict: 'owner,id' }));
+          break;
+        case 'batchImport': {
+          const rows = (Array.isArray(p.students) ? p.students : []).map(x => sbStudentRow(uid, x || {}, now));
+          for (let i = 0; i < rows.length; i += 200) {
+            sbCheck(await db.from('students').upsert(rows.slice(i, i + 200), { onConflict: 'owner,id' }));
+          }
+          break;
+        }
+        case 'togglePrep':
+          sbCheck(await db.rpc('patch_student', {
+            p_id: String(p.id || ''),
+            p_patch: { isPrepped: Boolean(p.isPrepped), updatedAt: now.full, updatedLabel: now.label }
+          }));
+          break;
+        case 'deleteStudent':
+          sbCheck(await db.from('records').delete().eq('owner', uid).eq('student_id', String(p.id || '')));
+          sbCheck(await db.from('students').delete().eq('owner', uid).eq('id', String(p.id || '')));
+          break;
+        case 'resetClassPrep':
+          sbCheck(await db.rpc('reset_class_prep', { p_group: String(p.classGroup || 'ALL') }));
+          break;
+        case 'saveClasses': {
+          const list = (Array.isArray(p.classes) ? p.classes : []).map((c, i) => ({
+            id: String(c.id || ('cls_' + Date.now() + '_' + i)), name: String(c.name || '').trim(), sortOrder: i + 1
+          }));
+          sbCheck(await db.rpc('save_classes', { p_classes: list, p_rename: p.renameMap || {} }));
+          break;
+        }
+        case 'saveConfig':
+          if (p.benchmarks !== undefined) {
+            sbCheck(await db.from('user_config').upsert(
+              { owner: uid, benchmarks: p.benchmarks, updated_at: new Date().toISOString() }, { onConflict: 'owner' }));
+          }
+          if (Array.isArray(p.workSections)) {
+            sbCheck(await db.from('shared_config').upsert(
+              { key: 'workSections', value: p.workSections, updated_at: new Date().toISOString(), updated_by: uid }, { onConflict: 'key' }));
+          }
+          break;
+        case 'editWorkItem':
+          sbCheck(await db.rpc('edit_work_item', { p }));
+          break;
+        case 'saveRecords': {
+          const ups = (Array.isArray(p.upserts) ? p.upserts : [])
+            .filter(u => u && u.id && ['attend', 'leave', 'reschedule', 'pause', 'pay'].includes(u.type))
+            .map(u => ({
+              owner: uid, id: String(u.id), student_id: String(u.studentId || ''), type: u.type,
+              date: /^\d{4}-\d{2}-\d{2}$/.test(String(u.date || '')) ? u.date : now.date,
+              teacher: '', progress: sbPlain(u.progress), note: String(u.note || '').slice(0, 200)
+            }));
+          const dels = (Array.isArray(p.deletes) ? p.deletes : []).map(String).filter(Boolean);
+          if (ups.length) sbCheck(await db.from('records').upsert(ups, { onConflict: 'owner,id' }));
+          if (dels.length) sbCheck(await db.from('records').delete().eq('owner', uid).in('id', dels));
+          break;
+        }
+        default:
+          throw new SbServerError('不認得的動作：' + action);
+      }
+      return { ok: true, saved: true };
+    }
+
+    function sbLoginError(err) {
+      const msg = String((err && err.message) || '');
+      if (sbNetworkLike(msg) || (err && err.status === 0)) return new Error('Failed to fetch');
+      if (/banned/i.test(msg)) return new SbServerError('帳號已停用，請聯絡管理員');
+      if (/invalid login|invalid.*credentials/i.test(msg)) return new SbServerError('Email 或密碼錯誤');
+      if (/rate|too many/i.test(msg)) return new SbServerError('嘗試太多次，請稍後再試');
+      return new SbServerError('登入失敗：' + msg);
+    }
+
+    async function sbLogin(email, password) {
+      const res = await sb().auth.signInWithPassword({ email: String(email || '').trim().toLowerCase(), password: String(password || '') });
+      if (res.error) throw sbLoginError(res.error);
+      const user = res.data.user;
+      const prof = await sbProfile(user);
+      sb().from('profiles').update({ last_login_at: new Date().toISOString() }).eq('id', user.id).then(() => {}, () => {});
+      return { ok: true, session: 'sb', expiresAt: Date.now() + 365 * 864e5, me: sbMe(user, prof) };
+    }
+
+    async function sbInvoke(fn, body) {
+      const res = await sb().functions.invoke(fn, { body });
+      if (!res.error) return res.data;
+      const ctx = res.error.context;
+      let json = null;
+      if (ctx && typeof ctx.json === 'function') { try { json = await ctx.json(); } catch (_) {} }
+      if (ctx && ctx.status === 401) throw new SbAuthError((json && json.error) || '登入已過期，請重新登入');
+      if (json && json.error) return json;
+      if (!ctx || sbNetworkLike(res.error.message)) throw new Error('Failed to fetch');
+      throw new SbServerError('伺服器錯誤，請稍後再試');
+    }
+
+    async function sbApiInner(body) {
+      const action = String(body.action || '');
+      if (action === 'getData') return sbGetData();
+      if (action === 'login') return sbLogin(body.email, body.password);
+      if (action === 'register') {
+        const json = await sbInvoke('register', { name: body.name, email: body.email, password: body.password });
+        if (!json || !json.ok) return json || { ok: false, error: '註冊失敗' };
+        return sbLogin(body.email, body.password);
+      }
+      if (action === 'logout') {
+        await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+        return { ok: true };
+      }
+      if (action === 'changePassword') {
+        const user = await sbSessionUser();
+        const check = await sb().auth.signInWithPassword({ email: user.email, password: String(body.oldPassword || '') });
+        if (check.error) {
+          const e = sbLoginError(check.error);
+          if (e instanceof SbServerError && /Email 或密碼錯誤/.test(e.message)) return { ok: false, error: '舊密碼不對' };
+          throw e;
+        }
+        const up = await sb().auth.updateUser({ password: String(body.newPassword || '') });
+        if (up.error) {
+          const m = String(up.error.message || '');
+          if (sbNetworkLike(m)) throw new Error('Failed to fetch');
+          return { ok: false, error: /different/i.test(m) ? '新密碼不能和舊密碼一樣' : ('修改失敗：' + m) };
+        }
+        await sb().auth.signOut({ scope: 'others' }).catch(() => {});
+        return { ok: true, session: 'sb', expiresAt: Date.now() + 365 * 864e5 };
+      }
+      if (action === 'updateProfile') {
+        const user = await sbSessionUser();
+        const name = String(body.name || '').trim().slice(0, 40);
+        if (!name) return { ok: false, error: '請輸入老師名字' };
+        sbCheck(await sb().from('profiles').update({ name }).eq('id', user.id));
+        return { ok: true, me: { name } };
+      }
+      if (action.startsWith('admin')) {
+        await sbSessionUser();
+        return sbInvoke('admin', { action, payload: body.payload || {} });
+      }
+      return sbWrite(action, body.payload);
+    }
+
+    async function sbApi(body) {
+      try {
+        return await sbApiInner(body || {});
+      } catch (err) {
+        if (err instanceof SbAuthError) return { ok: false, authRequired: true, error: err.message };
+        if (err instanceof SbServerError) return { ok: false, error: err.message };
+        throw err;
+      }
+    }
 
     const ACCOUNT_FIELD_DEFS = [
       { key: 'studentId', inputId: 'stuStudentId', saInputId: 'saStudentId', label: '學員編號' },
@@ -4052,16 +4339,21 @@
       return location.pathname.replace(/[^/]*$/, '') || '/';
     }
 
-    function setSessionCookie(token, expiresAt) {
-      const maxAge = Math.max(0, Math.floor(((Number(expiresAt) || (Date.now() + 30 * 864e5)) - Date.now()) / 1000));
-      const secure = location.protocol === 'https:' ? '; Secure' : '';
-      document.cookie = `prep_session=${encodeURIComponent(token)}; max-age=${maxAge}; path=${cookieBasePath()}; SameSite=Strict${secure}`;
+    // 登入狀態由 Supabase 存在 localStorage（class_prep_sb_auth）；這兩個函式只負責清掉舊版 Apps Script 的 Cookie
+    function setSessionCookie() {
+      clearOldSessionCookies();
     }
 
     function clearSessionCookie() {
+      clearOldSessionCookies();
+      try { localStorage.removeItem(SB_AUTH_KEY); } catch (_) {}
+    }
+
+    function clearOldSessionCookies() {
       const secure = location.protocol === 'https:' ? '; Secure' : '';
       document.cookie = `prep_session=; max-age=0; path=${cookieBasePath()}; SameSite=Strict${secure}`;
-      document.cookie = 'prep_api_token=; max-age=0; path=/'; // 舊版 Token Cookie 一併清掉
+      document.cookie = 'prep_api_token=; max-age=0; path=/';
+      document.cookie = 'prep_api_url=; max-age=0; path=/';
     }
 
     function getCookie(name) {
@@ -4445,8 +4737,8 @@
       saAcctEditMode: false,
       saAttendance: 'normal',
       qlAttendance: 'normal',
-      apiUrl: getCookie('prep_api_url') || DEFAULT_API_URL,
-      session: getCookie('prep_session') || '',
+      apiUrl: SUPABASE_URL,
+      session: hasSbSession() ? 'sb' : '',
       me: loadMe(),
       demoMode: false,
       adminFilter: 'all',
@@ -5087,7 +5379,7 @@
       document.getElementById('demoBanner').style.display = 'none';
       state.syncing = true;
       const epochAtStart = syncEpoch;
-      setSyncStatus('syncing', '正在同步試算表...');
+      setSyncStatus('syncing', '正在同步雲端資料...');
       if (state.demoMode) {
         document.getElementById('demoBanner').style.display = 'none';
         if (!silent) showToast('範本模式不會連到雲端');
@@ -5099,14 +5391,7 @@
         return;
       }
       try {
-        // 用 POST 讀資料：登入憑證放在內容裡，不會出現在網址上
-        const res = await fetch(state.apiUrl, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'getData', session: state.session })
-        });
-        const json = await res.json();
+        const json = await sbApi({ action: 'getData' });
         if (json && json.authRequired) {
           handleAuthExpired(json.error);
           return;
@@ -5126,7 +5411,7 @@
         const pending = loadOutbox().length;
         const timeStr = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
         setSyncStatus(pending ? 'syncing' : '', pending ? `已同步 ${timeStr} · ${pending} 筆待上傳` : `已同步 ${timeStr}`);
-        if (!silent) showToast('已同步最新試算表資料');
+        if (!silent) showToast('已同步最新雲端資料');
       } catch (err) {
         setSyncStatus('error', '同步失敗，顯示快取');
         if (!silent) showToast('同步失敗：' + (err.message || '請檢查 API 網址與權限'));
@@ -5200,31 +5485,16 @@
     }
 
     async function sendOpToServer(op) {
-      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const timer = ctrl ? setTimeout(() => ctrl.abort(), POST_TIMEOUT_MS) : null;
-      let res;
-      try {
-        res = await fetch(state.apiUrl, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: op.action,
-            session: state.session,
-            payload: op.payload,
-            lite: true
-          }),
-          signal: ctrl ? ctrl.signal : undefined
-        });
-      } finally {
-        if (timer) clearTimeout(timer);
-      }
+      // 逾時視為網路問題（留在佇列重試）；每個寫入都以 ID upsert，重送不會多一筆
+      let timer = null;
       let json = null;
       try {
-        json = await res.json();
-      } catch (_) {
-        // 非 JSON（例如 Google 暫時錯誤頁）視為暫時性網路問題，留在佇列重試
-        throw new Error(`伺服器暫時無回應（HTTP ${res.status}）`);
+        json = await Promise.race([
+          sbApi({ action: op.action, payload: op.payload }),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('伺服器暫時無回應')), POST_TIMEOUT_MS); })
+        ]);
+      } finally {
+        clearTimeout(timer);
       }
       if (json && json.authRequired) {
         const err = new Error(json.error || '請重新登入');
@@ -7323,19 +7593,6 @@
         btn.setAttribute('aria-expanded', String(open));
       });
 
-      // 儲存 API 設定（Cookie 365 天）
-      document.getElementById('saveApiConfigBtn').addEventListener('click', async () => {
-        state.apiUrl = document.getElementById('apiUrlInput').value.trim();
-        setCookie('prep_api_url', state.apiUrl, 365);
-        if (state.apiUrl) {
-          await fetchRemoteData(false);
-        } else {
-          setSyncStatus('local', '本機試用模式');
-          renderAll();
-          showToast('已清除 API 網址，切回本機模式');
-        }
-      });
-
       document.getElementById('clearCacheBtn').addEventListener('click', () => {
         if (!confirm('確定要清除本機快取資料嗎？')) return;
         localStorage.removeItem(CACHE_KEY);
@@ -7410,6 +7667,7 @@
     /** 後端說登入失效（過期或改過密碼）：清掉憑證、蓋上登入畫面；未上傳的變更保留 */
     function handleAuthExpired(msg) {
       state.session = '';
+      if (sbClient) sbClient.auth.signOut({ scope: 'local' }).catch(() => {});
       clearSessionCookie();
       setSyncStatus('error', '請重新登入');
       showLoginScreen(msg && msg !== '請重新登入' ? msg : '登入已過期，請重新輸入密碼');
@@ -7429,14 +7687,8 @@
       setTimeout(() => document.getElementById(focusId).focus(), 30);
     }
 
-    async function postApi(body) {
-      const res = await fetch(state.apiUrl, {
-        method: 'POST',
-        redirect: 'follow',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(body)
-      });
-      return res.json();
+    function postApi(body) {
+      return sbApi(body);
     }
 
     async function handleLogin(e) {
@@ -7622,7 +7874,7 @@
           let deleteData = false;
           if (act === 'delete') {
             if (!confirm(`確定要刪除「${u.name}」的帳號嗎？刪除後他就不能登入。`)) return;
-            deleteData = confirm(`要連同「${u.name}」的學生資料（${Number(u.studentCount) || 0} 位學生）一起刪除嗎？\n\n按「確定」＝一起刪除，無法復原\n按「取消」＝只刪帳號，資料留在試算表`);
+            deleteData = confirm(`要連同「${u.name}」的學生資料（${Number(u.studentCount) || 0} 位學生）一起刪除嗎？\n\n按「確定」＝一起刪除，無法復原\n按「取消」＝只刪帳號，資料保留在資料庫`);
           }
           if (act === 'disabled' && !confirm(`停用後「${u.name}」會立刻被登出、不能再登入，確定嗎？`)) return;
           if (act === 'role-admin' && !confirm(`把「${u.name}」設為管理員？他可以管理一般帳號（不能動其他管理員）。`)) return;
@@ -8092,15 +8344,7 @@
         ? `還有 ${pending} 筆變更沒上傳，登出會一起刪掉。確定要登出嗎？`
         : '登出後會清除這台裝置上的學生資料，下次要重新輸入密碼。確定要登出嗎？';
       if (!confirm(msg)) return;
-      const token = state.session;
-      if (token && state.apiUrl) {
-        fetch(state.apiUrl, {
-          method: 'POST',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'logout', session: token })
-        }).catch(() => {});
-      }
+      if (state.session) await sbApi({ action: 'logout' }).catch(() => {});
       state.session = '';
       clearSessionCookie();
       [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY, ME_KEY].forEach(k => localStorage.removeItem(k));
@@ -8113,7 +8357,6 @@
       const mustLogin = needsLogin();
       if (mustLogin) showLoginScreen();
       document.getElementById('sundayDateBadge').textContent = getSundayLabel();
-      document.getElementById('apiUrlInput').value = state.apiUrl;
       document.getElementById('appFooter').textContent = `捲耳貓教室課堂登記系統 ${APP_VERSION} · 更新日期 ${APP_UPDATED}`;
 
       const cached = mustLogin ? null : loadCache();

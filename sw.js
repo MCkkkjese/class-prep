@@ -13,8 +13,8 @@
  * - 頁面導覽一律對應到 index.html 快取鍵，比對時 ignoreSearch。
  * - 快取有就直接回；沒有才走網路並存起來。
  */
-const SHELL_CACHE = 'class-prep-shell-v3';
-const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
+const SHELL_CACHE = 'class-prep-shell-v4';
+const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'vendor/supabase.js'];
 
 const scopeUrl = new URL(self.registration.scope);
 const keyFor = (file) => new URL(file, scopeUrl).href;
