@@ -4006,7 +4006,7 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.23.0';
+    const APP_VERSION = 'v1.23.1';
     const APP_UPDATED = '2026-12-08';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
@@ -4230,7 +4230,7 @@
       const msg = String((err && err.message) || '');
       if (sbNetworkLike(msg) || (err && err.status === 0)) return new Error('Failed to fetch');
       if (/banned/i.test(msg)) return new SbServerError('帳號已停用，請聯絡管理員');
-      if (/invalid login|invalid.*credentials/i.test(msg)) return new SbServerError('Email 或密碼錯誤');
+      if (/invalid login|invalid.*credentials/i.test(msg)) return new SbServerError('Email 或密碼錯誤。系統已換新，第一次使用請先按上方「註冊」');
       if (/rate|too many/i.test(msg)) return new SbServerError('嘗試太多次，請稍後再試');
       return new SbServerError('登入失敗：' + msg);
     }

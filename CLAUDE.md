@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：捲耳貓教室課堂登記系統（Class Prep PWA，資料夾與倉庫名稱仍為「上班備課」／`class-prep`）
-- **目前版本**：`v1.23.0`（`2026-12-08`）
+- **目前版本**：`v1.23.1`（`2026-12-08`）
 - **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel `https://class-prep-psi.vercel.app/`，Vercel 連 GitHub 自動部署）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
 
 ---
@@ -43,6 +43,7 @@
 ---
 
 ## 版本紀錄
+- **v1.23.1**（2026-12-08）：登入帳密錯誤時提示「系統已換新，第一次請先註冊」（舊 Apps Script 帳號不會搬到 Supabase）。
 - **v1.23.0**（2026-12-08）：後端改為 Supabase（`sbApi` 連線層、Auth、RLS、Edge Functions `register`／`admin`、`vendor/supabase.js` 加入 `SHELL_FILES`、`SHELL_CACHE` 升 v4），移除 API 網址設定；Google 試算表資料已匯入並在最大管理員註冊時自動歸戶（Email 雜湊存 `app_private.settings`）。新增 Vercel 部署。
 - **v1.22.0**（2026-12-06）：App 改名「捲耳貓教室課堂登記系統」（title、manifest、登入畫面、側欄、頁尾；主畫面短名「捲耳貓教室」）；新增學生上課紀錄獨立頁 `recordPage`（學生出缺視窗與所有學生卡片進入，統計、篩選、依月份、可刪單筆）與 `Records` 表、`saveRecords`、`updateProfile`；註冊欄位改為「老師名字」，設定頁可改；README 全面改寫為現況。Apps Script 已用 clasp 重新部署。
 - **v1.21.0**（2026-12-06）：註冊後直接開通並自動登入；新使用者第一次進入選上課時段（六日 09:00-10:20／10:30-11:50／14:00-15:20／15:30-16:50，可自訂，自動加「代課」）；工作頁改為全體共用（`SharedConfig` 表、`editWorkItem`）；管理後台新增統計、搜尋、新增帳號、編輯姓名／Email／重設密碼、學生數、刪除時可連同資料；教學新增「工作頁共用」與「時段在設定改」兩步。Apps Script 已用 clasp 重新部署。
