@@ -2087,9 +2087,9 @@
       border: 1px solid var(--glass-border);
       box-shadow: var(--glass-shadow);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       align-items: center;
-      padding: 0 8px;
+      padding: 0 6px;
     }
 
     .nav-item {
@@ -3160,6 +3160,36 @@
       #openAllStudentsBtn:hover { background: var(--accent); color: var(--on-accent); filter: brightness(1.12); }
     }
 
+    /* ==================== 代課 ==================== */
+    .sub-hint { font-size: 13px; line-height: 1.55; color: var(--text-secondary); margin: -4px 4px 12px; }
+    .sub-empty { text-align: center; padding: 22px 12px; color: var(--text-muted); font-size: 14px; background: var(--card); border: 1px dashed var(--border); border-radius: 16px; margin-bottom: 12px; }
+    .sub-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 12px; }
+    .sub-card.past { opacity: 0.6; }
+    .sub-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .sub-card-date { font-size: 17px; font-weight: 800; }
+    .sub-card-meta { font-size: 13.5px; color: var(--text-secondary); margin-top: 2px; }
+    .sub-card-note { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+    .sub-tag { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--accent-soft); color: var(--text); white-space: nowrap; }
+    .sub-tag.muted { color: var(--text-muted); }
+    .sub-names { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .sub-name-chip { padding: 4px 10px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+    .sub-card-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .sub-card-actions .btn { flex: 1; min-height: 44px; }
+    .sub-students { margin-top: 12px; }
+    .sub-students .all-stu-card { box-shadow: none; }
+    .sub-pick-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+    .sub-pick-count { font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+    .sub-picker { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; max-height: 46vh; overflow-y: auto; background: var(--card); }
+    .sub-pick-group { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--bg); font-size: 13px; font-weight: 700; position: sticky; top: 0; z-index: 1; }
+    .sub-pick-group button { min-height: 36px; padding: 0 10px; font-size: 13px; font-weight: 700; color: var(--text); }
+    .sub-pick-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-top: 1px solid var(--border); font-size: 15px; cursor: pointer; }
+    .sub-pick-row input { width: 22px; height: 22px; accent-color: var(--accent); flex-shrink: 0; }
+    .sub-pick-row small { color: var(--text-muted); font-size: 12.5px; margin-left: auto; }
+    @media (min-width: 1100px) {
+      .sub-students .all-stu-grid { column-width: 380px; column-gap: 16px; }
+      .sub-students .all-stu-card { break-inside: avoid; -webkit-column-break-inside: avoid; }
+    }
+
     /* ==================== Liquid Glass 元件（v1.24.2） ====================
      * 原則：背景與內容卡片維持原本的商務灰白／純黑（不改顏色、不加彩色背景），
      * 液態玻璃只用在「元件」：導覽列／側欄、按鈕、選取中的分頁膠囊、彈出視窗、
@@ -3509,6 +3539,23 @@
       <div id="allStudentsBody"></div>
     </section>
 
+    <!-- 分頁：代課 -->
+    <section class="tab-panel" id="tab-sub">
+      <div class="section-heading" style="margin-top:4px;">
+        <h2>派給我的代課</h2>
+      </div>
+      <div id="subAssignedList"></div>
+      <div class="section-heading" style="margin-top:22px;">
+        <h2>我派出的代課</h2>
+        <button class="text-btn" id="addSubBtn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          指派代課
+        </button>
+      </div>
+      <p class="sub-hint">選你的學生和代課老師，對方登入後在「代課」頁就看得到這些學生的進度、帳密和備註。代課日過了 7 天會自動收回。</p>
+      <div id="subMineList"></div>
+    </section>
+
     <!-- 分頁 3：工作 -->
     <section class="tab-panel" id="tab-work">
       <div class="section-heading" style="margin-top:4px;">
@@ -3628,6 +3675,10 @@
       <button class="nav-item active" data-tab="prep" aria-label="課堂管理">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
         <span>管理</span>
+      </button>
+      <button class="nav-item" data-tab="sub" aria-label="代課">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6"/><path d="M15 18h7"/><path d="m19 15 3 3-3 3"/></svg>
+        <span>代課</span>
       </button>
       <button class="nav-item" data-tab="work" aria-label="工作">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
@@ -4059,6 +4110,42 @@
     </div>
   </div>
 
+  <!-- 指派代課 -->
+  <div class="modal-backdrop" id="subModal" aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="subModalTitle">
+      <div class="modal-handle"></div>
+      <div class="modal-header">
+        <h3 class="modal-title" id="subModalTitle">指派代課</h3>
+        <button class="small-icon-btn" data-close-modal="subModal" aria-label="關閉">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <input type="hidden" id="subEditId">
+      <div class="form-group">
+        <label class="form-label" for="subDate">代課日期</label>
+        <input type="date" id="subDate" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="subTeacher">代課老師</label>
+        <select id="subTeacher" class="form-select"></select>
+        <p class="sub-hint" id="subTeacherHint" hidden>還沒有其他老師註冊。請對方先到這個網站註冊，就會出現在這裡。</p>
+      </div>
+      <div class="form-group">
+        <div class="sub-pick-head">
+          <span class="form-label" style="margin:0;">要代課的學生</span>
+          <span class="sub-pick-count" id="subPickCount">已選 0 位</span>
+        </div>
+        <div id="subStudentPicker" class="sub-picker"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="subNote">給代課老師的話（選填）</label>
+        <textarea id="subNote" class="form-textarea" rows="3" maxlength="500" placeholder="例如：這週上到哪裡、要注意的學生"></textarea>
+      </div>
+      <div class="login-error" id="subError" role="alert"></div>
+      <button type="button" class="btn btn-primary" id="subSaveBtn" style="width:100%;">指派</button>
+    </div>
+  </div>
+
   <!-- 學生上課紀錄（獨立頁） -->
   <div class="fs-page" id="recordPage" role="dialog" aria-modal="true" aria-labelledby="recordTitle" aria-hidden="true">
     <header class="fs-header">
@@ -4164,8 +4251,8 @@
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.24.2';
-    const APP_UPDATED = '2026-12-08';
+    const APP_VERSION = 'v1.25.0';
+    const APP_UPDATED = '2026-12-12';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
     const TOUR_KEY_PREFIX = 'class_prep_tour_done_';
@@ -4215,6 +4302,7 @@
       const e = res.error;
       const msg = String(e.message || '');
       if (res.status === 401 || /jwt|token/i.test(msg)) throw new SbAuthError('登入已過期，請重新登入');
+      if (/row-level security/i.test(msg)) throw new SbServerError('沒有權限做這個動作（對方帳號可能已停用）');
       if (res.status === 403 || e.code === '42501') throw new SbAuthError('帳號已停用或登入已失效，請重新登入');
       if (!res.status || sbNetworkLike(msg)) throw new Error('Failed to fetch');
       throw new SbServerError(msg || '伺服器拒絕寫入');
@@ -4295,6 +4383,20 @@
         sb().from('shared_config').select('value').eq('key', 'workSections').maybeSingle().then(sbCheck),
         sbSelectAll(() => sb().from('records').select('id, student_id, type, date, teacher, progress, note, updated_at').eq('owner', uid).order('date').order('id'))
       ]);
+      // 代課：我派出的＋派給我的；派給我的學生資料由資料庫權限決定看得到哪幾位
+      const [subs, teachers] = await Promise.all([
+        sbSelectAll(() => sb().from('substitutions').select('owner, id, assignee, student_ids, date, note').order('date', { ascending: false }).order('id')),
+        sb().rpc('list_teachers').then(sbCheck)
+      ]);
+      const cutoff = subCutoffISO();
+      const assigned = subs.filter(x => x.assignee === uid && x.date >= cutoff);
+      const allowed = new Set(assigned.flatMap(x => (x.student_ids || []).map(id => x.owner + '|' + id)));
+      const subIds = [...new Set(assigned.flatMap(x => x.student_ids || []))];
+      let subStudents = [];
+      if (subIds.length) {
+        const rows = sbCheck(await sb().from('students').select('owner, id, data').neq('owner', uid).in('id', subIds));
+        subStudents = (rows || []).filter(r => allowed.has(r.owner + '|' + r.id)).map(r => ({ ...(r.data || {}), id: r.id, owner: r.owner }));
+      }
       const classes = (cfg && Array.isArray(cfg.classes)) ? cfg.classes.slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)) : [];
       return {
         ok: true,
@@ -4310,6 +4412,9 @@
             updatedAt: r.updated_at ? new Date(r.updated_at).toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' }).slice(0, 16) : ''
           })),
           needsSetup: classes.length === 0,
+          substitutions: subs.map(x => ({ id: x.id, owner: x.owner, assignee: x.assignee, studentIds: x.student_ids || [], date: x.date, note: x.note || '' })),
+          teachers: (teachers || []).map(t => ({ id: t.id, name: t.name || '', hint: t.hint || '' })),
+          subStudents,
           syncedAt: new Date().toISOString()
         }
       };
@@ -4378,6 +4483,17 @@
           if (dels.length) sbCheck(await db.from('records').delete().eq('owner', uid).in('id', dels));
           break;
         }
+        case 'saveSubstitution':
+          sbCheck(await db.from('substitutions').upsert({
+            owner: uid, id: String(p.id || ''), assignee: String(p.assignee || ''),
+            student_ids: (Array.isArray(p.studentIds) ? p.studentIds : []).map(String).slice(0, 200),
+            date: /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) ? p.date : now.date,
+            note: String(p.note || '').slice(0, 500), updated_at: new Date().toISOString()
+          }, { onConflict: 'owner,id' }));
+          break;
+        case 'deleteSubstitution':
+          sbCheck(await db.from('substitutions').delete().eq('owner', uid).eq('id', String(p.id || '')));
+          break;
         default:
           throw new SbServerError('不認得的動作：' + action);
       }
@@ -5490,6 +5606,19 @@
         case 'saveRecords':
           applyRecordOp(data, p);
           break;
+        case 'saveSubstitution': {
+          const me = myUid();
+          data.substitutions = data.substitutions || [];
+          const row = { id: String(p.id), owner: me, assignee: String(p.assignee || ''), studentIds: (p.studentIds || []).map(String), date: String(p.date || ''), note: String(p.note || '') };
+          const idx = data.substitutions.findIndex(x => x.id === row.id && x.owner === me);
+          if (idx === -1) data.substitutions.unshift(row); else data.substitutions[idx] = row;
+          break;
+        }
+        case 'deleteSubstitution': {
+          const me = myUid();
+          data.substitutions = (data.substitutions || []).filter(x => !(x.id === String(p.id) && x.owner === me));
+          break;
+        }
         case 'editWorkItem': {
           const sec = (data.workSections || []).find(x => x.id === p.secId);
           if (!sec) break;
@@ -5805,6 +5934,9 @@
         workSections: Array.isArray(raw && raw.workSections) && raw.workSections.length ? raw.workSections : def.workSections,
         records: Array.isArray(raw && raw.records) ? raw.records.map(normalizeRecord).filter(r => r.id) : [],
         needsSetup: Boolean(raw && raw.needsSetup),
+        substitutions: Array.isArray(raw && raw.substitutions) ? raw.substitutions.filter(x => x && x.id) : [],
+        teachers: Array.isArray(raw && raw.teachers) ? raw.teachers : [],
+        subStudents: Array.isArray(raw && raw.subStudents) ? raw.subStudents.map(x => ({ ...normalizeStudent(x), owner: String(x.owner || '') })) : [],
         syncedAt: (raw && raw.syncedAt) || ''
       };
     }
@@ -5822,6 +5954,7 @@
       renderWorkSections();
       renderClassManageList();
       if (state.activeTab === 'students') renderAllStudentsPage();
+      if (state.activeTab === 'sub') renderSubPage();
       document.getElementById('demoBanner').style.display = (state.apiUrl || state.demoMode) ? 'none' : 'flex';
       renderOutboxBar();
       renderDraftCard();
@@ -6314,8 +6447,9 @@
       document.querySelectorAll('.nav-item').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
-      const titles = { students: '所有學生', prep: '課堂管理', progress: '課堂管理', work: '工作工具箱', settings: '系統設定' };
+      const titles = { students: '所有學生', prep: '課堂管理', progress: '課堂管理', sub: '代課', work: '工作工具箱', settings: '系統設定' };
       if (tabName === 'students') renderAllStudentsPage();
+      if (tabName === 'sub') renderSubPage();
       document.getElementById('headerTitle').textContent = titles[tabName] || '課前備課';
       const sunBadge = document.getElementById('sundayDateBadge');
       sunBadge.style.display = (tabName === 'prep' || tabName === 'progress') ? 'inline-flex' : 'none';
@@ -7936,6 +8070,7 @@
       hideLoginScreen();
       state.data = normalizeData(getDefaultDemoData());
       state.data.records = makeDemoRecords(state.data.students);
+      Object.assign(state.data, makeDemoSubs(state.data.students));
       document.getElementById('demoModeBanner').style.display = 'flex';
       document.getElementById('demoBanner').style.display = 'none';
       setSyncStatus('local', '範本模式（不會儲存）');
@@ -8147,6 +8282,7 @@
       { tab: 'prep', sel: '#studentList .row-quick-btn.prog-mode', title: '進度按鈕：登記課後進度', text: '上完課按這裡登記進度。會並排顯示上次和這次的進度，同一章自動算寫了幾關；還沒登記的會變紅色、名字前面有「未登」。' },
       { tab: 'prep', sel: '#openAllStudentsBtn', title: '所有學生', text: '獨立的名冊頁：一次看全部學生的完整資料和各平台帳號，可以搜尋、一鍵複製。' },
       { tab: 'students', sel: '#allStudentsBody [data-all-record]', title: '每位學生的上課紀錄', text: '按「上課紀錄」看這位學生每週有沒有來、誰上的課、請假改期停課和繳費日期，一清二楚。學生的出缺視窗上方也有這個按鈕。' },
+      { tab: 'sub', sel: '#addSubBtn', title: '代課', text: '要請別的老師代課時，在這裡選學生和代課老師。對方登入後在「代課」頁就看得到這些學生的進度、帳密和備註；別人派給你的代課也會出現在這頁。' },
       { tab: 'work', sel: '#workSectionsList', title: '工作頁：全體老師共用', text: 'Zoom、平台代碼、表單連結都放這裡。這一頁所有老師共用，你新增或修改的內容大家都看得到。' },
       { tab: 'settings', sel: '#classManageList', title: '上課時段在這裡改', text: '想新增、改名或刪除上課時段，到「設定 → 時段與班級管理」。改名時學生會自動跟著搬過去。' },
       { tab: 'prep', sel: '.nav-item[data-tab="settings"]', title: '設定', text: '在這裡登出、改密碼、重看教學。管理員也是從這裡進入管理後台。' }
@@ -8163,6 +8299,221 @@
       if (localStorage.getItem(tourKey())) return;
       startTour();
     }
+
+    /* ==================== 代課 ==================== */
+    const SUB_KEEP_DAYS = 7; // 代課日過了幾天自動收回（與資料庫權限一致）
+
+    function myUid() {
+      if (state.demoMode) return 'me';
+      return (state.me && state.me.uid) || 'me';
+    }
+
+    function subCutoffISO() {
+      const d = new Date();
+      d.setDate(d.getDate() - SUB_KEEP_DAYS);
+      return toISODate(d);
+    }
+
+    function subDateLabel(iso) {
+      if (!iso) return '';
+      const d = new Date(iso + 'T00:00:00');
+      if (isNaN(d)) return iso;
+      return `${formatMMDD(d)} (${'日一二三四五六'[d.getDay()]})`;
+    }
+
+    function subTeacherName(id) {
+      const t = (state.data.teachers || []).find(x => x.id === id);
+      return t ? (t.name || t.hint || '老師') : '已停用的老師';
+    }
+
+    function makeDemoSubs(students) {
+      const sun = toISODate(getUpcomingSunday());
+      const mine = students.slice(0, 2).map(s => s.id);
+      const lent = students.slice(2, 4).map(s => ({ ...s, id: 'sub_' + s.id, owner: 'demo-other' }));
+      return {
+        teachers: [
+          { id: 'demo-other', name: '林老師', hint: 'li***@example.com' },
+          { id: 'demo-t2', name: '陳老師', hint: 'ch***@example.com' }
+        ],
+        substitutions: [
+          { id: 'demo1', owner: 'me', assignee: 'demo-t2', studentIds: mine, date: sun, note: '這週上到第 3 章，下課前讓他們存檔。' },
+          { id: 'demo2', owner: 'demo-other', assignee: 'me', studentIds: lent.map(s => s.id), date: sun, note: '麻煩幫忙代 10:30 那堂，謝謝！' }
+        ],
+        subStudents: lent
+      };
+    }
+
+    function subStudentCard(s) {
+      const attLbl = attendanceBadgeLabel(s);
+      const accts = ACCOUNT_FIELD_DEFS.filter(f => f.key !== 'studentId' && f.key !== 'accountInfo')
+        .filter(f => s[f.key] && String(s[f.key]).trim())
+        .map(f => `
+          <div class="all-stu-kv">
+            <span class="all-stu-k">${escapeHtml(f.label)}</span>
+            <span class="all-stu-v">${escapeHtml(s[f.key])}</span>
+            <button type="button" class="mini-copy-tag" data-sub-copy="${escapeHtml(s.owner + '|' + s.id + '|' + f.key)}">複製</button>
+          </div>`).join('');
+      return `
+        <div class="all-stu-card">
+          <div class="all-stu-head">
+            <div class="all-stu-title">
+              <span class="all-stu-name">${escapeHtml(s.name || '未命名')}</span>
+              ${s.studentId ? `<span class="all-stu-id">#${escapeHtml(s.studentId)}</span>` : ''}
+              ${attLbl ? `<span class="att-badge ${escapeHtml(s.attendance)}">${escapeHtml(attLbl)}</span>` : ''}
+            </div>
+            ${s.classGroup ? `<span class="sub-tag muted">${escapeHtml(s.classGroup)}</span>` : ''}
+          </div>
+          <div class="all-stu-kv" style="border-top:none;">
+            <span class="all-stu-k">目前進度</span>
+            <span class="all-stu-v" style="font-weight:600;color:var(--accent);">${escapeHtml(s.progress || '尚未填寫')}</span>
+          </div>
+          ${s.prepProgress ? `<div class="all-stu-kv"><span class="all-stu-k">備課進度</span><span class="all-stu-v">${escapeHtml(s.prepProgress)}</span></div>` : ''}
+          ${s.note ? `<div class="all-stu-kv"><span class="all-stu-k">請假/改期</span><span class="all-stu-v" style="color:var(--amber);font-weight:600;">${escapeHtml(s.note)}</span></div>` : ''}
+          ${accts}
+          ${s.accountInfo ? `<div class="all-stu-kv"><span class="all-stu-k">學生備註</span><span class="all-stu-v" style="white-space:pre-wrap;">${escapeHtml(s.accountInfo)}</span></div>` : ''}
+        </div>`;
+    }
+
+    function renderSubPage() {
+      const me = myUid();
+      const cutoff = subCutoffISO();
+      const subs = state.data.substitutions || [];
+      const pool = state.data.subStudents || [];
+
+      // 派給我的
+      const toMe = subs.filter(x => x.assignee === me && x.date >= cutoff);
+      const aBox = document.getElementById('subAssignedList');
+      aBox.innerHTML = toMe.length ? toMe.map(x => {
+        const list = (x.studentIds || []).map(id => pool.find(s => s.owner === x.owner && s.id === id)).filter(Boolean);
+        return `
+          <div class="sub-card">
+            <div class="sub-card-head">
+              <div>
+                <div class="sub-card-date">${escapeHtml(subDateLabel(x.date))}</div>
+                <div class="sub-card-meta">${escapeHtml(subTeacherName(x.owner))} 派給你 · ${list.length} 位學生</div>
+              </div>
+              <span class="sub-tag">代課</span>
+            </div>
+            ${x.note ? `<div class="sub-card-note">${escapeHtml(x.note)}</div>` : ''}
+            <div class="sub-students"><div class="all-stu-grid">${list.map(subStudentCard).join('') || '<div class="sub-empty">學生資料讀不到（可能已被對方刪除）</div>'}</div></div>
+          </div>`;
+      }).join('') : '<div class="sub-empty">目前沒有派給你的代課</div>';
+
+      // 我派出的
+      const mine = subs.filter(x => x.owner === me);
+      const mBox = document.getElementById('subMineList');
+      mBox.innerHTML = mine.length ? mine.map(x => {
+        const names = (x.studentIds || []).map(id => (state.data.students.find(s => s.id === id) || {}).name).filter(Boolean);
+        const past = x.date < cutoff;
+        return `
+          <div class="sub-card${past ? ' past' : ''}">
+            <div class="sub-card-head">
+              <div>
+                <div class="sub-card-date">${escapeHtml(subDateLabel(x.date))}</div>
+                <div class="sub-card-meta">給 ${escapeHtml(subTeacherName(x.assignee))} · ${names.length} 位學生</div>
+              </div>
+              <span class="sub-tag${past ? ' muted' : ''}">${past ? '已收回' : '對方看得到'}</span>
+            </div>
+            <div class="sub-names">${names.map(n => `<span class="sub-name-chip">${escapeHtml(n)}</span>`).join('') || '<span class="sub-card-meta">學生已刪除</span>'}</div>
+            ${x.note ? `<div class="sub-card-note">${escapeHtml(x.note)}</div>` : ''}
+            <div class="sub-card-actions">
+              <button type="button" class="btn btn-secondary" data-sub-edit="${escapeHtml(x.id)}">修改</button>
+              <button type="button" class="btn btn-secondary" data-sub-del="${escapeHtml(x.id)}" style="color:var(--danger);">取消代課</button>
+            </div>
+          </div>`;
+      }).join('') : '<div class="sub-empty">還沒有派出代課。按右上「指派代課」開始。</div>';
+
+      aBox.querySelectorAll('[data-sub-copy]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [owner, id, key] = btn.dataset.subCopy.split('|');
+          const stu = pool.find(s => s.owner === owner && s.id === id);
+          const def = ACCOUNT_FIELD_DEFS.find(f => f.key === key);
+          if (stu && def) copyText(stu[key], `${stu.name} 的 ${def.label}`);
+        });
+      });
+      mBox.querySelectorAll('[data-sub-edit]').forEach(btn => btn.addEventListener('click', () => openSubModal(btn.dataset.subEdit)));
+      mBox.querySelectorAll('[data-sub-del]').forEach(btn => btn.addEventListener('click', () => handleDeleteSub(btn.dataset.subDel)));
+    }
+
+    function updateSubPickCount() {
+      const n = document.querySelectorAll('#subStudentPicker input[type=checkbox]:checked').length;
+      document.getElementById('subPickCount').textContent = `已選 ${n} 位`;
+    }
+
+    function openSubModal(editId) {
+      const me = myUid();
+      const row = editId ? (state.data.substitutions || []).find(x => x.id === editId && x.owner === me) : null;
+      document.getElementById('subEditId').value = row ? row.id : '';
+      document.getElementById('subModalTitle').textContent = row ? '修改代課' : '指派代課';
+      document.getElementById('subSaveBtn').textContent = row ? '儲存' : '指派';
+      document.getElementById('subDate').value = row ? row.date : toISODate(getUpcomingSunday());
+      document.getElementById('subNote').value = row ? row.note : '';
+      document.getElementById('subError').textContent = '';
+
+      const teachers = (state.data.teachers || []).filter(t => t.id !== me);
+      const sel = document.getElementById('subTeacher');
+      sel.innerHTML = '<option value="">請選擇老師</option>' + teachers.map(t =>
+        `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name || '未命名')}${t.hint ? '（' + escapeHtml(t.hint) + '）' : ''}</option>`).join('');
+      sel.value = row ? row.assignee : '';
+      document.getElementById('subTeacherHint').hidden = teachers.length > 0;
+
+      const chosen = new Set(row ? row.studentIds : []);
+      const known = state.data.classes.map(c => c.name);
+      const groups = [...known];
+      state.data.students.forEach(s => { const g = s.classGroup || '未分班'; if (!groups.includes(g)) groups.push(g); });
+      const picker = document.getElementById('subStudentPicker');
+      picker.innerHTML = groups.map(g => {
+        const list = state.data.students.filter(s => (s.classGroup || '未分班') === g);
+        if (!list.length) return '';
+        return `
+          <div class="sub-pick-group"><span>${escapeHtml(g)}</span><button type="button" data-sub-all="${escapeHtml(g)}">全選</button></div>
+          ${list.map(s => `
+            <label class="sub-pick-row">
+              <input type="checkbox" value="${escapeHtml(s.id)}" data-group="${escapeHtml(g)}" ${chosen.has(s.id) ? 'checked' : ''}>
+              <span>${escapeHtml(s.name || '未命名')}</span>
+              ${s.attendance && s.attendance !== 'normal' ? `<small>${escapeHtml(ATTENDANCE_LABELS[s.attendance] || '')}</small>` : ''}
+            </label>`).join('')}`;
+      }).join('') || '<div class="sub-empty" style="margin:10px;">還沒有學生</div>';
+      picker.querySelectorAll('input[type=checkbox]').forEach(cb => cb.addEventListener('change', updateSubPickCount));
+      picker.querySelectorAll('[data-sub-all]').forEach(btn => btn.addEventListener('click', () => {
+        const boxes = [...picker.querySelectorAll('input[type=checkbox]')].filter(cb => cb.dataset.group === btn.dataset.subAll);
+        const allOn = boxes.every(cb => cb.checked);
+        boxes.forEach(cb => { cb.checked = !allOn; });
+        updateSubPickCount();
+      }));
+      updateSubPickCount();
+      openModal('subModal');
+    }
+
+    async function handleSaveSub() {
+      const err = document.getElementById('subError');
+      const assignee = document.getElementById('subTeacher').value;
+      const date = document.getElementById('subDate').value;
+      const studentIds = [...document.querySelectorAll('#subStudentPicker input[type=checkbox]:checked')].map(cb => cb.value);
+      if (!date) { err.textContent = '請選代課日期'; return; }
+      if (!assignee) { err.textContent = '請選代課老師'; return; }
+      if (!studentIds.length) { err.textContent = '請至少勾一位學生'; return; }
+      const payload = {
+        id: document.getElementById('subEditId').value || genId(),
+        assignee, date, studentIds,
+        note: document.getElementById('subNote').value.trim()
+      };
+      applyOpToData(state.data, { action: 'saveSubstitution', payload });
+      closeModal('subModal');
+      renderSubPage();
+      showToast(`已派給 ${subTeacherName(assignee)}，共 ${studentIds.length} 位學生`);
+      await postRemoteAction('saveSubstitution', payload);
+    }
+
+    async function handleDeleteSub(id) {
+      const row = (state.data.substitutions || []).find(x => x.id === id && x.owner === myUid());
+      if (!row) return;
+      if (!confirm(`取消 ${subDateLabel(row.date)} 給 ${subTeacherName(row.assignee)} 的代課？對方就看不到這些學生了。`)) return;
+      applyOpToData(state.data, { action: 'deleteSubstitution', payload: { id } });
+      renderSubPage();
+      await postRemoteAction('deleteSubstitution', { id });
+    }
+
 
     /* ==================== 學生上課紀錄 ==================== */
     const RECORD_LABELS = { attend: '上課', leave: '請假', reschedule: '改期', pause: '停課', pay: '繳費' };
@@ -8550,6 +8901,8 @@
       document.getElementById('slotCustomInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addCustomSlot(); } });
       document.getElementById('slotSetupSaveBtn').addEventListener('click', saveSlotSetup);
       document.getElementById('profileSaveBtn').addEventListener('click', handleSaveProfile);
+      document.getElementById('addSubBtn').addEventListener('click', () => openSubModal(null));
+      document.getElementById('subSaveBtn').addEventListener('click', handleSaveSub);
       document.getElementById('saRecordBtn').addEventListener('click', () => openRecordPage(document.getElementById('saStuId').value));
       document.querySelectorAll('#recordFilterChips [data-rfilter]').forEach(c => c.addEventListener('click', () => {
         recordFilter = c.dataset.rfilter;

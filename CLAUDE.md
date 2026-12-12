@@ -2,7 +2,7 @@
 
 ## 專案概述
 - **專案名稱**：捲耳貓教室課堂登記系統（Class Prep PWA，資料夾與倉庫名稱仍為「上班備課」／`class-prep`）
-- **目前版本**：`v1.24.2`（`2026-12-08`）
+- **目前版本**：`v1.25.0`（`2026-12-12`）
 - **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel `https://class-prep-psi.vercel.app/`，Vercel 連 GitHub 自動部署）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
 
 ---
@@ -12,7 +12,7 @@
 1. **後端通訊規範（Supabase）**
    - **連線層**：前端所有讀寫都經過 `sbApi(body)`，它接受舊 Apps Script 的 `{action, payload}` 並回傳相同格式（`{ok, data, me, users, authRequired, error}`）；網路錯誤直接丟出（佇列重試），後端拒絕回 `{ok:false}`，登入失效回 `authRequired`。新增動作要在 `sbWrite` 加對應。
    - **登入**：Supabase Auth，session 存 localStorage `class_prep_sb_auth`；`state.session` 只是 `'sb'` 標記。註冊走 Edge Function `register`（建立已確認帳號，每小時 10 筆、總數 300）後立即 `signInWithPassword`；管理後台走 Edge Function `admin`（service role、檢查呼叫者 role）。停用＝`profiles.status='disabled'`＋Auth ban。
-   - **資料表**：`students(owner,id,data jsonb)`、`records`、`user_config(classes,benchmarks)`、`shared_config(workSections)`、`profiles(role user/admin/super)`；RLS 以 `owner = auth.uid() and is_active()` 隔離。`records` 觸發器在 `attend` 時以登入者 `profiles.name` 填老師名字。資料表權限需明確 `grant` 給 `authenticated`／`service_role`（此專案不會自動授權）。
+   - **資料表**：`students(owner,id,data jsonb)`、`records`、`user_config(classes,benchmarks)`、`shared_config(workSections)`、`profiles(role user/admin/super)`、`substitutions`（代課：被指派老師只能讀，學生資料由 `students_substitute_read` 政策開放代課日 7 天內）；RLS 以 `owner = auth.uid() and is_active()` 隔離。`records` 觸發器在 `attend` 時以登入者 `profiles.name` 填老師名字。資料表權限需明確 `grant` 給 `authenticated`／`service_role`（此專案不會自動授權）。
    - 以下為舊 Apps Script 規範（保留參考）：
    - **帳號與登入**：管理員帳密存 Apps Script「指令碼屬性」`ADMIN_EMAIL`／`ADMIN_PASSWORD`（絕不寫進程式碼或 index.html）。一般使用者存在 `Users` 工作表（密碼加鹽重複 SHA-256），`register` 直接建立 `approved` 帳號並回傳 session（自動登入，每小時 10 筆、總數上限 `MAX_USERS`）；管理員用 `admin*` 動作管理（`adminCreateUser`／`adminUpdateUser` 可改姓名、Email、重設密碼／`adminSetStatus`／`adminSetRole`／`adminDeleteUser` 可帶 `deleteData`）。`login` 回 session（後端只存雜湊、30 天、改密碼或停用即失效、每個 Email 連錯 5 次鎖 15 分鐘），其餘讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料走 `doPost` 的 `getData`。
    - **資料隔離**：管理員使用 `Students`／`Classes`／`Config`；其他使用者由 `ensureSheet_` 依 `DATA_SUFFIX_` 自動對應到 `Students_<uid>` 等工作表。前端換帳號登入時清空快取、待上傳與草稿。一般使用者 `Classes_<uid>` 為空時 `getData` 回 `needsSetup:true`，前端跳出 `slotSetupModal` 選時段。**工作頁資料全體共用**：存在不加後綴的 `SharedConfig` 表（第一次讀取以管理員 `Config` 為起點），前端改單一項目用 `editWorkItem`（以分類 id＋舊名稱比對，不覆蓋別人的修改）。**上課紀錄**存在各自的 `Records`（`Records_<uid>`）表：前端 `postRemoteAction` 在 `upsertStudent`／`batchImport` 時以 `computeRecordOps` 算出本週（含之後）應有的紀錄，另送 `saveRecords {upserts, deletes}`；每週一筆上課狀態（id `<stuId>_w<週一>`），繳費每日期一筆（`<stuId>_pay_<日期>`），本週以前的紀錄不動；`attend` 的老師名字由後端用登入者名字寫入。老師名字以 `updateProfile` 修改（最大管理員存指令碼屬性 `ADMIN_NAME`）。
@@ -44,6 +44,7 @@
 ---
 
 ## 版本紀錄
+- **v1.25.0**（2026-12-12）：新增代課分頁 `tab-sub`（導覽列改 5 欄）：`substitutions(owner,id,assignee,student_ids,date,note)` 表，擁有者可增改刪、被指派者唯讀；`students_substitute_read` 政策讓被指派者讀到代課日 7 天內的那幾位學生；`list_teachers()` 只回名字與遮罩 Email、`is_approved_teacher()` 擋派給停用帳號。前端 `sbGetData` 多抓 `substitutions`／`teachers`／`subStudents`，寫入動作 `saveSubstitution`／`deleteSubstitution`；`sbCheck` 遇 RLS 拒絕改回 `{ok:false}` 而非登出；範本模式有假代課資料；教學新增代課一步。
 - **v1.24.2**（2026-12-08）：依使用者要求撤回彩色背景與半透明內容卡片，背景與卡片恢復原本商務灰白／純黑；液態玻璃改為只用在元件（導覽列、按鈕、分頁膠囊、視窗、頂部列、提示卡片）。
 - **v1.24.1**（2026-12-08）：修正使用教學遇到比半個螢幕高的目標（工作清單）時卡片被算到螢幕外而卡住：`showTourStep` 改為高目標對齊上方、只框可見範圍，卡片位置一律夾在螢幕內，`scrollIntoView` 不再用 `behavior:'instant'`。
 - **v1.24.0**（2026-12-08）：全面 Liquid Glass：固定彩色光斑背景（`body::before`）、卡片半透明＋斜向光澤＋亮邊、浮動元件霧面模糊、按鈕與選取中膠囊玻璃化、輸入框聚焦光圈、`prefers-reduced-transparency` 改回不透明；新增 `--on-accent` 取代 `color: var(--bg)`；修正電腦版紀錄頁 `.fs-body` 內距把內容擠窄。
