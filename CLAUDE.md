@@ -2,17 +2,20 @@
 
 ## 專案概述
 - **專案名稱**：捲耳貓教室課堂登記系統（Class Prep PWA，資料夾與倉庫名稱仍為「上班備課」／`class-prep`）
-- **目前版本**：`v1.25.0`（`2026-12-12`）
-- **架構**：Supabase（專案 `flcyzvncyqufofxlgzhg`：Postgres＋RLS、Auth、Edge Functions `register`／`admin`）+ 純靜態單頁 `index.html`（GitHub Pages 與 Vercel `https://class-prep-psi.vercel.app/`，Vercel 連 GitHub 自動部署）。`apps-script/Code.gs` 為 v1.22.0 以前的舊後端，已停用。
+- **目前版本**：`v1.26.0`（`2026-12-22`）
+- **架構**：Firebase（專案 `juanermao-class`，免費 Spark 方案：Firestore `asia-east1`、Authentication、Hosting）+ 純靜態單頁 `index.html`。網址：`https://juanermao-class.web.app`（`firebase deploy --only hosting`，要手動部署），另有 Vercel `https://class-prep-psi.vercel.app/` 與 GitHub Pages（push 自動部署），三者共用同一個資料庫。`supabase/`、`apps-script/` 是停用的舊後端。
 
 ---
 
 ## 核心技術規範（每次修改務必遵守）
 
-1. **後端通訊規範（Supabase）**
-   - **連線層**：前端所有讀寫都經過 `sbApi(body)`，它接受舊 Apps Script 的 `{action, payload}` 並回傳相同格式（`{ok, data, me, users, authRequired, error}`）；網路錯誤直接丟出（佇列重試），後端拒絕回 `{ok:false}`，登入失效回 `authRequired`。新增動作要在 `sbWrite` 加對應。
-   - **登入**：Supabase Auth，session 存 localStorage `class_prep_sb_auth`；`state.session` 只是 `'sb'` 標記。註冊走 Edge Function `register`（建立已確認帳號，每小時 10 筆、總數 300）後立即 `signInWithPassword`；管理後台走 Edge Function `admin`（service role、檢查呼叫者 role）。停用＝`profiles.status='disabled'`＋Auth ban。
-   - **資料表**：`students(owner,id,data jsonb)`、`records`、`user_config(classes,benchmarks)`、`shared_config(workSections)`、`profiles(role user/admin/super)`、`substitutions`（代課：被指派老師只能讀，學生資料由 `students_substitute_read` 政策開放代課日 7 天內）；RLS 以 `owner = auth.uid() and is_active()` 隔離。`records` 觸發器在 `attend` 時以登入者 `profiles.name` 填老師名字。資料表權限需明確 `grant` 給 `authenticated`／`service_role`（此專案不會自動授權）。
+1. **後端通訊規範（Firebase）**
+   - **連線層**：前端所有讀寫都經過 `cloudApi(body)`，接受 `{action, payload}`、回傳 `{ok, data, me, users, authRequired, error}`；網路錯誤直接丟出（佇列重試），後端拒絕回 `{ok:false}`，登入失效回 `authRequired`。新增動作要在 `cloudWrite` 加對應。SDK 是自行打包的 `vendor/firebase.js`（esbuild，全域 `fb`，含 `firebase/auth` 與 `firebase/firestore/lite`）；要用新的 SDK 函式必須重新打包。
+   - **登入**：Email＋密碼，session 存 localStorage（`FB_AUTH_KEY`）；`state.session` 只是 `'cloud'` 標記。註冊由前端 `createUserWithEmailAndPassword` 後以 `createProfile` 寫入 `users`＋`teachers`。設定頁 `handleGoogleLink`（`linkWithPopup`）連接 Google；登入頁 `cloudGoogleLogin` 只接受已連接的帳號。Popup 必須在點擊當下直接開，前面不能 `await`；新網址要加到 Firebase Auth 的允許網域。
+   - **資料（Firestore）**：`users/{uid}`（name、email、role、status、studentCount）與子集合 `students`、`records`、`config/main`（classes、benchmarks）、`grants/{代課老師uid}`；`teachers/{uid}`（名字、遮罩 Email、active）；`substitutions/{owner_id}`；`shared/workSections`。代課權限看 `grants` 內每位學生的到期時間，改代課一律走 `writeSubstitution`（同一批次重算 grants）。
+   - **權限**：全部在 `firestore.rules`，改完 `firebase deploy --only firestore`。`emailHint()` 前端與規則算法必須一致。管理員看不到別人的學生（人數用 `studentCount`）；刪除帳號＝`status:'deleted'`（不可復原、Email 不能再註冊），`purge:true` 才能清資料。
+   - **免費方案限制**：沒有 Cloud Functions，不能直接改別人的密碼或 Email，改用 `sendPasswordResetEmail`。`firebase.json` 不要放 `auth` 區塊（會寫入擁有者 Email，倉庫是公開的）。
+   - `vendor/supabase.js` 暫時保留：v1.25.0 以前的 App 更新時會下載它，刪掉會讓舊版更新失敗。
    - 以下為舊 Apps Script 規範（保留參考）：
    - **帳號與登入**：管理員帳密存 Apps Script「指令碼屬性」`ADMIN_EMAIL`／`ADMIN_PASSWORD`（絕不寫進程式碼或 index.html）。一般使用者存在 `Users` 工作表（密碼加鹽重複 SHA-256），`register` 直接建立 `approved` 帳號並回傳 session（自動登入，每小時 10 筆、總數上限 `MAX_USERS`）；管理員用 `admin*` 動作管理（`adminCreateUser`／`adminUpdateUser` 可改姓名、Email、重設密碼／`adminSetStatus`／`adminSetRole`／`adminDeleteUser` 可帶 `deleteData`）。`login` 回 session（後端只存雜湊、30 天、改密碼或停用即失效、每個 Email 連錯 5 次鎖 15 分鐘），其餘讀寫都要帶 `session`，否則回 `{ok:false, authRequired:true}`。讀資料走 `doPost` 的 `getData`。
    - **資料隔離**：管理員使用 `Students`／`Classes`／`Config`；其他使用者由 `ensureSheet_` 依 `DATA_SUFFIX_` 自動對應到 `Students_<uid>` 等工作表。前端換帳號登入時清空快取、待上傳與草稿。一般使用者 `Classes_<uid>` 為空時 `getData` 回 `needsSetup:true`，前端跳出 `slotSetupModal` 選時段。**工作頁資料全體共用**：存在不加後綴的 `SharedConfig` 表（第一次讀取以管理員 `Config` 為起點），前端改單一項目用 `editWorkItem`（以分類 id＋舊名稱比對，不覆蓋別人的修改）。**上課紀錄**存在各自的 `Records`（`Records_<uid>`）表：前端 `postRemoteAction` 在 `upsertStudent`／`batchImport` 時以 `computeRecordOps` 算出本週（含之後）應有的紀錄，另送 `saveRecords {upserts, deletes}`；每週一筆上課狀態（id `<stuId>_w<週一>`），繳費每日期一筆（`<stuId>_pay_<日期>`），本週以前的紀錄不動；`attend` 的老師名字由後端用登入者名字寫入。老師名字以 `updateProfile` 修改（最大管理員存指令碼屬性 `ADMIN_NAME`）。
@@ -28,7 +31,7 @@
    - App 不會自動重新整理：新版由 `checkForUpdate` 偵測後顯示卡片，使用者按「更新到新版」才下載、驗證 `APP_VERSION` 並重整。
    - 後端寫入回應：前端送 `lite:true` 時回 `{ok:true, saved:true}`，未帶參數的舊版前端仍回完整資料；前端兩種都要能接。
    - 更換桌面圖示時，`index.html` 與 `manifest.json` 的圖示網址 `?v=` 要 +1。
-   - 主題（`prep_theme`）儲存於 Cookie（365 天）；登入狀態由 Supabase 存 localStorage `class_prep_sb_auth`（舊的 `prep_session`／`prep_api_url` Cookie 會自動清掉）。未登入時不顯示本機快取；登出清除快取、待上傳佇列與草稿。
+   - 主題（`prep_theme`）儲存於 Cookie（365 天）；登入狀態由 Firebase 存 localStorage（舊的 `class_prep_sb_auth`、 `prep_session`／`prep_api_url` Cookie 會自動清掉）。未登入時不顯示本機快取；登出清除快取、待上傳佇列與草稿。
    - 鎖定縮放：`user-scalable=no`、`touch-action: manipulation`、`-webkit-text-size-adjust: 100%`、攔截 `gesturestart`、表單欄位字體 `>= 16px`。
    - iPhone `390px` 優先，禁止水平溢出（`overflow-x: hidden`），所有可點擊元件 `>= 44×44px`，底部預留 `>= 120px` padding 避開 Liquid Glass 導覽列。
    - 圖示一律使用線條 SVG，不用 emoji 作為功能按鈕。
@@ -40,10 +43,12 @@
      2. `index.html` 中的 `APP_VERSION` 與 `APP_UPDATED`
      3. `README.md` 的目前版本號與更新日期
      4. `CLAUDE.md` 的版本紀錄
+   - push 後另外執行 `npx firebase-tools deploy --only hosting`，`juanermao-class.web.app` 才會更新。
 
 ---
 
 ## 版本紀錄
+- **v1.26.0**（2026-12-22）：後端由 Supabase 搬到 Firebase 免費方案（Supabase 免費版一週沒用會暫停）：`cloudApi` 連線層、`firestore.rules`、`vendor/firebase.js`，`SHELL_CACHE` 升 v5；帳號（含 bcrypt 密碼雜湊、uid 不變）與全部資料已搬移。新增 Firebase Hosting 網址、設定頁連接／取消連接 Google 帳號、登入頁「用 Google 登入」；管理後台改為寄重設密碼信，Email 不能改。
 - **v1.25.0**（2026-12-12）：新增代課分頁 `tab-sub`（導覽列改 5 欄）：`substitutions(owner,id,assignee,student_ids,date,note)` 表，擁有者可增改刪、被指派者唯讀；`students_substitute_read` 政策讓被指派者讀到代課日 7 天內的那幾位學生；`list_teachers()` 只回名字與遮罩 Email、`is_approved_teacher()` 擋派給停用帳號。前端 `sbGetData` 多抓 `substitutions`／`teachers`／`subStudents`，寫入動作 `saveSubstitution`／`deleteSubstitution`；`sbCheck` 遇 RLS 拒絕改回 `{ok:false}` 而非登出；範本模式有假代課資料；教學新增代課一步。
 - **v1.24.2**（2026-12-08）：依使用者要求撤回彩色背景與半透明內容卡片，背景與卡片恢復原本商務灰白／純黑；液態玻璃改為只用在元件（導覽列、按鈕、分頁膠囊、視窗、頂部列、提示卡片）。
 - **v1.24.1**（2026-12-08）：修正使用教學遇到比半個螢幕高的目標（工作清單）時卡片被算到螢幕外而卡住：`showTourStep` 改為高目標對齊上方、只框可見範圍，卡片位置一律夾在螢幕內，`scrollIntoView` 不再用 `behavior:'instant'`。

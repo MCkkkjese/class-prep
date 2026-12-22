@@ -1,0 +1,114 @@
+rules_version = '2';
+// 捲耳貓教室：每位老師只看得到自己的資料；沒寫到的路徑一律拒絕
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function me() { return get(userPath(request.auth.uid)).data; }
+    function isActive() { return request.auth != null && me().status == 'approved'; }
+    function isAdmin() { return isActive() && me().role in ['admin', 'super']; }
+    function isSuper() { return isActive() && me().role == 'super'; }
+    function isMe(uid) { return request.auth != null && request.auth.uid == uid; }
+    function validName(n) { return n is string && n.size() >= 1 && n.size() <= 40; }
+    function emailHint() {
+      return request.auth.token.email[0:2] + '***@' + request.auth.token.email.split('@')[1];
+    }
+
+    match /users/{uid} {
+      allow get: if isMe(uid) || isAdmin();
+      allow list: if isAdmin();
+
+      // 註冊：只能建立自己的、一般權限的帳號
+      allow create: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'status', 'createdAt', 'lastLoginAt', 'studentCount'])
+        && validName(request.resource.data.name)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'user'
+        && request.resource.data.status == 'approved'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if
+        // 自己：只能改名字、最近登入、學生數
+        (isMe(uid) && isActive()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'lastLoginAt', 'studentCount'])
+          && validName(request.resource.data.name))
+        ||
+        // 管理員：不能動自己、最大管理員、已刪除的帳號；只有最大管理員能動其他管理員或改權限
+        (!isMe(uid) && isAdmin()
+          && resource.data.role != 'super'
+          && resource.data.status != 'deleted'
+          && (resource.data.role != 'admin' || isSuper())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'status', 'role', 'purge'])
+          && validName(request.resource.data.name)
+          && request.resource.data.status in ['approved', 'disabled', 'deleted']
+          && request.resource.data.role in ['user', 'admin']
+          && (request.resource.data.role == resource.data.role || isSuper()));
+      allow delete: if false;
+
+      function canPurge() {
+        return isAdmin() && get(userPath(uid)).data.status == 'deleted' && get(userPath(uid)).data.get('purge', false) == true;
+      }
+      function granted(sid) {
+        return isActive()
+          && get(/databases/$(database)/documents/users/$(uid)/grants/$(request.auth.uid)).data.students[sid] > request.time;
+      }
+
+      match /students/{sid} {
+        allow read, write: if isMe(uid) && isActive();
+        allow get: if granted(sid);          // 代課老師：只能看被指派、還沒過期的學生
+        allow read, delete: if canPurge();
+      }
+      match /records/{rid} {
+        allow read, write: if isMe(uid) && isActive();
+        allow read, delete: if canPurge();
+      }
+      match /config/{doc} {
+        allow read, write: if isMe(uid) && isActive();
+        allow read, delete: if canPurge();
+      }
+      match /grants/{assignee} {
+        allow read, write: if isMe(uid) && isActive();
+      }
+    }
+
+    // 老師名單：只有名字和遮住一半的 Email
+    match /teachers/{uid} {
+      allow read: if isActive();
+      allow create, update: if isMe(uid)
+        && getAfter(userPath(uid)).data.status == 'approved'
+        && request.resource.data.keys().hasOnly(['name', 'hint', 'active'])
+        && request.resource.data.name == getAfter(userPath(uid)).data.name
+        && request.resource.data.hint == emailHint()
+        && request.resource.data.active == true;
+      allow update: if !isMe(uid) && isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'active'])
+        && request.resource.data.name == getAfter(userPath(uid)).data.name
+        && request.resource.data.active == (getAfter(userPath(uid)).data.status == 'approved');
+    }
+
+    match /substitutions/{sid} {
+      function validSub() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['owner', 'id', 'assignee', 'studentIds', 'date', 'note', 'updatedAt'])
+          && d.owner == request.auth.uid
+          && d.assignee is string && d.assignee != d.owner
+          && d.studentIds is list && d.studentIds.size() <= 200
+          && d.date is string && d.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && d.note is string && d.note.size() <= 500
+          && get(userPath(d.assignee)).data.status == 'approved';
+      }
+      allow read: if isActive() && (resource.data.owner == request.auth.uid || resource.data.assignee == request.auth.uid);
+      allow create: if isActive() && validSub();
+      allow update: if isActive() && resource.data.owner == request.auth.uid && validSub();
+      allow delete: if isActive() && resource.data.owner == request.auth.uid;
+    }
+
+    // 工作頁：所有老師共用
+    match /shared/workSections {
+      allow get: if isActive();
+      allow create, update: if isActive()
+        && request.resource.data.keys().hasOnly(['value', 'updatedAt', 'updatedBy'])
+        && request.resource.data.value is list
+        && request.resource.data.updatedBy == request.auth.uid;
+    }
+  }
+}

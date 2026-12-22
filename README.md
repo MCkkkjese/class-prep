@@ -1,10 +1,11 @@
 # 捲耳貓教室課堂登記系統（Class Prep PWA）
 
-給程式教學老師用的手機／平板／電腦課堂登記 Web App：課前備課、出缺與繳費、課後進度、每位學生的上課紀錄，多位老師各自註冊使用。採用 **Supabase（資料庫＋登入＋Edge Functions）＋純靜態前端（GitHub Pages／Vercel）** 零月費架構。
+給程式教學老師用的手機／平板／電腦課堂登記 Web App：課前備課、出缺與繳費、課後進度、每位學生的上課紀錄，多位老師各自註冊使用。採用 **Firebase（資料庫＋登入＋網站）＋純靜態前端** 零月費架構。
 
-- **線上網址**：https://mckkkjese.github.io/class-prep/
+- **Firebase**：https://juanermao-class.web.app
+- **GitHub Pages**：https://mckkkjese.github.io/class-prep/
 - **Vercel**：https://class-prep-psi.vercel.app/ （連結 GitHub，每次 push 自動部署）
-- **目前版本**：`v1.25.0`（更新日期：`2026-12-12`）
+- **目前版本**：`v1.26.0`（更新日期：`2026-12-22`）
 - **介面風格**：工作用商務風格：iOS 中性灰白（`#F2F2F7` + 白色卡片 + 深炭黑強調色，純黑深色模式）；Apple 液態玻璃只用在元件（導覽列／側欄、按鈕、分頁膠囊、彈出視窗、頂部列、提示卡片），支援「降低透明度」。
 
 ---
@@ -12,11 +13,12 @@
 ## 核心功能
 
 ### 1. 帳號與多位老師
-- **Email ＋密碼登入**（Supabase Auth），登入後這台裝置不用再輸入密碼，按登出才需要重新登入。
+- **Email ＋密碼登入**（Firebase Authentication），登入後這台裝置不用再輸入密碼，按登出才需要重新登入。
 - **註冊即可使用**：註冊時填「老師名字」，送出後直接登入；老師名字之後可在「設定 → 登入狀態」修改，上課紀錄會顯示這個名字。
 - **第一次登入選上課時段**：週六／週日的 `09:00-10:20`、`10:30-11:50`、`14:00-15:20`、`15:30-16:50` 可多選，也能自己輸入；之後到「設定 → 時段與班級管理」修改。
-- **資料各自分開**：每位老師的學生、時段、上課紀錄以資料列權限（RLS）隔離，彼此看不到；只有「工作」頁是所有老師共用，另外可用「代課」頁把指定學生借給別的老師看。
-- **管理後台**（管理員）：帳號統計、搜尋、新增帳號、改名字／Email、重設密碼、停用、刪除（可選擇連同學生資料）、設定管理員。
+- **資料各自分開**：每位老師的學生、時段、上課紀錄以 Firestore 權限規則隔離，彼此看不到；只有「工作」頁是所有老師共用，另外可用「代課」頁把指定學生借給別的老師看。
+- **管理後台**（管理員）：帳號統計、搜尋、新增帳號、改名字、寄重設密碼信、停用、刪除（可選擇連同學生資料）、設定管理員。
+- **連接 Google 帳號**：在「設定」連接後，登入頁按「用 Google 登入」就不用打密碼；可隨時取消連接。
 - **先進系統看範本**：不用登入，用假資料看看怎麼操作；第一次使用有步驟教學，設定頁可重看。
 
 ### 2. 所有學生（導覽列第 1 個）
@@ -61,8 +63,10 @@ class-prep/
 ├── manifest.json           # PWA 設定檔
 ├── apple-touch-icon.png    # 180×180 iOS 主畫面圖示（深炭灰漸層底）
 ├── icon-192.png / icon-512.png  # PWA 圖示
-├── vendor/supabase.js      # supabase-js UMD（本機快取，離線也能開）
-├── supabase/functions/     # Edge Functions：register（註冊）、admin（管理後台）
+├── vendor/firebase.js      # Firebase SDK（自行打包，離線也能開）
+├── vendor/supabase.js      # 舊版 App 更新時還會下載，暫時保留
+├── firebase.json / firestore.rules  # Firebase 設定與資料權限規則
+├── supabase/functions/     # 舊版 Supabase 後端（v1.25.0 以前，已停用）
 ├── apps-script/
 │   └── Code.gs             # 舊版 Google Apps Script 後端（v1.22.0 以前，已停用）
 ├── README.md               # 專案功能與部署說明
@@ -73,12 +77,11 @@ class-prep/
 
 ## 部署步驟
 
-### 1. Supabase 後端
-1. 建立 Supabase 專案，資料表：`profiles`、`students`、`records`、`user_config`、`shared_config`，全部開啟 RLS（只能讀寫自己的資料、停用帳號一律擋下；`shared_config` 所有啟用中的老師共用）。
-2. RPC：`patch_student`、`reset_class_prep`、`save_classes`、`edit_work_item`（只開放給登入者）；`admin_student_counts`、`admin_sign_out_user`（只給 service role）。
-3. `auth.users` 觸發器 `handle_new_user` 自動建立 `profiles`；最大管理員由 `app_private.settings` 裡的 Email 雜湊判定（不寫進倉庫）。
-4. 部署 Edge Functions：`supabase/functions/register`（不驗 JWT）與 `supabase/functions/admin`（驗 JWT，只限管理員）。
-5. 把專案網址與 publishable key 填進 `index.html` 的 `SUPABASE_URL`／`SUPABASE_KEY`（這兩個本來就是公開給瀏覽器用的）。
+### 1. Firebase 後端（免費 Spark 方案）
+1. 建立 Firebase 專案與 Firestore 資料庫（`asia-east1`），把專案代號填進 `.firebaserc`，網頁設定填進 `index.html` 的 `FB_CONFIG`（這些本來就是公開給瀏覽器用的）。
+2. Authentication 開啟「電子郵件／密碼」與「Google」，把用到的網址加入允許網域。
+3. 部署權限規則與網站：`npx firebase-tools deploy --only firestore,hosting`。
+4. 最大管理員：在 Firestore 主控台把自己的 `users/{uid}` 的 `role` 改成 `super`。
 
 ### 2. 前端
 - **GitHub Pages**：Settings → Pages 選 `main` 分支根目錄。

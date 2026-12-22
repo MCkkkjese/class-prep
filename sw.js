@@ -13,8 +13,8 @@
  * - 頁面導覽一律對應到 index.html 快取鍵，比對時 ignoreSearch。
  * - 快取有就直接回；沒有才走網路並存起來。
  */
-const SHELL_CACHE = 'class-prep-shell-v4';
-const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'vendor/supabase.js'];
+const SHELL_CACHE = 'class-prep-shell-v5';
+const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'vendor/firebase.js'];
 
 const scopeUrl = new URL(self.registration.scope);
 const keyFor = (file) => new URL(file, scopeUrl).href;
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
   if (!url.pathname.startsWith(scopeUrl.pathname)) return;
 
   const rel = url.pathname.slice(scopeUrl.pathname.length);
-  if (rel === 'version.json' || rel === 'sw.js') return;
+  if (rel === 'version.json' || rel === 'sw.js' || rel.startsWith('__/')) return; // __/ 是 Firebase 登入視窗用的網址
 
   const isNavigate = req.mode === 'navigate';
   // 「下載新版」用 {cache:'no-store'} 送出，必須放行，否則會被快取攔下回舊版

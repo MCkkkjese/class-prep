@@ -2960,6 +2960,8 @@
     .login-tab.active { background: var(--card); color: var(--text); font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
     .login-form { display: flex; flex-direction: column; gap: 10px; }
     .login-form[hidden] { display: none; }
+    .btn[hidden], #adminEditForm [hidden] { display: none; }
+    #googleLoginBtn, #googleLinkBtn { gap: 8px; }
     .login-error.ok { color: var(--green); }
 
     .login-divider {
@@ -3381,6 +3383,9 @@
       </form>
 
       <div class="login-divider"><span>或</span></div>
+      <button type="button" class="btn btn-secondary login-btn" id="googleLoginBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12H12"/><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/></svg><span>用 Google 登入</span></button>
+      <p class="login-note" style="margin:0 0 10px;">要先登入一次，到「設定」連接 Google 帳號才能用</p>
+      <div class="login-error" id="googleLoginError" role="alert"></div>
       <button type="button" class="btn btn-secondary login-btn" id="demoEnterBtn">先進系統看範本</button>
     </div>
   </div>
@@ -3604,7 +3609,7 @@
           <svg class="accordion-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div class="accordion-body" id="advancedBody">
-          <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:var(--text-secondary);">資料存在雲端資料庫（Supabase），每位老師各自一份。清除快取只會清掉這台裝置暫存的資料，雲端不受影響。</p>
+          <p style="margin:0 0 12px;font-size:14px;line-height:1.6;color:var(--text-secondary);">資料存在雲端資料庫（Google Firebase），每位老師各自一份。清除快取只會清掉這台裝置暫存的資料，雲端不受影響。</p>
           <div class="btn-row">
             <button class="btn btn-secondary" id="clearCacheBtn">清除快取並重新同步</button>
           </div>
@@ -3622,6 +3627,11 @@
             <input type="text" id="profileName" class="form-input" maxlength="40" placeholder="例如：王老師">
             <button class="btn btn-primary" id="profileSaveBtn">儲存</button>
           </div>
+        </div>
+        <div id="googleBox" style="display:none;margin-bottom:12px;">
+          <span class="form-label">Google 帳號</span>
+          <p class="login-state-text" id="googleStateText" style="margin:4px 0 8px;"></p>
+          <button type="button" class="btn btn-secondary" id="googleLinkBtn" style="width:100%;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12H12"/><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/></svg><span>連接 Google 帳號</span></button>
         </div>
         <div class="account-btns">
           <button class="btn btn-primary" id="openAdminBtn" style="display:none;">管理後台<span class="admin-badge" id="adminPendingBadge" hidden></span></button>
@@ -4101,10 +4111,11 @@
         <input type="text" id="aeName" class="form-input" maxlength="40" required>
         <label class="form-label" for="aeEmail">Email</label>
         <input type="email" id="aeEmail" class="form-input" inputmode="email" required>
-        <label class="form-label" for="aePassword" id="aePasswordLabel">重設密碼（留空就不改）</label>
+        <label class="form-label" for="aePassword" id="aePasswordLabel">密碼</label>
         <input type="password" id="aePassword" class="form-input" autocomplete="new-password" minlength="8" placeholder="至少 8 個字">
         <div class="login-error" id="aeError" role="alert"></div>
         <button type="submit" class="btn btn-primary login-btn" id="aeSubmitBtn">儲存</button>
+        <button type="button" class="btn btn-secondary login-btn" id="aeResetBtn">寄「重設密碼」信給他</button>
         <p class="login-note" id="aeNote">重設密碼後，他所有裝置都要用新密碼重新登入</p>
       </form>
     </div>
@@ -4247,12 +4258,12 @@
     </div>
   </div>
 
-  <script src="vendor/supabase.js"></script>
+  <script src="vendor/firebase.js"></script>
   <script>
     /* ==================== 版本與常數 ==================== */
     // ⚠️ 每次發版：同時更新 APP_VERSION 與 version.json（並在 log 最前面加一筆白話更新說明）
-    const APP_VERSION = 'v1.25.0';
-    const APP_UPDATED = '2026-12-12';
+    const APP_VERSION = 'v1.26.0';
+    const APP_UPDATED = '2026-12-22';
     const CACHE_KEY = 'class_prep_cache_v3';
     const ME_KEY = 'class_prep_me';
     const TOUR_KEY_PREFIX = 'class_prep_tour_done_';
@@ -4261,326 +4272,573 @@
       try { return JSON.parse(localStorage.getItem('class_prep_me') || 'null'); } catch (_) { return null; }
     }
     // ⚠️ SHELL_CACHE / SHELL_FILES 必須與 sw.js 的同名常數完全一致（改一邊就要改另一邊）
-    const SHELL_CACHE = 'class-prep-shell-v4';
-    const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'vendor/supabase.js'];
-    // 雲端資料庫：Supabase（網址與 publishable key 本來就是公開給瀏覽器用的，資料靠登入＋資料列權限保護）
-    const SUPABASE_URL = 'https://flcyzvncyqufofxlgzhg.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_Z3qNo1zWXplQmEe6Xu-4AA_0LoZl3In';
-    const SB_AUTH_KEY = 'class_prep_sb_auth';
+    const SHELL_CACHE = 'class-prep-shell-v5';
+    const SHELL_FILES = ['index.html', 'manifest.json', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'vendor/firebase.js'];
+    // Firebase 網頁設定（公開資訊，不是密碼；資料由 firestore.rules 保護）
+    const FB_CONFIG = {
+      apiKey: 'AIzaSyAfGilKqfT1xYJCBbXNH3JB2JwYZBO3Wso',
+      authDomain: 'juanermao-class.firebaseapp.com',
+      projectId: 'juanermao-class',
+      appId: '1:792836775702:web:d53bbc25507d433ab0fa37'
+    };
+    const FB_AUTH_KEY = `firebase:authUser:${FB_CONFIG.apiKey}:[DEFAULT]`;
 
-    /* ==================== Supabase 連線層 ====================
-     * sbApi(body) 接受原本送給 Apps Script 的 {action, payload, ...}，
-     * 回傳一樣格式的 JSON（{ok, data, me, users, authRequired, error}），其他程式不用改。
+    /* ==================== Firebase 連線層 ====================
+     * cloudApi(body) 接受 {action, payload, ...}，回傳 {ok, data, me, users, authRequired, error}。
      * 連不上網路 → 直接丟出錯誤（待上傳佇列會留著重試）；
      * 後端拒絕 → {ok:false, error}；登入失效 → {ok:false, authRequired:true}。
      */
-    let sbClient = null;
-    function sb() {
-      if (!sbClient) {
-        if (!window.supabase || !window.supabase.createClient) throw new Error('Failed to fetch');
-        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-          auth: { storageKey: SB_AUTH_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
-        });
+    let fbApp = null, fbAuth = null, fbDb = null;
+    function fbInit() {
+      if (fbApp) return;
+      if (!window.fb) throw new Error('Failed to fetch');
+      fbApp = fb.initializeApp(FB_CONFIG);
+      fbAuth = fb.initializeAuth(fbApp, { persistence: fb.browserLocalPersistence, popupRedirectResolver: fb.browserPopupRedirectResolver });
+      fbAuth.languageCode = 'zh-TW';
+      fbDb = fb.getFirestore(fbApp);
+    }
+
+    function hasCloudSession() {
+      try { return Boolean(localStorage.getItem(FB_AUTH_KEY)); } catch (_) { return false; }
+    }
+
+    class CloudAuthError extends Error {}
+    class CloudServerError extends Error {}
+
+    const fbRef = {
+      user: uid => fb.doc(fbDb, 'users', uid),
+      teacher: uid => fb.doc(fbDb, 'teachers', uid),
+      sub: (uid, name, id) => fb.doc(fbDb, 'users', uid, name, id),
+      subCol: (uid, name) => fb.collection(fbDb, 'users', uid, name),
+      work: () => fb.doc(fbDb, 'shared', 'workSections'),
+      substitution: (uid, id) => fb.doc(fbDb, 'substitutions', uid + '_' + id)
+    };
+
+    /** 把 Firebase 的錯誤換成 App 認得的三種 */
+    async function fbWrapError(err) {
+      if (err instanceof CloudAuthError || err instanceof CloudServerError) return err;
+      const code = String((err && err.code) || '').replace(/^(auth|firestore)\//, '');
+      if (code === 'network-request-failed') return new Error('Failed to fetch');
+      if (['unauthenticated', 'user-token-expired', 'invalid-user-token', 'user-not-found'].includes(code)) return new CloudAuthError('登入已過期，請重新登入');
+      if (code === 'user-disabled') return new CloudAuthError('帳號已停用，請聯絡管理員');
+      if (code === 'permission-denied') {
+        try {
+          const snap = await fb.getDoc(fbRef.user(fbAuth.currentUser.uid));
+          if (snap.exists() && snap.data().status !== 'approved') return new CloudAuthError('帳號已停用，請聯絡管理員');
+        } catch (_) {}
+        return new CloudServerError('沒有權限做這個動作（對方帳號可能已停用）');
       }
-      return sbClient;
+      if (['invalid-argument', 'not-found', 'failed-precondition', 'out-of-range', 'already-exists'].includes(code)) return new CloudServerError('伺服器拒絕寫入，請重新整理後再試');
+      if (code === 'resource-exhausted') return new Error('Failed to fetch'); // 今天的免費額度用完：先留在佇列
+      return new Error('Failed to fetch');
     }
 
-    function hasSbSession() {
-      try { return Boolean(localStorage.getItem(SB_AUTH_KEY)); } catch (_) { return false; }
+    async function fbUser() {
+      fbInit();
+      await fbAuth.authStateReady();
+      if (!fbAuth.currentUser) throw new CloudAuthError('登入已過期，請重新登入');
+      return fbAuth.currentUser;
     }
 
-    class SbAuthError extends Error {}
-    class SbServerError extends Error {}
-
-    function sbNetworkLike(msg) {
-      return /fetch|network|load failed|timeout|abort|offline/i.test(String(msg || ''));
-    }
-
-    /** 檢查 Supabase 回應：有錯就依種類丟出，沒錯回傳 data */
-    function sbCheck(res) {
-      if (!res || !res.error) return res ? res.data : null;
-      const e = res.error;
-      const msg = String(e.message || '');
-      if (res.status === 401 || /jwt|token/i.test(msg)) throw new SbAuthError('登入已過期，請重新登入');
-      if (/row-level security/i.test(msg)) throw new SbServerError('沒有權限做這個動作（對方帳號可能已停用）');
-      if (res.status === 403 || e.code === '42501') throw new SbAuthError('帳號已停用或登入已失效，請重新登入');
-      if (!res.status || sbNetworkLike(msg)) throw new Error('Failed to fetch');
-      throw new SbServerError(msg || '伺服器拒絕寫入');
-    }
-
-    async function sbSessionUser() {
-      const { data, error } = await sb().auth.getSession();
-      if (error && sbNetworkLike(error.message)) throw new Error('Failed to fetch');
-      const user = data && data.session && data.session.user;
-      if (!user) throw new SbAuthError('登入已過期，請重新登入');
-      return user;
-    }
-
-    function sbTaipeiNow() {
+    function taipeiNow() {
       const t = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' }); // 2026-12-08 15:04:05
       return { full: t.slice(0, 19), minute: t.slice(0, 16), label: t.slice(5, 7) + '/' + t.slice(8, 10), date: t.slice(0, 10) };
     }
 
-    function sbPlain(v) {
+    function fmtStamp(t) {
+      return t && t.toDate ? t.toDate().toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' }).slice(0, 16) : '';
+    }
+
+    function plainText(v) {
       return String(v == null ? '' : v).replace(/^'/, '');
     }
 
-    function sbStudentRow(uid, p, now) {
-      const data = { ...p };
+    function cloudStudent(p, now) {
+      const data = JSON.parse(JSON.stringify(p)); // 去掉 undefined，Firestore 不收
       data.id = String(p.id || genId());
       ['classGroup', 'name', 'studentId', 'attendance', 'note', 'accountInfo', 'progressAt', 'attendanceFor', 'payDate', 'lastProgressAt',
         'acctTyping', 'acctNitro', 'acctCodeOrg', 'acctScratch', 'acctCodeMonkey', 'acctSnakify'].forEach(k => { data[k] = String(p[k] == null ? '' : p[k]); });
       data.name = data.name.trim();
       data.attendance = data.attendance || 'normal';
-      data.progress = sbPlain(p.progress);
-      data.prepProgress = sbPlain(p.prepProgress);
-      data.lastProgress = sbPlain(p.lastProgress);
+      data.progress = plainText(p.progress);
+      data.prepProgress = plainText(p.prepProgress);
+      data.lastProgress = plainText(p.lastProgress);
       data.isPrepped = Boolean(p.isPrepped);
       data.payRegistered = Boolean(p.payRegistered);
       data.sortOrder = Number(p.sortOrder) || 0;
       data.updatedAt = now.full;
       data.updatedLabel = now.label;
-      return { owner: uid, id: data.id, data, sort_order: data.sortOrder, updated_at: new Date().toISOString() };
+      return data;
     }
 
-    async function sbSelectAll(build) {
-      const out = [];
-      for (let from = 0; ; from += 1000) {
-        const rows = sbCheck(await build().range(from, from + 999));
-        out.push(...(rows || []));
-        if (!rows || rows.length < 1000) break;
+    /** 一次最多 400 筆的批次寫入 */
+    async function fbBatch(ops) {
+      for (let i = 0; i < ops.length; i += 400) {
+        const b = fb.writeBatch(fbDb);
+        ops.slice(i, i + 400).forEach(op => op(b));
+        await b.commit();
       }
-      return out;
     }
 
-    function sbMe(user, prof) {
-      const role = prof && prof.role;
+    function cloudMe(user, prof) {
       return {
-        uid: user.id,
-        email: (prof && prof.email) || user.email || '',
-        name: (prof && prof.name) || '',
-        role: role === 'admin' || role === 'super' ? 'admin' : 'user',
-        isSuper: role === 'super'
+        uid: user.uid,
+        email: prof.email || user.email || '',
+        name: prof.name || '',
+        role: prof.role === 'admin' || prof.role === 'super' ? 'admin' : 'user',
+        isSuper: prof.role === 'super'
       };
     }
 
-    async function sbProfile(user) {
-      const prof = sbCheck(await sb().from('profiles').select('*').eq('id', user.id).maybeSingle());
-      if (!prof || prof.status !== 'approved') {
-        await sb().auth.signOut({ scope: 'local' }).catch(() => {});
-        throw new SbAuthError('帳號已停用，請聯絡管理員');
+    function emailHint(email) {
+      // 必須和 firestore.rules 的 emailHint() 算法一致
+      return String(email).slice(0, 2) + '***@' + String(email).split('@')[1];
+    }
+
+    function createProfile(db, user, name) {
+      const b = fb.writeBatch(db);
+      b.set(fb.doc(db, 'users', user.uid), {
+        name, email: user.email, role: 'user', status: 'approved',
+        createdAt: fb.serverTimestamp(), lastLoginAt: null, studentCount: 0
+      });
+      b.set(fb.doc(db, 'teachers', user.uid), { name, hint: emailHint(user.email), active: true });
+      return b.commit();
+    }
+
+    async function cloudProfile(user) {
+      let snap = await fb.getDoc(fbRef.user(user.uid));
+      if (!snap.exists()) {
+        // 註冊到一半斷線：帳號建好了但個人資料沒寫進去，補上
+        await createProfile(fbDb, user, String(user.displayName || user.email.split('@')[0]).slice(0, 40));
+        snap = await fb.getDoc(fbRef.user(user.uid));
+      }
+      const prof = snap.data();
+      if (prof.status !== 'approved') {
+        await fb.signOut(fbAuth).catch(() => {});
+        throw new CloudAuthError('帳號已停用，請聯絡管理員');
       }
       return prof;
     }
 
-    async function sbGetData() {
-      const user = await sbSessionUser();
-      const uid = user.id;
-      const [prof, students, cfg, shared, records] = await Promise.all([
-        sbProfile(user),
-        sbSelectAll(() => sb().from('students').select('data, sort_order').eq('owner', uid).order('sort_order').order('id')),
-        sb().from('user_config').select('classes, benchmarks').eq('owner', uid).maybeSingle().then(sbCheck),
-        sb().from('shared_config').select('value').eq('key', 'workSections').maybeSingle().then(sbCheck),
-        sbSelectAll(() => sb().from('records').select('id, student_id, type, date, teacher, progress, note, updated_at').eq('owner', uid).order('date').order('id'))
+    const bySort = (a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.id).localeCompare(String(b.id));
+
+    async function cloudGetData() {
+      const user = await fbUser();
+      const uid = user.uid;
+      const prof = await cloudProfile(user);
+      const subsCol = fb.collection(fbDb, 'substitutions');
+      const [stuSnap, cfgSnap, workSnap, recSnap, mineSnap, toMeSnap, teacherSnap] = await Promise.all([
+        fb.getDocs(fbRef.subCol(uid, 'students')),
+        fb.getDoc(fbRef.sub(uid, 'config', 'main')),
+        fb.getDoc(fbRef.work()),
+        fb.getDocs(fbRef.subCol(uid, 'records')),
+        fb.getDocs(fb.query(subsCol, fb.where('owner', '==', uid))),
+        fb.getDocs(fb.query(subsCol, fb.where('assignee', '==', uid))),
+        fb.getDocs(fb.collection(fbDb, 'teachers'))
       ]);
-      // 代課：我派出的＋派給我的；派給我的學生資料由資料庫權限決定看得到哪幾位
-      const [subs, teachers] = await Promise.all([
-        sbSelectAll(() => sb().from('substitutions').select('owner, id, assignee, student_ids, date, note').order('date', { ascending: false }).order('id')),
-        sb().rpc('list_teachers').then(sbCheck)
-      ]);
+      const students = stuSnap.docs.map(d => ({ ...d.data(), id: d.id })).sort(bySort);
+      const cfg = cfgSnap.data() || {};
+      const subs = [...mineSnap.docs, ...toMeSnap.docs].map(d => d.data())
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(a.id).localeCompare(String(b.id)));
+      // 派給我的學生：一位一位讀，過期或被收回的會被權限規則擋下
       const cutoff = subCutoffISO();
-      const assigned = subs.filter(x => x.assignee === uid && x.date >= cutoff);
-      const allowed = new Set(assigned.flatMap(x => (x.student_ids || []).map(id => x.owner + '|' + id)));
-      const subIds = [...new Set(assigned.flatMap(x => x.student_ids || []))];
-      let subStudents = [];
-      if (subIds.length) {
-        const rows = sbCheck(await sb().from('students').select('owner, id, data').neq('owner', uid).in('id', subIds));
-        subStudents = (rows || []).filter(r => allowed.has(r.owner + '|' + r.id)).map(r => ({ ...(r.data || {}), id: r.id, owner: r.owner }));
-      }
-      const classes = (cfg && Array.isArray(cfg.classes)) ? cfg.classes.slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)) : [];
+      const wanted = new Set(subs.filter(x => x.assignee === uid && x.date >= cutoff).flatMap(x => (x.studentIds || []).map(id => x.owner + '|' + id)));
+      const subStudents = (await Promise.all([...wanted].map(async key => {
+        const [owner, id] = key.split('|');
+        try {
+          const s = await fb.getDoc(fbRef.sub(owner, 'students', id));
+          return s.exists() ? { ...s.data(), id, owner } : null;
+        } catch (err) {
+          if (err && err.code === 'permission-denied') return null;
+          throw err;
+        }
+      }))).filter(Boolean);
+      const classes = Array.isArray(cfg.classes) ? cfg.classes.slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)) : [];
+      if (prof.studentCount !== students.length) fb.updateDoc(fbRef.user(uid), { studentCount: students.length }).catch(() => {});
       return {
         ok: true,
-        me: sbMe(user, prof),
+        me: cloudMe(user, prof),
         data: {
-          students: students.map(r => ({ ...(r.data || {}), sortOrder: r.sort_order })),
+          students,
           classes,
-          benchmarks: (cfg && cfg.benchmarks) || [],
-          workSections: (shared && shared.value) || [],
-          records: records.map(r => ({
-            id: r.id, studentId: r.student_id, type: r.type, date: r.date || '', teacher: r.teacher || '',
-            progress: r.progress || '', note: r.note || '',
-            updatedAt: r.updated_at ? new Date(r.updated_at).toLocaleString('sv-SE', { timeZone: 'Asia/Taipei' }).slice(0, 16) : ''
-          })),
+          benchmarks: cfg.benchmarks || [],
+          workSections: (workSnap.data() || {}).value || [],
+          records: recSnap.docs.map(d => {
+            const r = d.data();
+            return {
+              id: d.id, studentId: r.studentId || '', type: r.type, date: r.date || '', teacher: r.teacher || '',
+              progress: r.progress || '', note: r.note || '', updatedAt: fmtStamp(r.updatedAt)
+            };
+          }).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
           needsSetup: classes.length === 0,
-          substitutions: subs.map(x => ({ id: x.id, owner: x.owner, assignee: x.assignee, studentIds: x.student_ids || [], date: x.date, note: x.note || '' })),
-          teachers: (teachers || []).map(t => ({ id: t.id, name: t.name || '', hint: t.hint || '' })),
+          substitutions: subs.map(x => ({ id: x.id, owner: x.owner, assignee: x.assignee, studentIds: x.studentIds || [], date: x.date, note: x.note || '' })),
+          teachers: teacherSnap.docs.filter(d => d.data().active).map(d => ({ id: d.id, name: d.data().name || '', hint: d.data().hint || '' }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant')),
           subStudents,
           syncedAt: new Date().toISOString()
         }
       };
     }
 
-    async function sbWrite(action, p) {
+    /** 代課授權：依我派給這位老師的所有代課，重算他看得到哪些學生、看到什麼時候（代課日＋7 天） */
+    function grantFor(subs, assignee) {
+      const students = {};
+      subs.filter(x => x.assignee === assignee).forEach(x => {
+        const until = new Date(x.date + 'T00:00:00+08:00').getTime() + (SUB_KEEP_DAYS + 1) * 864e5;
+        (x.studentIds || []).forEach(id => { students[id] = Math.max(students[id] || 0, until); });
+      });
+      Object.keys(students).forEach(id => { students[id] = fb.Timestamp.fromMillis(students[id]); });
+      return { students };
+    }
+
+    async function writeSubstitution(uid, id, row) {
+      const snap = await fb.getDocs(fb.query(fb.collection(fbDb, 'substitutions'), fb.where('owner', '==', uid)));
+      const all = snap.docs.map(d => d.data());
+      const old = all.find(x => x.id === id);
+      const next = all.filter(x => x.id !== id).concat(row ? [row] : []);
+      const b = fb.writeBatch(fbDb);
+      if (row) b.set(fbRef.substitution(uid, id), row); else b.delete(fbRef.substitution(uid, id));
+      new Set([old && old.assignee, row && row.assignee].filter(Boolean)).forEach(a => b.set(fbRef.sub(uid, 'grants', a), grantFor(next, a)));
+      await b.commit();
+    }
+
+    async function cloudWrite(action, p) {
       p = p || {};
-      const user = await sbSessionUser();
-      const uid = user.id;
-      const now = sbTaipeiNow();
-      const db = sb();
+      const user = await fbUser();
+      const uid = user.uid;
+      const now = taipeiNow();
+      const stuRef = id => fbRef.sub(uid, 'students', String(id));
+      const recRef = id => fbRef.sub(uid, 'records', String(id));
       switch (action) {
-        case 'upsertStudent':
-          sbCheck(await db.from('students').upsert(sbStudentRow(uid, p, now), { onConflict: 'owner,id' }));
-          break;
-        case 'batchImport': {
-          const rows = (Array.isArray(p.students) ? p.students : []).map(x => sbStudentRow(uid, x || {}, now));
-          for (let i = 0; i < rows.length; i += 200) {
-            sbCheck(await db.from('students').upsert(rows.slice(i, i + 200), { onConflict: 'owner,id' }));
-          }
+        case 'upsertStudent': {
+          const row = cloudStudent(p, now);
+          await fb.setDoc(stuRef(row.id), row, { merge: true });
           break;
         }
-        case 'togglePrep':
-          sbCheck(await db.rpc('patch_student', {
-            p_id: String(p.id || ''),
-            p_patch: { isPrepped: Boolean(p.isPrepped), updatedAt: now.full, updatedLabel: now.label }
+        case 'batchImport':
+          await fbBatch((Array.isArray(p.students) ? p.students : []).map(x => {
+            const row = cloudStudent(x || {}, now);
+            return b => b.set(stuRef(row.id), row, { merge: true });
           }));
           break;
-        case 'deleteStudent':
-          sbCheck(await db.from('records').delete().eq('owner', uid).eq('student_id', String(p.id || '')));
-          sbCheck(await db.from('students').delete().eq('owner', uid).eq('id', String(p.id || '')));
+        case 'togglePrep':
+          await fb.updateDoc(stuRef(p.id), { isPrepped: Boolean(p.isPrepped), updatedAt: now.full, updatedLabel: now.label });
           break;
-        case 'resetClassPrep':
-          sbCheck(await db.rpc('reset_class_prep', { p_group: String(p.classGroup || 'ALL') }));
+        case 'deleteStudent': {
+          const recs = await fb.getDocs(fb.query(fbRef.subCol(uid, 'records'), fb.where('studentId', '==', String(p.id || ''))));
+          await fbBatch([...recs.docs.map(d => b => b.delete(d.ref)), b => b.delete(stuRef(p.id))]);
           break;
+        }
+        case 'resetClassPrep': {
+          const group = String(p.classGroup || 'ALL');
+          const snap = await fb.getDocs(fbRef.subCol(uid, 'students'));
+          await fbBatch(snap.docs.filter(d => (group === 'ALL' || d.data().classGroup === group) && d.data().attendance !== 'pause' && d.data().isPrepped)
+            .map(d => b => b.update(d.ref, { isPrepped: false })));
+          break;
+        }
         case 'saveClasses': {
           const list = (Array.isArray(p.classes) ? p.classes : []).map((c, i) => ({
             id: String(c.id || ('cls_' + Date.now() + '_' + i)), name: String(c.name || '').trim(), sortOrder: i + 1
           }));
-          sbCheck(await db.rpc('save_classes', { p_classes: list, p_rename: p.renameMap || {} }));
+          const rename = p.renameMap || {};
+          const ops = [b => b.set(fbRef.sub(uid, 'config', 'main'), { classes: list }, { merge: true })];
+          if (Object.keys(rename).length) {
+            const snap = await fb.getDocs(fbRef.subCol(uid, 'students'));
+            snap.docs.forEach(d => { const to = rename[d.data().classGroup]; if (to) ops.push(b => b.update(d.ref, { classGroup: to })); });
+          }
+          await fbBatch(ops);
           break;
         }
         case 'saveConfig':
-          if (p.benchmarks !== undefined) {
-            sbCheck(await db.from('user_config').upsert(
-              { owner: uid, benchmarks: p.benchmarks, updated_at: new Date().toISOString() }, { onConflict: 'owner' }));
-          }
+          if (p.benchmarks !== undefined) await fb.setDoc(fbRef.sub(uid, 'config', 'main'), { benchmarks: JSON.parse(JSON.stringify(p.benchmarks)) }, { merge: true });
           if (Array.isArray(p.workSections)) {
-            sbCheck(await db.from('shared_config').upsert(
-              { key: 'workSections', value: p.workSections, updated_at: new Date().toISOString(), updated_by: uid }, { onConflict: 'key' }));
+            await fb.setDoc(fbRef.work(), { value: JSON.parse(JSON.stringify(p.workSections)), updatedAt: fb.serverTimestamp(), updatedBy: uid });
           }
           break;
         case 'editWorkItem':
-          sbCheck(await db.rpc('edit_work_item', { p }));
+          await fb.runTransaction(fbDb, async tx => {
+            const snap = await tx.get(fbRef.work());
+            const secs = (snap.data() || {}).value;
+            if (!secs) throw new CloudServerError('找不到工作資料，請重新整理後再試');
+            const sec = secs.find(x => x.id === p.secId);
+            if (!sec) throw new CloudServerError('找不到這個工作分類，請重新整理後再試');
+            sec.items = sec.items || [];
+            const idx = p.oldLabel == null ? -1 : sec.items.findIndex(it => String(it.label) === String(p.oldLabel));
+            if (p.op === 'delete') { if (idx !== -1) sec.items.splice(idx, 1); }
+            else {
+              const it = p.item || {};
+              const item = {
+                label: String(it.label || '').trim().slice(0, 80),
+                type: ['copy', 'link', 'text'].includes(it.type) ? it.type : 'text',
+                value: String(it.value || '').slice(0, 2000)
+              };
+              if (!item.label) throw new CloudServerError('請輸入項目名稱');
+              if (idx !== -1) sec.items[idx] = item; else sec.items.push(item);
+            }
+            tx.set(fbRef.work(), { value: secs, updatedAt: fb.serverTimestamp(), updatedBy: uid });
+          });
           break;
         case 'saveRecords': {
           const ups = (Array.isArray(p.upserts) ? p.upserts : [])
-            .filter(u => u && u.id && ['attend', 'leave', 'reschedule', 'pause', 'pay'].includes(u.type))
-            .map(u => ({
-              owner: uid, id: String(u.id), student_id: String(u.studentId || ''), type: u.type,
-              date: /^\d{4}-\d{2}-\d{2}$/.test(String(u.date || '')) ? u.date : now.date,
-              teacher: '', progress: sbPlain(u.progress), note: String(u.note || '').slice(0, 200)
-            }));
+            .filter(u => u && u.id && ['attend', 'leave', 'reschedule', 'pause', 'pay'].includes(u.type));
           const dels = (Array.isArray(p.deletes) ? p.deletes : []).map(String).filter(Boolean);
-          if (ups.length) sbCheck(await db.from('records').upsert(ups, { onConflict: 'owner,id' }));
-          if (dels.length) sbCheck(await db.from('records').delete().eq('owner', uid).in('id', dels));
+          // 老師名字用雲端目前的名字，只有「上課」會記
+          const teacher = ups.some(u => u.type === 'attend') ? (await cloudProfile(user)).name : '';
+          await fbBatch([
+            ...ups.map(u => b => b.set(recRef(u.id), {
+              studentId: String(u.studentId || ''), type: u.type,
+              date: /^\d{4}-\d{2}-\d{2}$/.test(String(u.date || '')) ? u.date : now.date,
+              teacher: u.type === 'attend' ? teacher : '',
+              progress: plainText(u.progress), note: String(u.note || '').slice(0, 200), updatedAt: fb.serverTimestamp()
+            })),
+            ...dels.map(id => b => b.delete(recRef(id)))
+          ]);
           break;
         }
         case 'saveSubstitution':
-          sbCheck(await db.from('substitutions').upsert({
+          await writeSubstitution(uid, String(p.id || ''), {
             owner: uid, id: String(p.id || ''), assignee: String(p.assignee || ''),
-            student_ids: (Array.isArray(p.studentIds) ? p.studentIds : []).map(String).slice(0, 200),
+            studentIds: (Array.isArray(p.studentIds) ? p.studentIds : []).map(String).slice(0, 200),
             date: /^\d{4}-\d{2}-\d{2}$/.test(String(p.date || '')) ? p.date : now.date,
-            note: String(p.note || '').slice(0, 500), updated_at: new Date().toISOString()
-          }, { onConflict: 'owner,id' }));
+            note: String(p.note || '').slice(0, 500), updatedAt: fb.serverTimestamp()
+          });
           break;
         case 'deleteSubstitution':
-          sbCheck(await db.from('substitutions').delete().eq('owner', uid).eq('id', String(p.id || '')));
+          await writeSubstitution(uid, String(p.id || ''), null);
           break;
         default:
-          throw new SbServerError('不認得的動作：' + action);
+          throw new CloudServerError('不認得的動作：' + action);
       }
       return { ok: true, saved: true };
     }
 
-    function sbLoginError(err) {
-      const msg = String((err && err.message) || '');
-      if (sbNetworkLike(msg) || (err && err.status === 0)) return new Error('Failed to fetch');
-      if (/banned/i.test(msg)) return new SbServerError('帳號已停用，請聯絡管理員');
-      if (/invalid login|invalid.*credentials/i.test(msg)) return new SbServerError('Email 或密碼錯誤。系統已換新，第一次使用請先按上方「註冊」');
-      if (/rate|too many/i.test(msg)) return new SbServerError('嘗試太多次，請稍後再試');
-      return new SbServerError('登入失敗：' + msg);
+    /** 登入／註冊相關的錯誤換成看得懂的句子 */
+    function authMessage(err) {
+      const code = String((err && err.code) || '').replace('auth/', '');
+      const map = {
+        'invalid-credential': 'Email 或密碼錯誤', 'wrong-password': 'Email 或密碼錯誤', 'user-not-found': 'Email 或密碼錯誤',
+        'invalid-email': 'Email 格式不對', 'user-disabled': '帳號已停用，請聯絡管理員',
+        'too-many-requests': '嘗試太多次，請稍後再試', 'email-already-in-use': '這個 Email 已經註冊過了',
+        'weak-password': '密碼太簡單，請換一組', 'password-does-not-meet-requirements': '密碼太簡單，請換一組',
+        'popup-closed-by-user': '已取消', 'cancelled-popup-request': '已取消', 'user-cancelled': '已取消',
+        'popup-blocked': '瀏覽器擋住了 Google 視窗，請允許彈出視窗後再按一次',
+        'credential-already-in-use': '這個 Google 帳號已經連到別的老師帳號',
+        'provider-already-linked': '已經連接過 Google 帳號了',
+        'unauthorized-domain': '這個網址還沒開放 Google 登入，請改用 juanermao-class.web.app',
+        'operation-not-supported-in-this-environment': '這個環境不能開 Google 視窗，請改用 Safari 或 Chrome 開啟'
+      };
+      if (code === 'network-request-failed') return null;
+      return map[code] || '操作失敗，請稍後再試';
     }
 
-    async function sbLogin(email, password) {
-      const res = await sb().auth.signInWithPassword({ email: String(email || '').trim().toLowerCase(), password: String(password || '') });
-      if (res.error) throw sbLoginError(res.error);
-      const user = res.data.user;
-      const prof = await sbProfile(user);
-      sb().from('profiles').update({ last_login_at: new Date().toISOString() }).eq('id', user.id).then(() => {}, () => {});
-      return { ok: true, session: 'sb', expiresAt: Date.now() + 365 * 864e5, me: sbMe(user, prof) };
+    async function authTry(fn) {
+      try { return await fn(); } catch (err) {
+        if (!err || !String(err.code || '').startsWith('auth/')) throw err;
+        const msg = authMessage(err);
+        if (msg === null) throw new Error('Failed to fetch');
+        throw new CloudServerError(msg);
+      }
     }
 
-    async function sbInvoke(fn, body) {
-      const res = await sb().functions.invoke(fn, { body });
-      if (!res.error) return res.data;
-      const ctx = res.error.context;
-      let json = null;
-      if (ctx && typeof ctx.json === 'function') { try { json = await ctx.json(); } catch (_) {} }
-      if (ctx && ctx.status === 401) throw new SbAuthError((json && json.error) || '登入已過期，請重新登入');
-      if (json && json.error) return json;
-      if (!ctx || sbNetworkLike(res.error.message)) throw new Error('Failed to fetch');
-      throw new SbServerError('伺服器錯誤，請稍後再試');
+    async function finishLogin(user) {
+      const prof = await cloudProfile(user);
+      fb.updateDoc(fbRef.user(user.uid), { lastLoginAt: fb.serverTimestamp() }).catch(() => {});
+      return { ok: true, session: 'cloud', me: cloudMe(user, prof) };
     }
 
-    async function sbApiInner(body) {
+    async function cloudLogin(email, password) {
+      fbInit();
+      const cred = await authTry(() => fb.signInWithEmailAndPassword(fbAuth, String(email || '').trim().toLowerCase(), String(password || '')));
+      return finishLogin(cred.user);
+    }
+
+    /** 用 Google 登入：只給已經在設定頁連接過的帳號用，沒連接過的不會自動開新帳號 */
+    async function cloudGoogleLogin() {
+      fbInit();
+      const cred = await authTry(() => fb.signInWithPopup(fbAuth, googleProvider()));
+      const info = fb.getAdditionalUserInfo(cred);
+      if (info && info.isNewUser) {
+        await fb.deleteUser(cred.user).catch(() => fb.signOut(fbAuth).catch(() => {}));
+        throw new CloudServerError('這個 Google 帳號還沒連接。請先用 Email 和密碼登入，再到「設定」連接 Google 帳號');
+      }
+      return finishLogin(cred.user);
+    }
+
+    function googleProvider() {
+      const g = new fb.GoogleAuthProvider();
+      g.setCustomParameters({ prompt: 'select_account' });
+      return g;
+    }
+
+    function cleanName(v) {
+      const name = String(v || '').trim().slice(0, 40);
+      if (!name) throw new CloudServerError('請輸入老師名字');
+      return name;
+    }
+
+    async function cloudRegister(db, auth, body) {
+      const name = cleanName(body.name);
+      const password = String(body.password || '');
+      if (password.length < 8) throw new CloudServerError('密碼至少要 8 個字');
+      const cred = await authTry(() => fb.createUserWithEmailAndPassword(auth, String(body.email || '').trim().toLowerCase(), password));
+      await createProfile(db, cred.user, name);
+      return cred.user;
+    }
+
+    /* ---------- 管理後台（權限由 firestore.rules 檢查） ---------- */
+    async function cloudAdmin(action, p) {
+      await fbUser();
+      const setBoth = async (id, patch, teacher) => {
+        const b = fb.writeBatch(fbDb);
+        b.update(fbRef.user(id), patch);
+        if (teacher) b.update(fbRef.teacher(id), teacher);
+        await b.commit();
+      };
+      if (action === 'adminSetStatus') {
+        const status = p.status === 'approved' ? 'approved' : 'disabled';
+        await setBoth(p.id, { status }, { active: status === 'approved' });
+      } else if (action === 'adminSetRole') {
+        await setBoth(p.id, { role: p.role === 'admin' ? 'admin' : 'user' });
+      } else if (action === 'adminCreateUser') {
+        // 用另一個暫時的連線建立，管理員自己不會被登出
+        const app2 = fb.initializeApp(FB_CONFIG, 'create-' + Date.now());
+        try {
+          const auth2 = fb.initializeAuth(app2, { persistence: fb.inMemoryPersistence });
+          await cloudRegister(fb.getFirestore(app2), auth2, p);
+        } finally {
+          await fb.deleteApp(app2).catch(() => {});
+        }
+      } else if (action === 'adminUpdateUser') {
+        const name = cleanName(p.name);
+        const u = (await fb.getDoc(fbRef.user(p.id))).data();
+        await setBoth(p.id, { name }, { name, active: u.status === 'approved' });
+      } else if (action === 'adminSendReset') {
+        await authTry(() => fb.sendPasswordResetEmail(fbAuth, p.email));
+      } else if (action === 'adminDeleteUser') {
+        await setBoth(p.id, { status: 'deleted', purge: Boolean(p.deleteData) }, { active: false });
+        if (p.deleteData) {
+          for (const name of ['records', 'students', 'config']) {
+            const snap = await fb.getDocs(fbRef.subCol(p.id, name));
+            await fbBatch(snap.docs.map(d => b => b.delete(d.ref)));
+          }
+        }
+      } else if (action !== 'adminListUsers') {
+        throw new CloudServerError('不認得的動作');
+      }
+      const list = await fb.getDocs(fb.collection(fbDb, 'users'));
+      return {
+        ok: true,
+        users: list.docs.map(d => ({ id: d.id, ...d.data() })).filter(u => u.status !== 'deleted').map(u => ({
+          id: u.id, name: u.name, email: u.email,
+          role: u.role === 'super' || u.role === 'admin' ? 'admin' : 'user',
+          isSuper: u.role === 'super', status: u.status,
+          createdAt: fmtStamp(u.createdAt), lastLoginAt: fmtStamp(u.lastLoginAt), studentCount: u.studentCount || 0
+        }))
+      };
+    }
+
+    async function cloudApiInner(body) {
       const action = String(body.action || '');
-      if (action === 'getData') return sbGetData();
-      if (action === 'login') return sbLogin(body.email, body.password);
+      if (action === 'getData') return cloudGetData();
+      if (action === 'login') return cloudLogin(body.email, body.password);
+      if (action === 'googleLogin') return cloudGoogleLogin();
       if (action === 'register') {
-        const json = await sbInvoke('register', { name: body.name, email: body.email, password: body.password });
-        if (!json || !json.ok) return json || { ok: false, error: '註冊失敗' };
-        return sbLogin(body.email, body.password);
+        fbInit();
+        return finishLogin(await cloudRegister(fbDb, fbAuth, body));
       }
       if (action === 'logout') {
-        await sb().auth.signOut({ scope: 'local' }).catch(() => {});
+        fbInit();
+        await fb.signOut(fbAuth).catch(() => {});
         return { ok: true };
       }
       if (action === 'changePassword') {
-        const user = await sbSessionUser();
-        const check = await sb().auth.signInWithPassword({ email: user.email, password: String(body.oldPassword || '') });
-        if (check.error) {
-          const e = sbLoginError(check.error);
-          if (e instanceof SbServerError && /Email 或密碼錯誤/.test(e.message)) return { ok: false, error: '舊密碼不對' };
-          throw e;
+        const user = await fbUser();
+        try {
+          await authTry(() => fb.reauthenticateWithCredential(user, fb.EmailAuthProvider.credential(user.email, String(body.oldPassword || ''))));
+        } catch (err) {
+          if (err instanceof CloudServerError && err.message === 'Email 或密碼錯誤') return { ok: false, error: '舊密碼不對' };
+          throw err;
         }
-        const up = await sb().auth.updateUser({ password: String(body.newPassword || '') });
-        if (up.error) {
-          const m = String(up.error.message || '');
-          if (sbNetworkLike(m)) throw new Error('Failed to fetch');
-          return { ok: false, error: /different/i.test(m) ? '新密碼不能和舊密碼一樣' : ('修改失敗：' + m) };
-        }
-        await sb().auth.signOut({ scope: 'others' }).catch(() => {});
-        return { ok: true, session: 'sb', expiresAt: Date.now() + 365 * 864e5 };
+        await authTry(() => fb.updatePassword(user, String(body.newPassword || ''))); // 其他裝置會自動登出
+        return { ok: true, session: 'cloud' };
       }
       if (action === 'updateProfile') {
-        const user = await sbSessionUser();
-        const name = String(body.name || '').trim().slice(0, 40);
-        if (!name) return { ok: false, error: '請輸入老師名字' };
-        sbCheck(await sb().from('profiles').update({ name }).eq('id', user.id));
+        const user = await fbUser();
+        const name = cleanName(body.name);
+        const b = fb.writeBatch(fbDb);
+        b.update(fbRef.user(user.uid), { name });
+        b.set(fbRef.teacher(user.uid), { name, hint: emailHint(user.email), active: true });
+        await b.commit();
         return { ok: true, me: { name } };
       }
-      if (action.startsWith('admin')) {
-        await sbSessionUser();
-        return sbInvoke('admin', { action, payload: body.payload || {} });
-      }
-      return sbWrite(action, body.payload);
+      if (action.startsWith('admin')) return cloudAdmin(action, body.payload || {});
+      return cloudWrite(action, body.payload);
     }
 
-    async function sbApi(body) {
+    async function cloudApi(body) {
       try {
-        return await sbApiInner(body || {});
-      } catch (err) {
-        if (err instanceof SbAuthError) return { ok: false, authRequired: true, error: err.message };
-        if (err instanceof SbServerError) return { ok: false, error: err.message };
+        return await cloudApiInner(body || {});
+      } catch (raw) {
+        const err = await fbWrapError(raw);
+        if (err instanceof CloudAuthError) return { ok: false, authRequired: true, error: err.message };
+        if (err instanceof CloudServerError) return { ok: false, error: err.message };
         throw err;
+      }
+    }
+
+    /* ---------- 設定頁：連接 Google 帳號 ---------- */
+    function googleLink() {
+      const u = fbAuth && fbAuth.currentUser;
+      return u ? u.providerData.find(p => p.providerId === 'google.com') || null : null;
+    }
+
+    async function renderGoogleBox() {
+      const box = document.getElementById('googleBox');
+      const on = !state.demoMode && Boolean(state.session);
+      box.style.display = on ? '' : 'none';
+      if (!on) return;
+      try { await fbUser(); } catch (_) { return; }
+      const g = googleLink();
+      const canUnlink = fbAuth.currentUser.providerData.some(p => p.providerId === 'password');
+      document.getElementById('googleStateText').textContent = g ? `已連接：${g.email || 'Google 帳號'}` : '連接後，登入時按「用 Google 登入」就好，不用打密碼';
+      const btn = document.getElementById('googleLinkBtn');
+      btn.querySelector('span').textContent = g ? '取消連接' : '連接 Google 帳號';
+      btn.style.display = g && !canUnlink ? 'none' : '';
+    }
+
+    async function handleGoogleLink() {
+      // 注意：Safari 規定視窗要在點擊當下直接開，前面不能等別的動作
+      const user = fbAuth && fbAuth.currentUser;
+      if (!user) return showResultCard(false, '還沒準備好', '請等資料同步完再按一次');
+      const btn = document.getElementById('googleLinkBtn');
+      const linked = googleLink();
+      if (linked && !confirm('取消連接後，就只能用 Email 和密碼登入，確定嗎？')) return;
+      btn.disabled = true;
+      try {
+        if (linked) await authTry(() => fb.unlink(user, 'google.com'));
+        else await authTry(() => fb.linkWithPopup(user, googleProvider()));
+        showResultCard(true, linked ? '已取消連接 Google' : '已連接 Google 帳號');
+      } catch (err) {
+        if (err.message !== '已取消') showResultCard(false, '沒有完成', err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : err.message);
+      } finally {
+        btn.disabled = false;
+        renderGoogleBox();
+      }
+    }
+
+    async function handleGoogleLogin() {
+      const btn = document.getElementById('googleLoginBtn');
+      const errEl = document.getElementById('googleLoginError');
+      btn.disabled = true;
+      errEl.textContent = '';
+      try {
+        const json = await postApi({ action: 'googleLogin' });
+        if (!json || !json.ok) throw new Error((json && json.error) || '登入失敗');
+        await completeLogin(json);
+      } catch (err) {
+        if (err.message !== '已取消') errEl.textContent = err.message === 'Failed to fetch' ? '連不到伺服器，請檢查網路' : err.message;
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -4613,17 +4871,18 @@
       return location.pathname.replace(/[^/]*$/, '') || '/';
     }
 
-    // 登入狀態由 Supabase 存在 localStorage（class_prep_sb_auth）；這兩個函式只負責清掉舊版 Apps Script 的 Cookie
+    // 登入狀態由 Firebase 存在 localStorage；這兩個函式只負責清掉舊版留下的 Cookie 與憑證
     function setSessionCookie() {
       clearOldSessionCookies();
     }
 
     function clearSessionCookie() {
       clearOldSessionCookies();
-      try { localStorage.removeItem(SB_AUTH_KEY); } catch (_) {}
+      try { localStorage.removeItem(FB_AUTH_KEY); } catch (_) {}
     }
 
     function clearOldSessionCookies() {
+      try { localStorage.removeItem('class_prep_sb_auth'); } catch (_) {}
       const secure = location.protocol === 'https:' ? '; Secure' : '';
       document.cookie = `prep_session=; max-age=0; path=${cookieBasePath()}; SameSite=Strict${secure}`;
       document.cookie = 'prep_api_token=; max-age=0; path=/';
@@ -5011,8 +5270,8 @@
       saAcctEditMode: false,
       saAttendance: 'normal',
       qlAttendance: 'normal',
-      apiUrl: SUPABASE_URL,
-      session: hasSbSession() ? 'sb' : '',
+      apiUrl: FB_CONFIG.projectId, // 有值＝連雲端；範本模式會清空
+      session: hasCloudSession() ? 'cloud' : '',
       me: loadMe(),
       demoMode: false,
       adminFilter: 'all',
@@ -5678,7 +5937,7 @@
         return;
       }
       try {
-        const json = await sbApi({ action: 'getData' });
+        const json = await cloudApi({ action: 'getData' });
         if (json && json.authRequired) {
           handleAuthExpired(json.error);
           return;
@@ -5777,7 +6036,7 @@
       let json = null;
       try {
         json = await Promise.race([
-          sbApi({ action: op.action, payload: op.payload }),
+          cloudApi({ action: op.action, payload: op.payload }),
           new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('伺服器暫時無回應')), POST_TIMEOUT_MS); })
         ]);
       } finally {
@@ -7951,6 +8210,7 @@
       document.getElementById('openAdminBtn').style.display = !state.demoMode && me && me.role === 'admin' && state.session ? '' : 'none';
       document.getElementById('changePwBtn').style.display = !state.demoMode && state.session ? '' : 'none';
       document.getElementById('profileBox').style.display = !state.demoMode && state.session ? '' : 'none';
+      renderGoogleBox();
       const pn = document.getElementById('profileName');
       if (document.activeElement !== pn) pn.value = (me && me.name) || '';
       document.getElementById('logoutBtn').textContent = state.demoMode ? '離開範本模式' : '登出並清除這台裝置的資料';
@@ -7959,7 +8219,7 @@
     /** 後端說登入失效（過期或改過密碼）：清掉憑證、蓋上登入畫面；未上傳的變更保留 */
     function handleAuthExpired(msg) {
       state.session = '';
-      if (sbClient) sbClient.auth.signOut({ scope: 'local' }).catch(() => {});
+      if (fbAuth) fb.signOut(fbAuth).catch(() => {});
       clearSessionCookie();
       setSyncStatus('error', '請重新登入');
       showLoginScreen(msg && msg !== '請重新登入' ? msg : '登入已過期，請重新輸入密碼');
@@ -7980,7 +8240,7 @@
     }
 
     function postApi(body) {
-      return sbApi(body);
+      return cloudApi(body);
     }
 
     async function handleLogin(e) {
@@ -8166,7 +8426,7 @@
           if (act === 'edit') return openAdminEdit(u);
           let deleteData = false;
           if (act === 'delete') {
-            if (!confirm(`確定要刪除「${u.name}」的帳號嗎？刪除後他就不能登入。`)) return;
+            if (!confirm(`確定要刪除「${u.name}」的帳號嗎？刪除後他就不能登入，這個 Email 也不能再註冊。`)) return;
             deleteData = confirm(`要連同「${u.name}」的學生資料（${Number(u.studentCount) || 0} 位學生）一起刪除嗎？\n\n按「確定」＝一起刪除，無法復原\n按「取消」＝只刪帳號，資料保留在資料庫`);
           }
           if (act === 'disabled' && !confirm(`停用後「${u.name}」會立刻被登出、不能再登入，確定嗎？`)) return;
@@ -8195,9 +8455,13 @@
       document.getElementById('aeName').value = isNew ? '' : u.name;
       document.getElementById('aeEmail').value = isNew ? '' : u.email;
       document.getElementById('adminEditTitle').textContent = isNew ? '新增帳號' : `編輯「${u.name}」`;
-      document.getElementById('aePasswordLabel').textContent = isNew ? '密碼' : '重設密碼（留空就不改）';
+      // 免費方案不能直接改別人的 Email 和密碼：Email 只能看，密碼用寄信重設
+      document.getElementById('aeEmail').readOnly = !isNew;
+      document.getElementById('aePasswordLabel').hidden = !isNew;
+      document.getElementById('aePassword').hidden = !isNew;
       document.getElementById('aePassword').required = isNew;
-      document.getElementById('aeNote').textContent = isNew ? '建立後可以直接用這組 Email 和密碼登入，記得把密碼告訴對方' : '重設密碼後，他所有裝置都要用新密碼重新登入';
+      document.getElementById('aeResetBtn').hidden = isNew;
+      document.getElementById('aeNote').textContent = isNew ? '建立後可以直接用這組 Email 和密碼登入，記得把密碼告訴對方' : 'Email 不能修改。忘記密碼時按「寄重設密碼信」，他收信後自己設新密碼';
       document.getElementById('aeError').textContent = '';
       openModal('adminEditModal');
       setTimeout(() => document.getElementById('aeName').focus(), 50);
@@ -8216,15 +8480,31 @@
       btn.textContent = '儲存中…';
       errEl.textContent = '';
       try {
-        if (id) await adminRequest('adminUpdateUser', { id, name, email, password });
+        if (id) await adminRequest('adminUpdateUser', { id, name });
         else await adminRequest('adminCreateUser', { name, email, password });
         closeModal('adminEditModal');
-        showToast(id ? (password ? '已更新資料並重設密碼' : '已更新資料') : `已建立「${name}」的帳號`);
+        showToast(id ? '已更新資料' : `已建立「${name}」的帳號`);
       } catch (err) {
         errEl.textContent = err.message || '儲存失敗';
       } finally {
         btn.disabled = false;
         btn.textContent = '儲存';
+      }
+    }
+
+    async function handleAdminSendReset() {
+      const email = document.getElementById('aeEmail').value.trim();
+      const btn = document.getElementById('aeResetBtn');
+      if (!confirm(`寄重設密碼的信到 ${email}？`)) return;
+      btn.disabled = true;
+      try {
+        await adminRequest('adminSendReset', { email });
+        closeModal('adminEditModal');
+        showResultCard(true, '信已寄出', '請他收信（也看一下垃圾信件匣），點連結設定新密碼');
+      } catch (err) {
+        document.getElementById('aeError').textContent = err.message || '寄送失敗';
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -8863,7 +9143,7 @@
         ? `還有 ${pending} 筆變更沒上傳，登出會一起刪掉。確定要登出嗎？`
         : '登出後會清除這台裝置上的學生資料，下次要重新輸入密碼。確定要登出嗎？';
       if (!confirm(msg)) return;
-      if (state.session) await sbApi({ action: 'logout' }).catch(() => {});
+      if (state.session) await cloudApi({ action: 'logout' }).catch(() => {});
       state.session = '';
       clearSessionCookie();
       [CACHE_KEY, OUTBOX_KEY, DRAFT_KEY, ME_KEY].forEach(k => localStorage.removeItem(k));
@@ -8871,6 +9151,7 @@
     }
 
     function init() {
+      try { fbInit(); } catch (_) {} // 先準備好，Google 視窗才能在點擊當下直接開
       applyTheme(state.theme);
       // 網址是公開的：連雲端但還沒登入 → 先蓋上登入畫面，也不顯示這台裝置的快取資料
       const mustLogin = needsLogin();
@@ -8890,6 +9171,9 @@
       document.getElementById('registerForm').addEventListener('submit', handleRegister);
       document.querySelectorAll('[data-login-tab]').forEach(b => b.addEventListener('click', () => switchLoginTab(b.dataset.loginTab)));
       document.getElementById('demoEnterBtn').addEventListener('click', enterDemoMode);
+      document.getElementById('googleLoginBtn').addEventListener('click', handleGoogleLogin);
+      document.getElementById('googleLinkBtn').addEventListener('click', handleGoogleLink);
+      document.getElementById('aeResetBtn').addEventListener('click', handleAdminSendReset);
       document.getElementById('exitDemoBtn').addEventListener('click', () => location.reload());
       document.getElementById('logoutBtn').addEventListener('click', handleLogout);
       document.getElementById('openAdminBtn').addEventListener('click', openAdminPanel);
